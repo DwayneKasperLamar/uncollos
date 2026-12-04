@@ -1,3 +1,15 @@
-// The one place the app reaches the server. Today it points at the mock; when the Python service
-// exists, only this file changes (it will call the service with the sign-in token, like Vulttra's api-client).
-export * from './mock/server';
+// The one place the app reaches the server.
+// With EXPO_PUBLIC_API_BASE_URL set (the address of services/api), every question goes to the real server.
+// With it empty, the screens run on the sample data in ./mock/server so the app still opens offline.
+// The mock is deleted once the real server has been checked on a phone.
+import * as http from './http';
+import * as mock from './mock/server';
+
+const impl = http.BASE_URL ? http : mock;
+
+export const listCategories = impl.listCategories;
+export const listArtworks = impl.listArtworks;
+export const searchArtworks = impl.searchArtworks;
+export const getArtwork = impl.getArtwork;
+export const listSimilar = impl.listSimilar;
+export const quote = impl.quote;

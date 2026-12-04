@@ -19,8 +19,10 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 ## Backend (services/api)
 
 - [~] UN-010 Walking skeleton: /health, config, require_user, CORS, pytest, deployed on Railway (added 2026-12-04) !high
-  Done (2026-12-04): the code, 24 passing tests, and a local run that matches the Dockerfile's steps. Not done: the Docker image itself was not built (Docker Desktop was off), no Railway deploy yet, and sign-in was only tested against a pretend Supabase. Next: Dwayne finishes Railway and the Supabase project, then check /health and /v1/me with a real token.
-- [ ] UN-011 Catalogue tables and endpoints, then switch the app off the mock (added 2026-12-04) !high
+  Done (2026-12-04): the code and tests; deployed on Railway (https://uncollos-production.up.railway.app), /health returns the commit, /v1/me with no or a fake token gives 401 (so Supabase is reached). Not done: /v1/me with a real signed-in token (needs the app's sign-in wired up); the Docker image was never built locally (Railway builds it).
+- [~] UN-011 Catalogue tables and endpoints, then switch the app off the mock (added 2026-12-04) !high
+  Written 2026-12-04, not yet live: migrations 0001 and 0002 in services/api/migrations (checked on a throwaway Postgres: run twice, bad data rejected, undo works); endpoints /v1/categories, /v1/artworks, /v1/artworks/search, /v1/artworks/{id}, /v1/artworks/{id}/similar, POST /v1/quote; price rules in app/pricing.py with hand-worked tests (62 tests pass); the app's api.ts uses the server when EXPO_PUBLIC_API_BASE_URL is set (checked in a browser against a local copy of the server fed with the real sample rows).
+  Left: Dwayne runs the two migrations in Supabase; commit, push and let Railway redeploy; then call the live /v1/categories and /v1/artworks (the search, category and similar filters have only been tested against a fake database, never against real Supabase); then delete src/lib/mock/server.ts once checked on a phone. Also: a staff way to add art (SQL first), real rates and delivery days (UN-030).
 - [ ] UN-012 Saved items, cart, push tokens, delete account (added 2026-12-04) !med
 - [ ] UN-013 Orders, payment claim-by-reference, Paystack or Flutterwave, Silkroad (added 2026-12-04) !high
 

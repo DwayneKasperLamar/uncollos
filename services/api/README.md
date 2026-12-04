@@ -44,4 +44,15 @@ Railway's screens may be labelled a little differently from the names above; the
 
 The phone app will call the Railway address. When you later buy a domain, point it at the same service. Keep the Railway address working too: phones that already installed an older build still use it.
 
-The app reads the address from one setting, `EXPO_PUBLIC_API_BASE_URL`, set per build profile in `apps/mobile/eas.json` (added when the app starts calling this service, plan step 3).
+The app reads the address from one setting, `EXPO_PUBLIC_API_BASE_URL`: set per build profile in `apps/mobile/eas.json` for phone builds, and in a git-ignored `apps/mobile/.env.local` for `npx expo start` (see `.env.example`). Left empty, the app shows sample data instead.
+
+## The catalogue (store data)
+
+The store's data lives in Supabase tables made by the SQL files in `migrations/`. Run them in order in Supabase, **SQL Editor > New query > paste > Run** (each is safe to run twice):
+
+1. `0001_catalogue.sql` makes the tables (categories, artworks, print sizes, frame styles and colours, price rates) and locks them so only this server can read them.
+2. `0002_sample_catalogue.sql` fills them with sample art and sample rates, so the app has something to show. Replace these with real values before launch.
+
+Each has a `.down.sql` that undoes it. Real rates are changed in place, for example `update price_settings set print_per_m2 = 28000, ready_in_days = 7;`. Settings are kept for a minute by the server, so a change shows within about a minute.
+
+Public endpoints (no sign-in needed to browse): `GET /v1/categories`, `GET /v1/artworks?category=&limit=&offset=`, `GET /v1/artworks/search?q=`, `GET /v1/artworks/{id}`, `GET /v1/artworks/{id}/similar`, `POST /v1/quote`. All prices come from `app/pricing.py`; the phone never works one out.

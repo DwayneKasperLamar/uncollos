@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.deps.auth import CurrentUser, require_user
+from app.routers import catalogue
 
 app = FastAPI(
     title="Uncollos API",
@@ -21,6 +22,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+app.include_router(catalogue.router)
 
 
 @app.get("/health")
