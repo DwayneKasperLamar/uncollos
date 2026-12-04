@@ -1,14 +1,36 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { darkColors, lightColors, type ColorName } from './tokens';
 
-type Theme = { c: Record<ColorName, string>; dark: boolean };
+export type Appearance = 'system' | 'light' | 'dark';
+type Theme = { c: Record<ColorName, string>; dark: boolean; appearance: Appearance; setAppearance: (a: Appearance) => void };
 const Ctx = createContext<Theme | null>(null);
+const KEY = 'uncollos.appearance.v1';
 
-// Follows the phone's light or dark setting. (A manual override comes with the You screen's Appearance row.)
+// Follows the phone's light or dark setting unless the buyer chose one on the You screen (Appearance).
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const scheme = useColorScheme();
-  const value = useMemo<Theme>(() => ({ dark: scheme !== 'light', c: scheme === 'light' ? lightColors : darkColors }), [scheme]);
+  const system = useColorScheme();
+  const [appearance, setAppearanceState] = useState<Appearance>('system');
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(KEY)
+      .then((v) => { if (v === 'system' || v === 'light' || v === 'dark') setAppearanceState(v); })
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  }, []);
+
+  const setAppearance = useCallback((a: Appearance) => {
+    setAppearanceState(a);
+    AsyncStorage.setItem(KEY, a).catch(() => {});
+  }, []);
+
+  const dark = appearance === 'system' ? system !== 'light' : appearance === 'dark';
+  const value = useMemo<Theme>(() => ({ dark, c: dark ? darkColors : lightColors, appearance, setAppearance }), [dark, appearance, setAppearance]);
+  // Wait for the saved choice, or someone who picked dark on a light phone would see a flash of light first.
+  // (The splash screen is still showing at this point.)
+  if (!loaded) return null;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

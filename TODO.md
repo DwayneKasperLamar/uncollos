@@ -13,7 +13,8 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [ ] UN-004 Run the first Android preview build with EAS and test on a real phone (added 2026-12-04) !high
   Needs Dwayne's Expo account, then eas init, then eas build --profile preview --platform android.
 - [ ] UN-005 Make the floating tab bar blur on Android (BlurTargetView) (added 2026-12-04) !med
-- [ ] UN-006 Add the You screen's Orders, Addresses, Notifications switch and Appearance (added 2026-12-04) !med
+- [~] UN-006 Add the You screen's Orders, Addresses, Notifications switch and Appearance (added 2026-12-04) !med
+  Done 2026-12-04: Appearance (System, Light, Dark; kept on the phone) and Notifications (shows the phone's real permission, turn on, open phone settings). Checked in a browser; the real permission prompt is not checked on a phone. Left: Orders (needs plan step 5) and Delivery addresses (belong on the server, plan step 4).
 - [ ] UN-007 Replace every [bracket] placeholder with real data (added 2026-12-04) !med
 
 ## Backend (services/api)
@@ -22,7 +23,7 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
   Done (2026-12-04): the code and tests; deployed on Railway (https://uncollos-production.up.railway.app), /health returns the commit, /v1/me with no or a fake token gives 401 (so Supabase is reached). Not done: /v1/me with a real signed-in token (needs the app's sign-in wired up); the Docker image was never built locally (Railway builds it).
 - [~] UN-011 Catalogue tables and endpoints, then switch the app off the mock (added 2026-12-04) !high
   Written 2026-12-04, not yet live: migrations 0001 and 0002 in services/api/migrations (checked on a throwaway Postgres: run twice, bad data rejected, undo works); endpoints /v1/categories, /v1/artworks, /v1/artworks/search, /v1/artworks/{id}, /v1/artworks/{id}/similar, POST /v1/quote; price rules in app/pricing.py with hand-worked tests (62 tests pass); the app's api.ts uses the server when EXPO_PUBLIC_API_BASE_URL is set (checked in a browser against a local copy of the server fed with the real sample rows).
-  Left: Dwayne runs the two migrations in Supabase; commit, push and let Railway redeploy; then call the live /v1/categories and /v1/artworks (the search, category and similar filters have only been tested against a fake database, never against real Supabase); then delete src/lib/mock/server.ts once checked on a phone. Also: a staff way to add art (SQL first), real rates and delivery days (UN-030).
+  Live 2026-12-04 (commit db4a565): migrations run in Supabase; every endpoint checked on the Railway address (14 artworks, category filter, search by word and by category, similar, quote 66400 for 45x60 classic oak, bad size 422, bad id 404, injection-style search harmless). Left: delete src/lib/mock/server.ts once the app is checked on a phone. Also: a staff way to add art (SQL first), real rates and delivery days (UN-030).
 - [ ] UN-012 Saved items, cart, push tokens, delete account (added 2026-12-04) !med
 - [ ] UN-013 Orders, payment claim-by-reference, Paystack or Flutterwave, Silkroad (added 2026-12-04) !high
 
