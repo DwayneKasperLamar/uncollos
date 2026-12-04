@@ -1,0 +1,43 @@
+# Uncollos TODO
+
+One task per line: a tick box, a UN number, a short title, (added YYYY-MM-DD) and !high or !med.
+[ ] to do   [~] started   [x] done. Lines indented two spaces under a task are its details.
+What is already built is described in docs/architecture/2026-12-04-uncollos-build-plan.md.
+
+## Mobile app (apps/mobile)
+
+- [x] UN-001 Draw the store (drawing approved by Dwayne 2026-12-04) (added 2026-12-04)
+- [~] UN-002 Build the store screens against the mock server (added 2026-12-04) !high
+  Done: welcome, sign up, log in, notifications, Home, Search, Saved, You, Artwork, Cart, Pay, Order placed. Checked in a browser (light and dark) with no console errors. Not yet checked on a phone.
+- [ ] UN-003 Replace the Welcome screen with Dwayne's onboarding design (added 2026-12-04) !high
+- [ ] UN-004 Run the first Android preview build with EAS and test on a real phone (added 2026-12-04) !high
+  Needs Dwayne's Expo account, then eas init, then eas build --profile preview --platform android.
+- [ ] UN-005 Make the floating tab bar blur on Android (BlurTargetView) (added 2026-12-04) !med
+- [ ] UN-006 Add the You screen's Orders, Addresses, Notifications switch and Appearance (added 2026-12-04) !med
+- [ ] UN-007 Replace every [bracket] placeholder with real data (added 2026-12-04) !med
+
+## Backend (services/api)
+
+- [~] UN-010 Walking skeleton: /health, config, require_user, CORS, pytest, deployed on Railway (added 2026-12-04) !high
+  Done (2026-12-04): the code, 24 passing tests, and a local run that matches the Dockerfile's steps. Not done: the Docker image itself was not built (Docker Desktop was off), no Railway deploy yet, and sign-in was only tested against a pretend Supabase. Next: Dwayne finishes Railway and the Supabase project, then check /health and /v1/me with a real token.
+- [ ] UN-011 Catalogue tables and endpoints, then switch the app off the mock (added 2026-12-04) !high
+- [ ] UN-012 Saved items, cart, push tokens, delete account (added 2026-12-04) !med
+- [ ] UN-013 Orders, payment claim-by-reference, Paystack or Flutterwave, Silkroad (added 2026-12-04) !high
+
+## 3D and AR
+
+- [ ] UN-020 Move the three.js frame into the app with expo-gl (added 2026-12-04) !high
+- [ ] UN-021 Server job that makes the depth map for 3D-depth prints (added 2026-12-04) !med
+- [ ] UN-022 Photo-of-your-wall placement (works on every phone) (added 2026-12-04) !med
+- [ ] UN-023 Live AR spike on Android: find a wall, hang one frame (added 2026-12-04) !med
+
+## Questions for Dwayne
+
+- [ ] UN-036 Push this project to a GitHub repo (Railway deploys from one) (added 2026-12-04) !high
+- [ ] UN-037 Create the Uncollos Supabase project and give its three values to Railway (added 2026-12-04) !high
+- [ ] UN-030 Real frame styles, colours, widths, price per metre and delivery days (added 2026-12-04) !high
+- [ ] UN-031 Creator payout share, and is each upload reviewed? (added 2026-12-04) !med
+- [ ] UN-032 Which crypto service? (added 2026-12-04) !med
+- [ ] UN-033 Bundle id and Expo account for the app (added 2026-12-04) !high
+- [ ] UN-034 Google Cloud OAuth client ids for Google sign-in (added 2026-12-04) !high
+- [ ] UN-035 Check client_secret json files in the sibling project folders are git-ignored or moved (added 2026-12-04) !med

@@ -1,0 +1,58 @@
+from urllib.parse import urlparse
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # Values come from real environment variables when hosted (Railway Variables), or from a
+    # git-ignored `.env` file next to pyproject.toml when working locally.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # supabase_url <- SUPABASE_URL, and so on. No defaults on purpose: if one is missing the
+    # service refuses to start ("fail fast") instead of failing later on a real request.
+    supabase_url: str
+    supabase_anon_key: str
+    supabase_service_key: str
+
+    # Browsers only let a website call this service from allowed origins. The phone app is not a
+    # browser, so it is not affected. Comma-separated: CORS_ORIGINS=http://localhost:3000,https://staff.example.com
+    cors_origins: str = "http://localhost:3000"
+
+    # The interactive /docs page lists every endpoint. Off unless asked for, so a public
+    # deployment does not publish a map of the API.
+    enable_docs: bool = False
+
+    # A key pasted into a dashboard can pick up a line break or a space, and a line break inside a
+    # request header makes every call fail. None of these values contains one, so they are removed.
+    @field_validator("supabase_url", "supabase_anon_key", "supabase_service_key")
+    @classmethod
+    def _no_whitespace(cls, value: str) -> str:
+        cleaned = "".join(value.split())
+        if not cleaned:
+            raise ValueError("must not be empty")
+        return cleaned
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """The allowed browser origins, checked strictly.
+
+        An origin is scheme + host (+ port) and nothing else. A path such as
+        "https://example.com/admin" would silently never match, so it is rejected loudly.
+        """
+        origins = []
+        for raw in self.cors_origins.split(","):
+            raw = raw.strip()
+            if not raw:
+                continue
+            u = urlparse(raw)
+            if u.scheme not in ("http", "https") or not u.netloc or u.path not in ("", "/") or u.query or u.fragment:
+                raise ValueError(
+                    f"CORS_ORIGINS entry {raw!r} is not a valid origin. Use only scheme and host, "
+                    "for example https://staff.example.com (no path, no wildcards)."
+                )
+            origins.append(f"{u.scheme}://{u.netloc}")
+        return origins
+
+
+settings = Settings()

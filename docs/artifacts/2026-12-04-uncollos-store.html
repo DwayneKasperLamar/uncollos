@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uncollos Store</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Layout: a decision card, then one section per step of the store, each a side-scrolling row of labelled phone screens.
+     The page follows the viewer's theme. App screens use the --a- tokens: plain black and white, flat, no gradients. They have their own switch. */
+  :root {
+    color-scheme: light;
+    --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --accent:#111111; --accent-tint:#E9E9E5;
+    --display:"Work Sans","Segoe UI",Arial,sans-serif; --text:"Work Sans","Segoe UI",Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    color-scheme: dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --accent:#F2F2F0; --accent-tint:#222225;
+  } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:400 14px/1.55 var(--text);
+    padding-block:28px 56px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font:800 26px/1.2 var(--display); margin:0 0 6px; text-wrap:balance; }
+  h2 { font:800 19px/1.3 var(--display); margin:0 0 4px; text-wrap:balance; }
+  h3 { font:700 14px var(--display); margin:20px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:74ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .tablebox { overflow-x:auto; }
+  table.plain { border-collapse:collapse; margin-top:6px; width:100%; min-width:640px; }
+  table.plain th, table.plain td { text-align:left; padding:8px 16px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.plain th { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); }
+  table.plain td:first-child { font-weight:700; white-space:nowrap; }
+  .rec { font-weight:800; text-decoration:underline; text-underline-offset:3px; }
+  .asks { background:var(--accent-tint); border-radius:10px; padding:4px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; scroll-margin:0 40px; }
+  .label { font:800 13px var(--display); margin-bottom:8px; width:320px; text-align:center; }
+  .cap { display:block; font:400 11.5px/1.4 var(--text); color:var(--muted); width:320px; text-align:center; min-height:32px; margin-top:6px; }
+  .info { width:320px; font-size:12.5px; }
+  .info h3 { margin-top:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font:700 11.5px var(--text); border:1px solid var(--line); border-radius:999px; padding:4px 11px; background:var(--card); }
+
+  /* ---- the phone: app tokens, plain black and white ---- */
+  .phone {
+    --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-hero:#151517;
+    --a-primary:#FFFFFF; --a-on-primary:#0B0B0C; --a-accent:#FFC107; --a-good:#5FCB9A; --a-bad:#FF8C8C; --a-off:#5A5A60;
+    --a-nav:rgba(44,44,48,.62); --a-nav-ink:#FFFFFF; --a-frame:#2B2B30; --a-over:rgba(11,11,12,.55);
+    width:320px; height:660px; background:var(--a-bg); color:var(--a-ink); border:3px solid var(--a-frame); border-radius:40px; overflow:hidden; display:flex; flex-direction:column; position:relative;
+    font-family:var(--text); font-size:12px; line-height:1.4; isolation:isolate;
+  }
+  .phone[data-look="light"] {
+    --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-hero:#ECECE8;
+    --a-primary:#0B0B0C; --a-on-primary:#FFFFFF; --a-good:#17704C; --a-bad:#A8261D; --a-off:#9A9AA0;
+    --a-nav:rgba(11,11,12,.86); --a-frame:#0B0B0C; --a-over:rgba(255,255,255,.7);
+  }
+  .phone a { color:inherit; text-decoration:none; }
+  .phone button, .phone input { font-family:var(--text); color:inherit; }
+  .phone button { cursor:pointer; }
+  .phone svg { flex:none; }
+  .blur { -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); }
+  @keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .rise { animation:rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i, 0) * 55ms); }
+  @keyframes pulseo { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+  @keyframes pop { 0% { transform:scale(1); } 40% { transform:scale(1.25); } 100% { transform:scale(1); } }
+  .a-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:16px 16px 8px; flex:none; }
+  .a-title { font:800 20px var(--display); letter-spacing:-.3px; }
+  .a-icon { width:38px; height:38px; border-radius:50%; background:var(--a-soft); display:flex; align-items:center; justify-content:center; border:0; position:relative; }
+  .a-badge { position:absolute; top:-2px; right:-2px; min-width:16px; height:16px; border-radius:8px; background:var(--a-primary); color:var(--a-on-primary); font:800 9.5px/16px var(--text); text-align:center; padding:0 4px; }
+  .a-body { flex:1; min-height:0; display:flex; flex-direction:column; gap:12px; padding:4px 16px 20px; overflow:hidden; }
+  .a-body > * { flex:none; }
+  .a-note { border:1.5px dashed var(--a-off); border-radius:12px; padding:7px 10px; font-size:10.5px; line-height:1.4; color:var(--a-muted); }
+  .phone .a-btn { color:var(--a-on-primary); }
+  .a-btn { height:48px; border:0; border-radius:999px; background:var(--a-primary); color:var(--a-on-primary); font:800 13.5px var(--text); display:flex; align-items:center; justify-content:center; gap:8px; padding:0 18px; width:100%; transition:transform .15s; }
+  .a-btn:active { transform:scale(.97); }
+  .phone .a-btn.line { background:transparent; color:var(--a-ink); border:1.5px solid var(--a-line); }
+  .phone .a-btn.soft { background:var(--a-soft); color:var(--a-ink); }
+  .a-link { font-weight:700; color:var(--a-ink); text-decoration:underline; text-underline-offset:3px; }
+  .a-txt { font-size:11.5px; color:var(--a-muted); }
+  .field { display:flex; align-items:center; gap:10px; height:50px; border-radius:16px; padding:0 14px; background:var(--a-soft); border:1.5px solid transparent; font-weight:600; color:var(--a-muted); }
+  .field span { flex:1; }
+  .field span[data-i] { flex:none; display:flex; }
+  .field.ok { color:var(--a-ink); }
+  .field.err { border-color:var(--a-bad); color:var(--a-ink); }
+  .errtxt { color:var(--a-bad); font-weight:700; font-size:10.5px; margin-top:-6px; }
+  .or { display:flex; align-items:center; gap:10px; color:var(--a-muted); font-weight:700; font-size:10.5px; } .or::before, .or::after { content:""; flex:1; height:1px; background:var(--a-line); }
+  .gbtn i { width:20px; height:20px; border-radius:50%; background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0); display:flex; align-items:center; justify-content:center; }
+  .gbtn i::after { content:""; width:10px; height:10px; border-radius:50%; background:var(--a-primary); }
+  .logo { width:40px; height:40px; border-radius:50%; background:var(--a-accent); object-fit:cover; }
+  .hero-t { font:900 32px/1.02 var(--display); letter-spacing:-.8px; }
+
+  /* ---- floating translucent tab bar, like recent iOS: a pill of icons and a round search button ---- */
+  .a-navwrap { position:absolute; left:14px; right:14px; bottom:14px; display:flex; gap:8px; z-index:6; align-items:center; }
+  .a-nav { flex:none; display:flex; padding:5px; border-radius:999px; background:var(--a-nav); position:relative; --idx:0; border:1px solid rgba(255,255,255,.08); }
+  .a-nav a, .a-sbtn { width:50px; height:50px; border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative; z-index:1; cursor:pointer; color:var(--a-nav-ink); opacity:.62; transition:opacity .2s; }
+  .a-nav a.on { opacity:1; }
+  .a-nav .dot { position:absolute; left:5px; bottom:6px; width:50px; height:4px; display:flex; justify-content:center; transform:translateX(calc(var(--idx) * 50px)); transition:transform .45s cubic-bezier(.3,1.5,.5,1); pointer-events:none; }
+  .a-nav .dot i { width:4px; height:4px; border-radius:50%; background:var(--a-nav-ink); }
+  .a-nav[data-none] .dot { display:none; }
+  .a-sbtn { width:60px; height:60px; background:var(--a-nav); border:1px solid rgba(255,255,255,.08); opacity:1; margin-left:auto; }
+  .a-sbtn.on { background:var(--a-primary); color:var(--a-on-primary); }
+  .a-sbtn svg { stroke:currentColor; } .a-nav svg { stroke:currentColor; }
+
+  /* ---- Pinterest-style columns of art ---- */
+  .mason { display:flex; gap:8px; align-items:flex-start; }
+  .mcol { flex:1; min-width:0; display:flex; flex-direction:column; gap:14px; }
+  .mc { display:block; position:relative; cursor:pointer; text-align:left; background:none; border:0; padding:0; }
+  .mc .art { position:relative; border-radius:14px; overflow:hidden; background:var(--a-soft); transition:transform .25s cubic-bezier(.2,.8,.2,1); }
+  .mc:active .art { transform:scale(.97); }
+  .mc canvas { width:100%; height:auto; display:block; }
+  .mc .t { font:700 11.5px/1.25 var(--text); margin-top:6px; display:block; color:var(--a-ink); }
+  .mc .p { font:500 10.5px var(--text); color:var(--a-muted); display:block; font-variant-numeric:tabular-nums; }
+  .heart { position:absolute; top:7px; right:7px; width:28px; height:28px; border-radius:50%; background:var(--a-over); border:0; display:flex; align-items:center; justify-content:center; color:var(--a-ink); }
+  .heart.on { color:var(--a-primary); } .heart.on svg { fill:currentColor; animation:pop .35s; }
+  .phone[data-look="dark"] .heart.on, .phone:not([data-look="light"]) .heart.on { color:#FFFFFF; }
+  .cats { display:flex; gap:6px; overflow-x:auto; padding:2px 16px 8px; flex:none; scrollbar-width:none; }
+  .cats::-webkit-scrollbar { display:none; }
+  .cat { flex:none; height:34px; padding:0 14px; border-radius:999px; background:var(--a-soft); border:0; font:700 12px var(--text); color:var(--a-ink); transition:transform .15s; }
+  .cat:active { transform:scale(.96); }
+  .cat[aria-pressed="true"] { background:var(--a-primary); color:var(--a-on-primary); }
+  .scrollv { flex:1; min-height:0; overflow-y:auto; padding:4px 12px 100px; scrollbar-width:none; }
+  .scrollv::-webkit-scrollbar { display:none; }
+  .sk { border-radius:14px; background:var(--a-soft); animation:pulseo 1.3s ease-in-out infinite; }
+  .empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:40px 20px; color:var(--a-muted); font-weight:600; }
+  .empty b { color:var(--a-ink); font:800 15px var(--display); }
+  .tile { position:relative; border-radius:16px; overflow:hidden; height:84px; border:0; padding:0; text-align:left; background:var(--a-soft); }
+  .tile canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .tile span { position:absolute; left:10px; bottom:8px; background:var(--a-over); color:var(--a-ink); font:800 11.5px var(--text); padding:4px 10px; border-radius:999px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .list { display:flex; flex-direction:column; border-radius:18px; background:var(--a-card); overflow:hidden; }
+  .li { display:flex; align-items:center; gap:12px; padding:13px 14px; font-weight:700; font-size:12.5px; }
+  .li + .li { border-top:1px solid var(--a-line); }
+  .li small { margin-left:auto; color:var(--a-muted); font-weight:600; font-size:11px; }
+  .li.off { color:var(--a-muted); }
+  .toggle { margin-left:auto; width:40px; height:24px; border-radius:12px; background:var(--a-primary); position:relative; flex:none; }
+  .toggle::after { content:""; position:absolute; top:3px; right:3px; width:18px; height:18px; border-radius:50%; background:var(--a-on-primary); }
+
+  /* ---- artwork page ---- */
+  .artscroll { position:absolute; inset:0; overflow-y:auto; scrollbar-width:none; scroll-behavior:smooth; }
+  .artscroll::-webkit-scrollbar { display:none; }
+  .hero { position:relative; height:350px; background:var(--a-hero); }
+  .hero canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+  .hero canvas:active { cursor:grabbing; }
+  .nogl { display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:20px; }
+  .nogl canvas { position:static; width:auto; max-width:70%; max-height:80%; cursor:default; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  .toprow { position:absolute; z-index:3; left:12px; right:12px; top:14px; display:flex; justify-content:space-between; }
+  .toprow button { width:38px; height:38px; border-radius:50%; border:0; background:var(--a-over); display:flex; align-items:center; justify-content:center; }
+  .views { position:absolute; z-index:3; left:50%; bottom:34px; transform:translateX(-50%); display:flex; gap:2px; padding:3px; border-radius:999px; background:var(--a-over); }
+  .views button { border:0; background:transparent; padding:6px 12px; border-radius:999px; font:800 10.5px var(--text); color:var(--a-ink); }
+  .views button[aria-pressed="true"] { background:var(--a-primary); color:var(--a-on-primary); }
+  .hint { position:absolute; z-index:3; left:50%; bottom:12px; transform:translateX(-50%); font:600 10px var(--text); color:var(--a-muted); white-space:nowrap; pointer-events:none; }
+  .sheet2 { position:relative; z-index:4; margin-top:-22px; border-radius:26px 26px 0 0; background:var(--a-bg); padding:18px 16px 110px; display:flex; flex-direction:column; gap:14px; }
+  .ttl { font:900 22px/1.1 var(--display); letter-spacing:-.4px; }
+  .by { color:var(--a-muted); font-weight:600; font-size:12px; margin-top:3px; }
+  .stats { display:flex; align-items:stretch; }
+  .stats > div { flex:1; text-align:center; display:flex; flex-direction:column; gap:2px; font-weight:800; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .stats > div + div { border-left:1px solid var(--a-line); }
+  .stats small { color:var(--a-muted); font-weight:600; font-size:10px; }
+  .grp { font:800 9.5px var(--text); letter-spacing:.08em; text-transform:uppercase; color:var(--a-muted); margin-bottom:6px; }
+  .wrapc { display:flex; flex-wrap:wrap; gap:6px; }
+  .c { display:inline-flex; align-items:center; gap:5px; min-height:36px; padding:0 14px; border:0; border-radius:999px; background:var(--a-soft); color:var(--a-ink); font:700 11.5px var(--text); transition:transform .15s; }
+  .c:active { transform:scale(.96); }
+  .c.on { background:var(--a-primary); color:var(--a-on-primary); }
+  .c.tag { min-height:28px; padding:0 11px; font-weight:600; font-size:11px; }
+  .sw { width:38px; height:38px; border-radius:50%; border:1px solid var(--a-line); padding:0; position:relative; transition:transform .15s; }
+  .sw:active { transform:scale(.92); }
+  .sw.on { box-shadow:0 0 0 2px var(--a-bg), 0 0 0 4px var(--a-ink); }
+  .swl { display:flex; flex-direction:column; align-items:center; gap:4px; font:600 9.5px var(--text); color:var(--a-muted); }
+  .opt-d { font-size:10.5px; color:var(--a-muted); font-weight:500; margin-top:6px; }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:8px 0; font-variant-numeric:tabular-nums; font-size:12px; }
+  .kv + .kv { border-top:1px solid var(--a-line); }
+  .kv span:first-child { color:var(--a-muted); font-weight:600; }
+  .kv span:last-child { font-weight:700; text-align:right; }
+  .kv.total { font-weight:900; font-size:13px; } .kv.total span:first-child { color:var(--a-ink); }
+  .h2 { font:800 15px var(--display); letter-spacing:-.2px; }
+  .buybar { position:absolute; z-index:6; left:14px; right:14px; bottom:14px; display:flex; gap:8px; }
+  .buybar .save { width:52px; height:52px; border-radius:50%; flex:none; border:0; background:var(--a-nav); color:var(--a-nav-ink); display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.08); }
+  .buybar .save.on svg { fill:currentColor; animation:pop .35s; }
+  .buybar .a-btn { height:52px; justify-content:space-between; padding:0 22px; }
+  .buybar .a-btn.done { background:var(--a-good); color:#0B0B0C; justify-content:center; }
+  .gcard { border-radius:18px; padding:12px 14px; background:var(--a-card); }
+  .radio { display:flex; align-items:center; gap:10px; border-radius:16px; padding:11px 13px; background:var(--a-card); border:1.5px solid transparent; }
+  .radio.on { border-color:var(--a-ink); }
+  .dot2 { width:18px; height:18px; border-radius:50%; border:2px solid var(--a-ink); display:flex; align-items:center; justify-content:center; flex:none; }
+  .dot2 i { width:8px; height:8px; border-radius:50%; background:var(--a-ink); display:none; } .on > .dot2 i { display:block; }
+  .step { display:flex; align-items:center; gap:6px; }
+  .step button { width:32px; height:32px; border-radius:50%; border:0; background:var(--a-soft); font:800 15px var(--text); line-height:1; }
+  .step b { min-width:22px; text-align:center; font:800 12.5px var(--text); }
+  .thumb { flex:none; box-sizing:border-box; background:#F7F4EC; padding:4px; display:flex; box-shadow:0 4px 10px rgba(0,0,0,.3); }
+  .thumb canvas { width:100%; height:auto; display:block; }
+  .steps { display:flex; flex-direction:column; gap:0; }
+  .st { display:flex; gap:12px; align-items:flex-start; padding-bottom:14px; position:relative; }
+  .st i { width:20px; height:20px; border-radius:50%; flex:none; border:2px solid var(--a-off); display:flex; align-items:center; justify-content:center; background:var(--a-bg); z-index:1; }
+  .st.done i { background:var(--a-primary); border-color:var(--a-primary); color:var(--a-on-primary); }
+  .st:not(:last-child)::before { content:""; position:absolute; left:9px; top:20px; bottom:0; width:2px; background:var(--a-line); }
+  .st b { display:block; font-size:12.5px; } .st small { color:var(--a-muted); font-size:10.5px; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="panel">
+  <div class="topbar">
+    <div>
+      <h1>Uncollos phone app: the store</h1>
+      <p class="lead">A drawing for approval. Plain black and white, art in Pinterest-style columns, and the 3D on the welcome frame and on the artwork page. Nothing here is built yet.</p>
+    </div>
+    <div class="seg" role="group" aria-label="App look">
+      <button type="button" data-a="look" data-v="dark" aria-pressed="true">App dark</button>
+      <button type="button" data-a="look" data-v="light" aria-pressed="false">App light</button>
+    </div>
+  </div>
+
+  <h3>Decided (Dwayne, 2026-12-04)</h3>
+  <ul>
+    <li><b>Get the store right first.</b> Everything else comes later (see the last section).</li>
+    <li><b>The look:</b> simple black and white, dark and light both, flat, no gradients. The yellow of the logo is the only colour. Floating, see-through tab bar like recent iOS, from your video and images.</li>
+    <li><b>The flow:</b> sign up with Google or email and password, turn on notifications, browse categories or scroll the art, open an artwork, see it in 3D with its details, similar art below, then cart and pay.</li>
+    <li><b>The art layout</b> is Pinterest or Vulttra: two columns of different heights.</li>
+    <li><b>3D is used only where you say.</b> Right now: the welcome frame, and the artwork page. Frames are 3D everywhere they appear.</li>
+    <li>Earlier decisions still hold: Expo and the sibling stack, Postgres, naira, Silkroad delivery, art uploaded as images, server decides price and stock, buyer chooses a flat print or 3D depth.</li>
+  </ul>
+
+  <div class="asks">
+    <h3>For you to answer</h3>
+    <ol>
+      <li><b>Categories.</b> I drew Abstract, Landscape, Geometric, Nature, Minimal and Pattern, only because they fit my sample art. What are the real ones?</li>
+      <li><b>Sizes and frames on every artwork.</b> The old store had three sizes (30×45, 45×60, 60×90 cm) and three frame colours (wooden, plain black, oak). I drew those, plus a frame style choice (Slim, Classic, Gallery) because 3D depth looks best in a deeper frame. Keep the styles, or only sizes and colours?</li>
+      <li><b>Where should 3D go next?</b> Candidates: the art cards in the columns, a frame designer, your own wall.</li>
+    </ol>
+    <p style="margin-top:10px">Parked for later, not forgotten: frame prices from the workshop, how creators are paid, which crypto service.</p>
+  </div>
+
+  <h3>My recommendations, unchanged</h3>
+  <div class="tablebox">
+    <table class="plain">
+      <thead><tr><th>Question</th><th>Recommendation and why</th></tr></thead>
+      <tbody>
+        <tr><td>Database</td><td><span class="rec">Postgres on Supabase.</span> Kosher Spa and Vulttra already run on it.</td></tr>
+        <tr><td>Sign-in</td><td><span class="rec">Supabase sign-in for Google and email</span>, behind a thin wrapper so it can be swapped later.</td></tr>
+        <tr><td>Server</td><td><span class="rec">Railway</span>, one small Python (FastAPI) service, as FreszBasket and Silkroad do.</td></tr>
+        <tr><td>Products and stock</td><td><span class="rec">Own tables with a staff site</span> like FreszBasket. A framed print is made to order, which ready-made shops handle badly.</td></tr>
+        <tr><td>3D in the app</td><td><span class="rec">three.js through expo-gl.</span> The frame is built from a few measurements, so no heavy files.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin-top:14px;color:var(--muted)">What is real here: the 3D frame, the sizes, how a choice becomes a price. What is sample: every price rate, the art (drawn by this page), and anything in [brackets].</p>
+</div>
+
+<section>
+  <h2>1. Getting in: welcome, sign up, log in, notifications</h2>
+  <div class="scroller"><div class="row">
+
+    <div class="unit" id="u-welcome"><div class="label">Welcome</div>
+      <div class="phone" data-look="dark">
+        <div class="hero" style="position:absolute;inset:0;height:auto;background:var(--a-hero)"><canvas id="cv-welcome" aria-label="A framed artwork turning slowly in 3D"></canvas></div>
+        <div style="position:absolute;z-index:2;left:16px;right:16px;top:16px;display:flex;align-items:center;gap:10px"><img class="logo" src="frame3d/uncollos-logo.svg" alt="Uncollos logo"><b style="font:900 17px var(--display);letter-spacing:.5px">UNCOLLOS</b></div>
+        <div style="position:absolute;z-index:2;left:16px;right:16px;bottom:16px;display:flex;flex-direction:column;gap:10px">
+          <div class="hero-t rise">Art for your walls.</div>
+          <div class="a-txt rise" style="--i:1;font-size:12.5px">Pick a piece, turn it around in 3D, and we frame it and bring it to your door.</div>
+          <button type="button" class="a-btn gbtn rise" style="--i:2;margin-top:6px"><i></i>Continue with Google</button>
+          <button type="button" class="a-btn line rise" style="--i:3">Continue with email</button>
+          <div class="a-txt" style="text-align:center">Have an account? <span class="a-link">Log in</span></div>
+        </div>
+      </div>
+      <span class="cap">The frame is the real 3D engine, turning on its own. Drag it to turn it yourself. [The art here is a sample.]</span></div>
+
+    <div class="unit"><div class="label">Sign up with email</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><span class="a-icon" aria-hidden="true" data-i="back"></span><span></span><span style="width:38px"></span></div>
+        <div class="a-body">
+          <div><div class="a-title" style="font-size:26px">Create your account</div><div class="a-txt" style="margin-top:4px">It takes a minute. You can browse without one, but you need it to save and buy.</div></div>
+          <div class="field ok"><span>Amaka Obi</span></div>
+          <div class="field ok"><span>amaka@example.com</span></div>
+          <div class="field ok"><span>••••••••••</span><span style="flex:none;font-size:11px;font-weight:800;color:var(--a-ink)">Show</span></div>
+          <div class="a-txt" style="margin-top:-6px">At least 8 characters.</div>
+          <button type="button" class="a-btn">Create account</button>
+          <div class="or">or</div>
+          <button type="button" class="a-btn line gbtn"><i></i>Continue with Google</button>
+          <div class="a-txt" style="text-align:center;font-size:10.5px">By continuing you accept the [Terms] and [Privacy Policy].</div>
+          <div class="a-note">Google or email and password are the only two ways in. The server creates the account; the app only sends what you typed.</div>
+        </div>
+      </div>
+      <span class="cap">Name, email and password. Google skips all three.</span></div>
+
+    <div class="unit"><div class="label">Log in</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><span class="a-icon" aria-hidden="true" data-i="back"></span><span></span><span style="width:38px"></span></div>
+        <div class="a-body">
+          <div><div class="a-title" style="font-size:26px">Welcome back</div><div class="a-txt" style="margin-top:4px">Log in to see what you saved and where your order is.</div></div>
+          <div class="field ok"><span>amaka@example.com</span></div>
+          <div class="field ok"><span>••••••••••</span><span style="flex:none;font-size:11px;font-weight:800;color:var(--a-ink)">Show</span></div>
+          <div style="text-align:right"><span class="a-link a-txt">Forgot password?</span></div>
+          <button type="button" class="a-btn">Log in</button>
+          <div class="or">or</div>
+          <button type="button" class="a-btn line gbtn"><i></i>Continue with Google</button>
+          <div class="a-txt" style="text-align:center">New here? <span class="a-link">Create an account</span></div>
+          <div class="a-note">A wrong password never says whether the email exists. Too many tries pauses log-in for a few minutes.</div>
+        </div>
+      </div>
+      <span class="cap">The same two ways in, for people who already signed up.</span></div>
+
+    <div class="unit" id="u-notify"><div class="label">Turn on notifications</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><span></span><span class="a-txt a-link">Not now</span></div>
+        <div class="a-body" style="justify-content:center;align-items:center;text-align:center;gap:16px;padding-bottom:28px">
+          <div style="width:112px;height:112px;border-radius:50%;background:var(--a-soft);display:flex;align-items:center;justify-content:center"><span data-i="bell" data-s="52"></span></div>
+          <div><div class="a-title" style="font-size:24px">Stay in the loop</div><div class="a-txt" style="margin-top:6px;max-width:250px">We will only tell you things you asked for.</div></div>
+          <div class="list" style="width:100%;text-align:left">
+            <div class="li"><span data-i="check" data-s="16"></span>New art in categories you follow</div>
+            <div class="li"><span data-i="check" data-s="16"></span>Your frame is made and shipped</div>
+            <div class="li"><span data-i="check" data-s="16"></span>Silkroad is at your door</div>
+          </div>
+          <button type="button" class="a-btn" style="margin-top:4px">Turn on notifications</button>
+          <div class="a-note" style="text-align:left">The phone then asks its own yes or no. If you say no, nothing breaks, and Profile has a switch to turn it on later. [Whether to follow categories is not decided.]</div>
+        </div>
+      </div>
+      <span class="cap">The last step before the store opens.</span></div>
+
+    <div class="unit"><div class="label">When something goes wrong</div>
+      <div class="info panel" style="padding:14px 16px">
+        <h3>Sign-in errors, each with a way out</h3>
+        <div class="chips" style="margin-bottom:10px"><span class="chip">Wrong email or password</span><span class="chip">Email already used</span><span class="chip">No connection</span><span class="chip">Too many tries</span><span class="chip">Google cancelled</span></div>
+        <div class="phone" data-look="dark" style="width:100%;height:auto;border-radius:22px;padding:14px;gap:8px;border-width:2px">
+          <div class="field err"><span>amaka@example.com</span></div>
+          <div class="field err"><span>••••••••</span></div>
+          <div class="errtxt">That email and password do not match. Try again, or reset your password.</div>
+          <button type="button" class="a-btn" style="height:42px">Log in</button>
+        </div>
+        <ul style="margin-top:12px">
+          <li><b>Email already used:</b> "You already have an account. Log in instead." with a Log in button.</li>
+          <li><b>No connection:</b> the button stays, and says "No connection. Try again." The typed text stays.</li>
+          <li><b>Too many tries:</b> "Try again in 5 minutes", with Forgot password still working.</li>
+          <li><b>Google cancelled:</b> back to Welcome, with no error.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div></div>
+</section>
+
+<section>
+  <h2>2. Browse: scroll the art, or pick a category</h2>
+  <div class="scroller"><div class="row">
+
+    <div class="unit" id="u-home"><div class="label">Home</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><div style="display:flex;align-items:center;gap:9px"><img class="logo" style="width:34px;height:34px" src="frame3d/uncollos-logo.svg" alt=""><span class="a-title">Uncollos</span></div>
+          <button type="button" class="a-icon" aria-label="Open cart" data-a="goto" data-v="u-cart"><span data-i="bag"></span><span class="a-badge" id="badge">1</span></button></div>
+        <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+        <div class="scrollv" id="home-scroll"><div class="mason" id="home-m"></div></div>
+        <div data-nav="0"></div>
+      </div>
+      <span class="cap">Tap a category, then tap any artwork. The heart saves it. Scroll the page to see the columns move.</span></div>
+
+    <div class="unit"><div class="label">Home while loading</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><div style="display:flex;align-items:center;gap:9px"><img class="logo" style="width:34px;height:34px" src="frame3d/uncollos-logo.svg" alt=""><span class="a-title">Uncollos</span></div><span class="a-icon"><span data-i="bag"></span></span></div>
+        <div class="cats" aria-hidden="true"><span class="cat sk" style="width:46px"></span><span class="cat sk" style="width:84px"></span><span class="cat sk" style="width:76px"></span><span class="cat sk" style="width:70px"></span></div>
+        <div class="scrollv"><div class="mason">
+          <div class="mcol"><div class="sk" style="height:200px"></div><div class="sk" style="height:140px"></div><div class="sk" style="height:180px"></div></div>
+          <div class="mcol"><div class="sk" style="height:150px"></div><div class="sk" style="height:210px"></div><div class="sk" style="height:130px"></div></div>
+        </div></div>
+        <div data-nav="0"></div>
+      </div>
+      <span class="cap">Grey blocks that pulse, in the same shapes as the real columns, so nothing jumps when the art arrives.</span></div>
+
+    <div class="unit"><div class="label">Home with no connection</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><div style="display:flex;align-items:center;gap:9px"><img class="logo" style="width:34px;height:34px" src="frame3d/uncollos-logo.svg" alt=""><span class="a-title">Uncollos</span></div><span class="a-icon"><span data-i="bag"></span></span></div>
+        <div class="a-body" style="justify-content:center">
+          <div class="empty"><span data-i="wifi" data-s="40"></span><b>You are offline</b>Art you already opened is still here. New art needs a connection.<button type="button" class="a-btn soft" style="width:auto;margin-top:8px;height:42px">Try again</button></div>
+          <div class="a-note">The app never shows an empty screen as if there were no art. It says what is wrong and offers a retry.</div>
+        </div>
+        <div data-nav="0"></div>
+      </div>
+      <span class="cap">Honest about what happened, with a way forward.</span></div>
+
+    <div class="unit" id="u-search"><div class="label">Search and categories</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><div class="a-title">Search</div><span></span></div>
+        <div class="a-body" style="overflow-y:auto;scrollbar-width:none;padding-bottom:100px">
+          <div class="field"><span data-i="search" data-s="16"></span><span>Search art, categories, creators</span></div>
+          <div class="grp" style="margin:4px 0 -4px">Categories</div>
+          <div class="tiles" id="tiles"></div>
+          <div class="grp" style="margin:4px 0 -4px">Popular right now</div>
+          <div class="wrapc"><span class="c tag">sunset</span><span class="c tag">bold</span><span class="c tag">plants</span><span class="c tag">black</span><span class="c tag">textile</span></div>
+          <div class="a-note">Tapping a category opens Home already filtered to it. Typing searches names, tags and creators on the server.</div>
+        </div>
+        <div data-nav="s"></div>
+      </div>
+      <span class="cap">The round button in the tab bar. Tap a category tile and Home filters to it.</span></div>
+
+    <div class="unit" id="u-saved"><div class="label">Saved</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><div class="a-title">Saved</div><span class="a-txt" id="saved-count"></span></div>
+        <div class="scrollv" id="saved-scroll"><div class="mason" id="saved-m"></div></div>
+        <div data-nav="1"></div>
+      </div>
+      <span class="cap">Everything you hearted, in the same columns. Un-heart a piece on Home and it leaves this list.</span></div>
+
+    <div class="unit" id="u-you"><div class="label">You</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><div class="a-title">You</div><span></span></div>
+        <div class="a-body" style="overflow-y:auto;scrollbar-width:none;padding-bottom:100px">
+          <div style="display:flex;align-items:center;gap:12px"><div class="logo" style="width:54px;height:54px;display:flex;align-items:center;justify-content:center;font:900 20px var(--display);color:#0B0B0C">A</div><div><b style="font-size:15px">Amaka Obi</b><div class="a-txt">amaka@example.com</div></div></div>
+          <div class="list">
+            <div class="li"><span data-i="bag" data-s="18"></span>Orders<small>2 ›</small></div>
+            <div class="li"><span data-i="pin" data-s="18"></span>Delivery addresses<small>1 ›</small></div>
+            <div class="li"><span data-i="bell" data-s="18"></span>Notifications<span class="toggle"></span></div>
+            <div class="li"><span data-i="moon" data-s="18"></span>Appearance<small>System ›</small></div>
+          </div>
+          <div class="list">
+            <div class="li off"><span data-i="plus" data-s="18"></span>Sell your art<small>Soon</small></div>
+            <div class="li"><span data-i="help" data-s="18"></span>Help<small>›</small></div>
+            <div class="li"><span data-i="out" data-s="18"></span>Log out</div>
+          </div>
+          <div class="a-note">"Sell your art" is greyed out and says Soon, because creator sign-up is not built yet. The app never promises what is not there.</div>
+        </div>
+        <div data-nav="2"></div>
+      </div>
+      <span class="cap">Orders, addresses and settings. Nothing else yet.</span></div>
+
+  </div></div>
+</section>
+
+<section>
+  <h2>3. The artwork page: the art in 3D, its details, similar art below</h2>
+  <div class="scroller"><div class="row">
+
+    <div class="unit" id="u-art"><div class="label">Artwork (scroll inside it)</div>
+      <div class="phone" data-look="dark">
+        <div class="artscroll" id="art-scroll">
+          <div class="hero">
+            <canvas id="cv-art" aria-label="The artwork in its frame, in 3D. Drag to turn it."></canvas>
+            <div class="nogl" id="nogl"><canvas id="nogl-c" width="300" height="400"></canvas></div>
+            <div class="toprow"><button type="button" aria-label="Back" data-a="goto" data-v="u-home" data-i="back"></button><button type="button" aria-label="Share" data-i="share"></button></div>
+            <div class="views" role="group" aria-label="View"><button type="button" data-a="view" data-v="front" aria-pressed="true">Front</button><button type="button" data-a="view" data-v="side" aria-pressed="false">Side</button><button type="button" data-a="view" data-v="corner" aria-pressed="false">Corner</button></div>
+            <div class="hint">Drag to turn it</div>
+          </div>
+          <div class="dyn sheet2"></div>
+        </div>
+        <div class="buybar"><button type="button" class="save" aria-label="Save" data-a="savecur" id="save-cur" data-i="heart"></button><button type="button" class="a-btn" data-a="addcart" id="add-btn"><span>Add to cart</span><span class="js-price">₦0</span></button></div>
+      </div>
+      <span class="cap">Live. Drag the frame to turn it. Change size, frame or print and the 3D and the price change. Tap a card in Home or "More like this" to open another piece.</span></div>
+
+    <div class="unit"><div class="label">Same page, scrolled down</div>
+      <div class="phone" data-look="dark">
+        <div class="artscroll" id="art-scroll-b" style="scroll-behavior:auto">
+          <div class="hero" style="height:90px"></div>
+          <div class="dyn sheet2"></div>
+        </div>
+        <div class="buybar"><button type="button" class="save" aria-label="Save" data-a="savecur" data-i="heart"></button><button type="button" class="a-btn" data-a="addcart"><span>Add to cart</span><span class="js-price">₦0</span></button></div>
+      </div>
+      <span class="cap">The details, then similar art in the same columns. The similar art is chosen by the server (same category or tags).</span></div>
+
+    <div class="unit"><div class="label">If 3D cannot run</div>
+      <div class="phone" data-look="dark">
+        <div class="artscroll" style="overflow:hidden">
+          <div class="hero" style="height:350px"><div class="nogl" style="display:flex;flex-direction:column;gap:12px;text-align:center"><canvas id="static-c" width="300" height="400" style="position:static;width:auto;max-width:62%;max-height:70%;box-shadow:0 8px 24px rgba(0,0,0,.35)"></canvas><span class="a-txt">3D is not available on this phone. Here is the flat view.</span></div>
+            <div class="toprow"><span class="a-icon" aria-hidden="true" data-i="back"></span><span class="a-icon" aria-hidden="true" data-i="share"></span></div></div>
+          <div class="sheet2"><div class="ttl">Harmattan Sun</div><div class="a-note">Older phones and low power mode show the flat art instead. Everything else on the page, including buying, works the same. The app checks this before it draws any 3D, so nobody sees a blank black box.</div></div>
+        </div>
+      </div>
+      <span class="cap">The fallback. The 3D never blocks a purchase.</span></div>
+
+  </div></div>
+</section>
+
+<section>
+  <h2>4. Cart, pay, and after paying</h2>
+  <div class="scroller"><div class="row">
+
+    <div class="unit" id="u-cart"><div class="label">Cart</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><span class="a-icon" aria-hidden="true" data-i="back"></span><span class="a-title" style="font-size:17px">Cart</span><span style="width:38px"></span></div>
+        <div class="a-body" id="cart-body" style="overflow-y:auto;scrollbar-width:none"></div>
+      </div>
+      <span class="cap">Reads what you added on the artwork page. Each line is one piece with its size, frame and print. Delivery is added next.</span></div>
+
+    <div class="unit" id="u-pay"><div class="label">Pay</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><span class="a-icon" aria-hidden="true" data-i="back"></span><span class="a-title" style="font-size:17px">Pay</span><span style="width:38px"></span></div>
+        <div class="a-body" style="overflow-y:auto;scrollbar-width:none">
+          <div class="grp" style="margin-bottom:-4px">Deliver to</div>
+          <div class="gcard" style="display:flex;gap:10px;align-items:center"><span data-i="pin" data-s="18"></span><div style="flex:1"><b>Amaka Obi</b><div class="a-txt">[12 Example Street, Port Harcourt]</div></div><span class="a-link a-txt">Change</span></div>
+          <div class="gcard"><div class="kv" style="padding-top:0"><span>Delivery by Silkroad</span><span>[from Silkroad]</span></div><div class="a-txt">Framed pieces are delivered by Silkroad. They are fragile, so they are wrapped and marked.</div></div>
+          <div class="grp" style="margin-bottom:-4px">Pay with</div>
+          <div class="radio on"><span class="dot2"><i></i></span><div style="flex:1"><b>Card or bank transfer</b><div class="a-txt">[Paystack or Flutterwave]</div></div></div>
+          <div class="radio"><span class="dot2"><i></i></span><div style="flex:1"><b>Crypto</b><div class="a-txt">[Your own setup]</div></div></div>
+          <div class="gcard"><div class="kv" style="padding-top:0"><span>Items</span><span class="js-total">₦0</span></div><div class="kv"><span>Delivery</span><span>[calculated]</span></div><div class="kv total"><span>Total</span><span class="js-total">₦0</span></div></div>
+          <button type="button" class="a-btn">Pay <span class="js-total">₦0</span></button>
+          <div class="a-note">The server works out these amounts again and confirms the payment. If anything differs, it wins and the app shows the real figure.</div>
+        </div>
+      </div>
+      <span class="cap">Delivery to your address, Silkroad's fee, then card, transfer or crypto.</span></div>
+
+    <div class="unit"><div class="label">Order placed</div>
+      <div class="phone" data-look="dark">
+        <div class="a-bar"><span></span><span class="a-link a-txt">Done</span></div>
+        <div class="a-body" style="padding-bottom:28px">
+          <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:var(--a-primary);color:var(--a-on-primary);display:flex;align-items:center;justify-content:center"><span data-i="check" data-s="30"></span></div><div class="a-title">Order placed</div><div class="a-txt">Order [#0000] · we will tell you at each step.</div></div>
+          <div class="gcard"><div class="steps">
+            <div class="st done"><i><span data-i="check" data-s="11"></span></i><div><b>Paid</b><small>Confirmed by the server</small></div></div>
+            <div class="st"><i></i><div><b>Printed and framed</b><small>Made to order, about [n] days</small></div></div>
+            <div class="st"><i></i><div><b>On its way</b><small>Silkroad collects it</small></div></div>
+            <div class="st"><i></i><div><b>Delivered</b><small>To your address</small></div></div>
+          </div></div>
+          <div class="a-note">Each step sends a notification if you turned them on at the start. If you did not, the same steps are here in Orders.</div>
+        </div>
+      </div>
+      <span class="cap">The step list is the same one the staff move forward on their side.</span></div>
+
+  </div></div>
+</section>
+
+<section>
+  <h2>5. Not in this drawing, on purpose</h2>
+  <div class="panel">
+    <p>You said to get the store right first. These are later, and none of them is on a screen above:</p>
+    <ul>
+      <li>Creators signing up, uploading art, and earnings (the "Sell your art" row is greyed out).</li>
+      <li>The frame designer (mouldings, mats, glass), and hanging a frame on your own wall. The 3D engine for both already exists in the earlier drawing.</li>
+      <li>Uploading your own photo to frame it, with the flat or 3D depth choice.</li>
+      <li>Crypto setup, coupons, reviews, and seeing it through the phone camera.</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="frame3d/frame3d.js"></script>
+<script>
+(function () {
+  var F = window.Frame3D || null;
+  function $(id) { return document.getElementById(id); }
+  function money(n) { return '₦' + n.toLocaleString('en-US'); }
+  function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+  /* ---------- icons ---------- */
+  function ic(name, s) {
+    var p = {
+      back: '<path d="M15 5l-7 7 7 7"/>', share: '<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/>',
+      heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+      home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', bag: '<path d="M5 8h14l-1.2 11H6.2L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+      bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2z"/><path d="M10 21h4"/>', check: '<path d="M4 12l5 5L20 6"/>',
+      wifi: '<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 13a10 10 0 0 1 14 0"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/>',
+      pin: '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', moon: '<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/>',
+      out: '<path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/>'
+    };
+    return '<svg width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p[name] + '</svg>';
+  }
+  function fillIcons(root) {
+    all('[data-i]').forEach(function (el) { if (!el.getAttribute('data-done')) { el.innerHTML = ic(el.getAttribute('data-i'), +el.getAttribute('data-s') || 20); el.setAttribute('data-done', '1'); } });
+  }
+
+  /* ---------- the art: drawn by this page, flat colours only ---------- */
+  var CATS = ['All', 'Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
+  var ART = [
+    { t: 'Harmattan Sun', cat: 'Landscape', kind: 'sun', ar: [3, 4], seed: 3, pal: ['#E9B872', '#F4E3C1', '#B5523B', '#7A3B2E', '#3A2A2E'], tags: ['sunset', 'warm', 'hills'] },
+    { t: 'Terracotta Arches', cat: 'Minimal', kind: 'arches', ar: [2, 3], seed: 5, pal: ['#F0E8DA', '#C4572F', '#E0A43A', '#6F8A6A', '#2E3B4E'], tags: ['arches', 'earth tones'] },
+    { t: 'Contours No. 4', cat: 'Abstract', kind: 'contours', ar: [1, 1], seed: 9, pal: ['#EFE6D6', '#B5523B', '#2A2A30'], tags: ['lines', 'map'] },
+    { t: 'Block Party', cat: 'Geometric', kind: 'blocks', ar: [3, 4], seed: 12, pal: ['#F2EBDD', '#D94F30', '#F2B134', '#2F5D8A', '#1D1D1F'], tags: ['bauhaus', 'bold'] },
+    { t: 'Low Tide', cat: 'Landscape', kind: 'waves', ar: [4, 3], seed: 7, pal: ['#F3EEE3', '#BFD5D1', '#7FB0AE', '#3F7F86', '#1F4C5A'], tags: ['sea', 'calm'] },
+    { t: 'Dots in Motion', cat: 'Pattern', kind: 'dots', ar: [2, 3], seed: 2, pal: ['#14181F', '#F2B134', '#E4572E'], tags: ['dots', 'black'] },
+    { t: 'Fern Study', cat: 'Nature', kind: 'leaves', ar: [4, 5], seed: 14, pal: ['#E8EDE0', '#4F7A57', '#7FA578', '#2F5238', '#3B3A32'], tags: ['plants', 'green'] },
+    { t: 'Red Horizon', cat: 'Minimal', kind: 'horizon', ar: [3, 4], seed: 4, pal: ['#EFE9DF', '#C8392B', '#1D1D1F', '#8F8A80'], tags: ['circle', 'red'] },
+    { t: 'Two Moons', cat: 'Abstract', kind: 'moons', ar: [2, 3], seed: 6, pal: ['#1D2A44', '#F2E7C9', '#D9A441', '#F7F3E8'], tags: ['night', 'moon'] },
+    { t: 'Ankara Grid', cat: 'Pattern', kind: 'grid', ar: [1, 1], seed: 21, pal: ['#F2E4C8', '#C94F2D', '#1F4E79', '#E3A72F'], tags: ['plaid', 'textile'] },
+    { t: 'Palm Shadow', cat: 'Nature', kind: 'leaves', ar: [2, 3], seed: 8, pal: ['#F1D9B6', '#2F6B4B', '#1E4A35', '#C5894A', '#2B2A24'], tags: ['palm', 'warm'] },
+    { t: 'Evening Lines', cat: 'Landscape', kind: 'sun', ar: [4, 3], seed: 11, pal: ['#2A2F4F', '#F29E5B', '#7B4B6B', '#4C3A66', '#1F1B3A'], tags: ['dusk', 'purple'] },
+    { t: 'Half and Half', cat: 'Geometric', kind: 'blocks', ar: [2, 3], seed: 30, pal: ['#EDE6D9', '#1F1F22', '#E4572E', '#F2C14E', '#3E7CB1'], tags: ['shapes', 'bold'] },
+    { t: 'Sunday Stripes', cat: 'Pattern', kind: 'waves', ar: [3, 4], seed: 17, pal: ['#F6EBD5', '#E4572E', '#F2B134', '#2F6F9F', '#1E2A3A'], tags: ['waves', 'bold'] }
+  ];
+  var SIZES = {
+    '2:3': [[30, 45], [40, 60], [60, 90]], '3:4': [[30, 40], [45, 60], [60, 80]], '1:1': [[30, 30], [50, 50], [70, 70]],
+    '4:3': [[40, 30], [60, 45], [80, 60]], '4:5': [[40, 50], [60, 75], [80, 100]]
+  };
+  var FIN = { oak: ['Oak', '#B98A52'], walnut: ['Walnut', '#5A3B27'], black: ['Plain black', '#1B1B1D'], white: ['Chalk white', '#ECE8E0'] };
+  var STY = { slim: 'Slim', classic: 'Classic', gallery: 'Gallery' };
+
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function paint(g, w, h, A) {
+    var r = rng(A.seed), P = A.pal, S = Math.min(w, h), i, k, x, y, u;
+    function circle(cx, cy, rad, col) { g.fillStyle = col; g.beginPath(); g.arc(cx, cy, rad, 0, 6.2832); g.fill(); }
+    g.fillStyle = P[0]; g.fillRect(0, 0, w, h);
+    if (A.kind === 'sun') {
+      circle(w * 0.5, h * 0.46, S * 0.2, P[1]);
+      for (i = 0; i < 3; i++) {
+        var base = h * (0.58 + 0.12 * i), amp = h * (0.05 + 0.01 * i), ph = r() * 6, f = 4 + i * 2.2;
+        g.fillStyle = P[2 + i]; g.beginPath(); g.moveTo(0, h);
+        for (x = 0; x <= w; x += 3) { u = x / w; g.lineTo(x, base + Math.sin(u * f + ph) * amp + Math.sin(u * f * 2.3 + ph) * amp * 0.4); }
+        g.lineTo(w, h); g.closePath(); g.fill();
+      }
+    } else if (A.kind === 'arches') {
+      var bottom = h * 0.86, cx = w / 2, cy = h * 0.5;
+      for (i = 0; i < 4; i++) { var rad = w * (0.42 - i * 0.085); g.fillStyle = P[1 + i]; g.beginPath(); g.moveTo(cx - rad, bottom); g.lineTo(cx - rad, cy); g.arc(cx, cy, rad, Math.PI, 0, false); g.lineTo(cx + rad, bottom); g.closePath(); g.fill(); }
+      circle(w * 0.8, h * 0.13, w * 0.06, P[2]);
+    } else if (A.kind === 'contours') {
+      var p1 = r() * 6, p2 = r() * 6, th, rd, px, py;
+      g.lineWidth = Math.max(1.2, S * 0.0045);
+      for (k = 28; k >= 1; k--) {
+        g.beginPath();
+        for (i = 0; i <= 140; i++) { th = i / 140 * 6.2832; rd = k * S * 0.019 * (1 + 0.18 * Math.sin(3 * th + p1) + 0.1 * Math.sin(5 * th + p2) + 0.06 * Math.sin(9 * th)); px = w * 0.46 + Math.cos(th) * rd; py = h * 0.5 + Math.sin(th) * rd; if (i === 0) { g.moveTo(px, py); } else { g.lineTo(px, py); } }
+        g.closePath(); g.fillStyle = P[0]; g.fill(); g.strokeStyle = k % 6 === 0 ? P[2] : P[1]; g.stroke();
+      }
+    } else if (A.kind === 'blocks') {
+      var cs = w / 3, rows = Math.ceil(h / cs), c2, rr, ox, oy, cl, fg;
+      for (rr = 0; rr < rows; rr++) { for (c2 = 0; c2 < 3; c2++) {
+        ox = c2 * cs; oy = rr * cs; g.save(); g.beginPath(); g.rect(ox, oy, cs, cs); g.clip();
+        g.fillStyle = P[1 + (r() * 4 | 0)]; g.fillRect(ox, oy, cs, cs); fg = P[1 + (r() * 4 | 0)]; g.fillStyle = fg;
+        k = r() * 5 | 0;
+        if (k === 0) { g.beginPath(); g.arc(ox + cs / 2, oy + cs / 2, cs * 0.36, 0, 6.2832); g.fill(); }
+        else if (k === 1) { cl = r() * 4 | 0; g.beginPath(); g.arc(ox + (cl % 2) * cs, oy + (cl > 1 ? cs : 0), cs * 0.95, 0, 6.2832); g.fill(); }
+        else if (k === 2) { g.beginPath(); g.arc(ox + cs / 2, oy + cs, cs * 0.5, Math.PI, 0); g.fill(); }
+        else if (k === 3) { g.beginPath(); g.moveTo(ox, oy + cs); g.lineTo(ox + cs, oy + cs); g.lineTo(ox + cs, oy); g.closePath(); g.fill(); }
+        g.restore();
+      } }
+    } else if (A.kind === 'waves') {
+      var N = 9, pw = r() * 6;
+      for (k = 0; k < N; k++) {
+        var yb = h * (k + 1) / (N + 0.6); g.fillStyle = P[1 + (k % 4)]; g.beginPath(); g.moveTo(0, h);
+        for (x = 0; x <= w; x += 3) { u = x / w; g.lineTo(x, yb + Math.sin(u * 6.5 + pw + k * 0.8) * h * 0.028); }
+        g.lineTo(w, h); g.closePath(); g.fill();
+      }
+    } else if (A.kind === 'dots') {
+      var cell = w / 9, cols = 9, rws = Math.ceil(h / cell), maxd = Math.hypot(w / 2, h / 2), dx, dy, d;
+      for (y = 0; y < rws; y++) { for (x = 0; x < cols; x++) {
+        dx = (x + 0.5) * cell - w / 2; dy = (y + 0.5) * cell - h / 2; d = Math.hypot(dx, dy) / maxd;
+        circle((x + 0.5) * cell, (y + 0.5) * cell, cell * 0.46 * (0.18 + 0.82 * (1 - d)), d > 0.62 ? P[2] : P[1]);
+      } }
+    } else if (A.kind === 'leaves') {
+      g.strokeStyle = P[4]; g.lineWidth = S * 0.012; g.beginPath(); g.moveTo(w * 0.5, h * 0.96);
+      for (i = 1; i <= 20; i++) { g.lineTo(w * 0.5 + Math.sin(i / 20 * 2) * w * 0.07, h * (0.96 - i / 20 * 0.84)); }
+      g.stroke();
+      for (i = 0; i < 9; i++) {
+        var t = i / 8, sd = i % 2 ? 1 : -1;
+        g.save(); g.translate(w * 0.5 + Math.sin(t * 2) * w * 0.07, h * (0.9 - t * 0.74)); g.rotate(sd * -0.95 - 0.1); g.fillStyle = P[1 + (i % 3)];
+        g.beginPath(); g.ellipse(sd * S * 0.16 * (1 - t * 0.3), 0, S * 0.17 * (1 - t * 0.3), S * 0.065, 0, 0, 6.2832); g.fill(); g.restore();
+      }
+    } else if (A.kind === 'horizon') {
+      circle(w * 0.5, h * 0.5, S * 0.3, P[1]);
+      g.fillStyle = P[0]; g.fillRect(0, h * 0.5, w, h * 0.5);
+      g.fillStyle = P[2]; g.fillRect(0, h * 0.5, w, S * 0.012);
+      g.fillStyle = P[3]; for (i = 1; i <= 3; i++) { g.fillRect(w * 0.12, h * (0.5 + i * 0.09), w * 0.76, S * 0.006); }
+      circle(w * 0.8, h * 0.14, S * 0.035, P[2]);
+    } else if (A.kind === 'moons') {
+      for (i = 0; i < 24; i++) { circle(r() * w, r() * h * 0.55, S * 0.006 + r() * S * 0.006, P[3]); }
+      circle(w * 0.5, h * 0.33, S * 0.24, P[1]);
+      circle(w * 0.5, h * 0.7, S * 0.16, P[2]); circle(w * 0.5 + S * 0.07, h * 0.7 - S * 0.03, S * 0.14, P[0]);
+    } else if (A.kind === 'grid') {
+      var xx = 0, bw;
+      g.globalAlpha = 0.55;
+      for (i = 0; xx < w; i++) { bw = w * (0.04 + r() * 0.11); g.fillStyle = P[1 + (i % 3)]; g.fillRect(xx, 0, bw, h); xx += bw + w * 0.02; }
+      var yy = 0;
+      for (i = 0; yy < h; i++) { bw = h * (0.04 + r() * 0.11); g.fillStyle = P[1 + ((i + 1) % 3)]; g.fillRect(0, yy, w, bw); yy += bw + h * 0.02; }
+      g.globalAlpha = 1;
+    }
+  }
+  function artCanvas(i, w) {
+    var A = ART[i], h = Math.round(w * A.ar[1] / A.ar[0]), c = document.createElement('canvas');
+    c.width = w; c.height = h; paint(c.getContext('2d'), w, h, A); return c;
+  }
+  var HI = {};
+  function hi(i) { return HI[i] || (HI[i] = artCanvas(i, 1024)); }
+  function sizesFor(i) { return SIZES[ART[i].ar[0] + ':' + ART[i].ar[1]]; }
+  function cfgOf(it) {
+    var s = sizesFor(it.i)[it.size];
+    return { pw: s[0], ph: s[1], mat: 4, matColor: 'white', profile: it.profile, finish: it.finish, glass: 'clear', art: 'upload', art3d: it.art3d, artImage: hi(it.i) };
+  }
+  function fromPrice(i) { return F.price({ pw: sizesFor(i)[0][0], ph: sizesFor(i)[0][1], mat: 4, matColor: 'white', profile: 'classic', finish: 'oak', glass: 'clear', art3d: false }).total; }
+
+  /* ---------- state ---------- */
+  var cur = { i: 0, size: 1, profile: 'classic', finish: 'oak', art3d: false };
+  var cat = 'All', saved = [1, 6], cart = [{ i: 0, size: 1, profile: 'classic', finish: 'oak', art3d: false, qty: 1 }], added = false;
+  var rig = null, welcome = null, look = 'dark';
+
+  /* ---------- Pinterest columns: each piece goes into the shorter column ---------- */
+  function cardHTML(i, n) {
+    var A = ART[i], on = saved.indexOf(i) >= 0;
+    return '<div class="mc rise" style="--i:' + n + '"><button type="button" class="mc" data-a="open" data-v="' + i + '" style="display:block;width:100%"><span class="art" style="display:block"><canvas data-art="' + i + '" width="320" height="' + Math.round(320 * A.ar[1] / A.ar[0]) + '" aria-label="' + A.t + '"></canvas></span><span class="t">' + A.t + '</span><span class="p">from ' + money(fromPrice(i)) + '</span></button>' +
+      '<button type="button" class="heart' + (on ? ' on' : '') + '" data-a="heart" data-v="' + i + '" aria-label="' + (on ? 'Remove from saved' : 'Save') + '" aria-pressed="' + on + '">' + ic('heart', 15) + '</button></div>';
+  }
+  function masonry(list) {
+    var cols = ['', ''], hts = [0, 0];
+    list.forEach(function (i, n) { var A = ART[i], c = hts[0] <= hts[1] ? 0 : 1; cols[c] += cardHTML(i, n); hts[c] += A.ar[1] / A.ar[0] + 0.28; });
+    return '<div class="mcol">' + cols[0] + '</div><div class="mcol">' + cols[1] + '</div>';
+  }
+  function paintThumbs(root) {
+    all((root ? root : 'body') === 'body' ? 'canvas[data-art]' : root + ' canvas[data-art]').forEach(function (c) {
+      if (c.getAttribute('data-p')) { return; } c.setAttribute('data-p', '1'); paint(c.getContext('2d'), c.width, c.height, ART[+c.getAttribute('data-art')]);
+    });
+  }
+  function similar(i) {
+    var A = ART[i], s = [], o = [];
+    ART.forEach(function (B, j) { if (j === i) { return; } var shared = B.tags.filter(function (t) { return A.tags.indexOf(t) >= 0; }).length; if (B.cat === A.cat || shared) { s.push(j); } else { o.push(j); } });
+    return s.concat(o).slice(0, 6);
+  }
+
+  function renderCats() {
+    $('cats').innerHTML = CATS.map(function (c) { return '<button type="button" class="cat" data-a="cat" data-v="' + c + '" aria-pressed="' + (c === cat) + '">' + c + '</button>'; }).join('');
+  }
+  function renderHome() {
+    var list = []; ART.forEach(function (A, i) { if (cat === 'All' || A.cat === cat) { list.push(i); } });
+    $('home-m').innerHTML = list.length ? masonry(list) : '<div class="empty" style="width:100%"><b>Nothing here yet</b>No art in this category. Try another one.</div>';
+    paintThumbs('#home-m');
+  }
+  function renderSaved() {
+    $('saved-count').textContent = saved.length ? saved.length + ' saved' : '';
+    $('saved-m').innerHTML = saved.length ? masonry(saved) : '<div class="empty" style="width:100%;padding-top:80px"><span data-i="heart" data-s="40"></span><b>Nothing saved yet</b>Tap the heart on any artwork and it will wait for you here.</div>';
+    fillIcons(); paintThumbs('#saved-m');
+  }
+  function renderTiles() {
+    var pick = { Abstract: 2, Landscape: 4, Geometric: 3, Nature: 6, Minimal: 1, Pattern: 5 };
+    $('tiles').innerHTML = CATS.slice(1).map(function (c) { var i = pick[c]; return '<button type="button" class="tile" data-a="gocat" data-v="' + c + '"><canvas data-art="' + i + '" width="240" height="168"></canvas><span>' + c + '</span></button>'; }).join('');
+    all('#tiles canvas').forEach(function (c) { var A = ART[+c.getAttribute('data-art')], t = document.createElement('canvas'); t.width = 240; t.height = Math.round(240 * A.ar[1] / A.ar[0]); paint(t.getContext('2d'), t.width, t.height, A); var g = c.getContext('2d'); g.drawImage(t, 0, (t.height - 168) / 2, 240, 168, 0, 0, 240, 168); c.setAttribute('data-p', '1'); });
+  }
+
+  /* ---------- the artwork page ---------- */
+  function totalOf(it) { return F.price(cfgOf(it)).total; }
+  function artDyn() {
+    var A = ART[cur.i], c = cfgOf(cur), p = F.price(c), sz = sizesFor(cur.i), rel = F.reliefCm ? F.reliefCm(c) : 0, h = '';
+    h += '<div><div class="ttl">' + A.t + '</div><div class="by">by [Creator name] · ' + A.cat + '</div></div>';
+    h += '<div class="stats"><div>' + c.pw + ' × ' + c.ph + '<small>Print, cm</small></div><div>' + p.outCm[0] + ' × ' + p.outCm[1] + '<small>With frame, cm</small></div><div>[n] days<small>Made to order</small></div></div>';
+    h += '<div><div class="grp">Size</div><div class="wrapc">' + sz.map(function (s, k) { return '<button type="button" class="c' + (cur.size === k ? ' on' : '') + '" data-a="size" data-v="' + k + '" aria-pressed="' + (cur.size === k) + '">' + s[0] + ' × ' + s[1] + ' cm</button>'; }).join('') + '</div></div>';
+    h += '<div><div class="grp">Frame</div><div class="wrapc" style="gap:10px">' + Object.keys(FIN).map(function (f) { var on = cur.finish === f; return '<span class="swl"><button type="button" class="sw' + (on ? ' on' : '') + '" data-a="finish" data-v="' + f + '" aria-label="' + FIN[f][0] + '" aria-pressed="' + on + '" style="background:' + FIN[f][1] + '"></button>' + FIN[f][0] + '</span>'; }).join('') + '</div></div>';
+    h += '<div><div class="grp">Frame style</div><div class="wrapc">' + Object.keys(STY).map(function (s) { return '<button type="button" class="c' + (cur.profile === s ? ' on' : '') + '" data-a="style" data-v="' + s + '" aria-pressed="' + (cur.profile === s) + '">' + STY[s] + '</button>'; }).join('') + '</div></div>';
+    h += '<div><div class="grp">Print</div><div class="wrapc"><button type="button" class="c' + (!cur.art3d ? ' on' : '') + '" data-a="print" data-v="flat" aria-pressed="' + !cur.art3d + '">Flat print</button><button type="button" class="c' + (cur.art3d ? ' on' : '') + '" data-a="print" data-v="3d" aria-pressed="' + cur.art3d + '">3D depth</button></div>' +
+      '<div class="opt-d">' + (cur.art3d ? 'The art gets real depth behind the glass, ' + rel + ' cm in this frame.' + (rel < 2 ? ' The Gallery style is deeper.' : '') : '3D depth turns the whole picture into layers you can see when you turn the frame. It costs more.') + '</div></div>';
+    h += '<div><div class="h2" style="margin-bottom:2px">About this piece</div><div class="a-txt" style="font-size:12px;line-height:1.5;margin-top:4px">[A short description from the creator goes here. It says what the piece is, and what inspired it.]</div><div class="wrapc" style="margin-top:8px">' + A.tags.concat([A.cat]).map(function (t) { return '<span class="c tag">' + t + '</span>'; }).join('') + '</div></div>';
+    h += '<div><div class="h2" style="margin-bottom:2px">Details</div><div class="kv"><span>Print</span><span>' + c.pw + ' × ' + c.ph + ' cm, on [paper]</span></div><div class="kv"><span>Frame</span><span>' + STY[cur.profile] + ', ' + FIN[cur.finish][0].toLowerCase() + '</span></div><div class="kv"><span>Print and frame</span><span>' + money(p.lines[0].amount + p.lines[1].amount + p.lines[2].amount + p.lines[3].amount) + '</span></div>' + (cur.art3d ? '<div class="kv"><span>3D depth</span><span>' + money(p.lines[4].amount) + '</span></div>' : '') + '<div class="kv total"><span>Total</span><span>' + money(p.total) + '</span></div><div class="kv"><span>Delivery</span><span>Silkroad, added at checkout</span></div></div>';
+    h += '<div class="a-note">Your choices are saved as one recipe: this art, this size, this frame, this print. The server prices it and checks it can be made. The app only asks.</div>';
+    h += '<div class="h2">More like this</div><div class="mason" data-sim>' + masonry(similar(cur.i)) + '</div>';
+    return h;
+  }
+  function renderArt(keepScroll) {
+    var h = artDyn();
+    all('.dyn').forEach(function (d) { d.innerHTML = h; });
+    all('.js-price').forEach(function (e) { e.textContent = money(totalOf(cur)); });
+    all('.save').forEach(function (b) { var on = saved.indexOf(cur.i) >= 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    paintThumbs('.dyn');
+    if (rig) { rig.set(cfgOf(cur)); }
+    var nc = $('nogl-c'); if (nc) { nc.width = 300; nc.height = Math.round(300 * ART[cur.i].ar[1] / ART[cur.i].ar[0]); paint(nc.getContext('2d'), nc.width, nc.height, ART[cur.i]); }
+    var btn = $('add-btn'); if (btn && !added) { btn.classList.remove('done'); btn.innerHTML = '<span>Add to cart</span><span class="js-price">' + money(totalOf(cur)) + '</span>'; }
+    all('.buybar .a-btn').forEach(function (b) { if (!added) { b.classList.remove('done'); b.innerHTML = '<span>Add to cart</span><span class="js-price">' + money(totalOf(cur)) + '</span>'; } });
+    var sb = $('art-scroll-b'); if (sb && !keepScroll) { sb.scrollTop = 99999; }
+  }
+
+  /* ---------- cart and pay ---------- */
+  function thumbHTML(it) {
+    var s = sizesFor(it.i)[it.size], A = ART[it.i], w = 54, h = Math.round(w * s[1] / s[0]);
+    return '<div class="thumb" style="width:' + (w + 18) + 'px;border:5px solid ' + FIN[it.finish][1] + '"><canvas data-art="' + it.i + '" width="150" height="' + Math.round(150 * s[1] / s[0]) + '"></canvas></div>';
+  }
+  function renderCart() {
+    var items = cart.reduce(function (a, it) { return a + totalOf(it) * it.qty; }, 0), n = cart.reduce(function (a, it) { return a + it.qty; }, 0), h = '';
+    all('#badge').forEach(function (b) { b.textContent = n; b.style.display = n ? '' : 'none'; });
+    if (!cart.length) {
+      $('cart-body').innerHTML = '<div class="empty" style="margin:auto"><span data-i="bag" data-s="40"></span><b>Your cart is empty</b>Art you add on its page waits here.</div>'; fillIcons();
+    } else {
+      cart.forEach(function (it, k) {
+        var c = cfgOf(it);
+        h += '<div class="gcard rise" style="--i:' + k + ';display:flex;gap:12px">' + thumbHTML(it) + '<div style="flex:1;min-width:0"><b style="font-size:13px">' + ART[it.i].t + '</b><div class="opt-d" style="margin-top:2px;line-height:1.5">' + c.pw + ' × ' + c.ph + ' cm print<br>' + STY[it.profile] + ' frame, ' + FIN[it.finish][0].toLowerCase() + '<br>' + (it.art3d ? '3D depth' : 'Flat print') + '</div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"><b style="font-variant-numeric:tabular-nums">' + money(totalOf(it)) + '</b><span class="step"><button type="button" data-a="qty" data-v="' + k + ':-1" aria-label="Fewer">−</button><b>' + it.qty + '</b><button type="button" data-a="qty" data-v="' + k + ':1" aria-label="More">+</button></span></div></div></div>';
+      });
+      h += '<div class="gcard"><div class="kv" style="padding-top:0"><span>Items</span><span>' + money(items) + '</span></div><div class="kv"><span>Delivery by Silkroad</span><span>added next</span></div><div class="kv total"><span>Subtotal</span><span>' + money(items) + '</span></div></div>';
+      h += '<button type="button" class="a-btn" data-a="goto" data-v="u-pay">Go to pay</button>';
+      h += '<div class="a-note">Made to order, ready in [n] days. The server works out these same amounts again when you pay.</div>';
+      $('cart-body').innerHTML = h; paintThumbs('#cart-body');
+    }
+    all('.js-total').forEach(function (e) { e.textContent = money(items); });
+  }
+
+  /* ---------- floating tab bar ---------- */
+  function navHTML(v) {
+    var idx = v === 's' ? 0 : +v;
+    function a(k, name, label) { return '<a data-a="nav" data-v="' + k + '" role="button" tabindex="0" aria-label="' + label + '" class="' + (String(v) === String(k) ? 'on' : '') + '">' + ic(name, 22) + '</a>'; }
+    return '<div class="a-navwrap"><div class="a-nav blur" style="--idx:' + idx + '"' + (v === 's' ? ' data-none' : '') + '>' + a(0, 'home', 'Home') + a(1, 'heart', 'Saved') + a(2, 'user', 'You') + '<span class="dot"><i></i></span></div>' +
+      '<a class="a-sbtn blur' + (v === 's' ? ' on' : '') + '" data-a="nav" data-v="s" role="button" tabindex="0" aria-label="Search">' + ic('search', 22) + '</a></div>';
+  }
+  var NAVTO = { 0: 'u-home', 1: 'u-saved', 2: 'u-you', s: 'u-search' };
+
+  function goto(id) { var el = $(id); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } }
+  function openArt(i) {
+    cur = { i: i, size: 1, profile: cur.profile, finish: cur.finish, art3d: false }; added = false;
+    var s = $('art-scroll'); if (s) { s.scrollTop = 0; }
+    renderArt(false); goto('u-art');
+  }
+
+  /* ---------- look ---------- */
+  function setLook(v) {
+    look = v;
+    all('.phone').forEach(function (p) { p.setAttribute('data-look', v); });
+    all('[data-a="look"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
+    var bg = v === 'dark' ? '#151517' : '#ECECE8';
+    if (rig) { rig.setTheme(bg, bg); }
+    if (welcome) { welcome.setTheme(bg, bg); }
+  }
+
+  /* ---------- clicks ---------- */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-a]') : null; if (!el || el.disabled) { return; }
+    var a = el.getAttribute('data-a'), v = el.getAttribute('data-v');
+    if (a === 'look') { setLook(v); return; }
+    if (a === 'nav') { var bar = el.parentNode.querySelector('.a-nav') || el.parentNode; if (v !== 's') { bar.style.setProperty('--idx', v); } goto(NAVTO[v]); return; }
+    if (a === 'goto') { goto(v); return; }
+    if (a === 'cat') { cat = v; renderCats(); renderHome(); return; }
+    if (a === 'gocat') { cat = v; renderCats(); renderHome(); goto('u-home'); return; }
+    if (a === 'open') { openArt(+v); return; }
+    if (a === 'heart') { var i = +v, k = saved.indexOf(i); if (k >= 0) { saved.splice(k, 1); } else { saved.push(i); } renderHome(); renderSaved(); renderArt(true); return; }
+    if (a === 'savecur') { var j = saved.indexOf(cur.i); if (j >= 0) { saved.splice(j, 1); } else { saved.push(cur.i); } renderHome(); renderSaved(); renderArt(true); return; }
+    if (a === 'view') { if (rig) { rig.view(v); } all('.views button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); }); return; }
+    if (a === 'size') { cur.size = +v; }
+    else if (a === 'finish') { cur.finish = v; }
+    else if (a === 'style') { cur.profile = v; }
+    else if (a === 'print') { cur.art3d = v === '3d'; }
+    else if (a === 'addcart') {
+      var found = false; cart.forEach(function (it) { if (it.i === cur.i && it.size === cur.size && it.profile === cur.profile && it.finish === cur.finish && it.art3d === cur.art3d) { it.qty++; found = true; } });
+      if (!found) { cart.push({ i: cur.i, size: cur.size, profile: cur.profile, finish: cur.finish, art3d: cur.art3d, qty: 1 }); }
+      renderCart(); added = true;
+      all('.buybar .a-btn').forEach(function (b) { b.classList.add('done'); b.innerHTML = ic('check', 16) + '<span>Added to cart</span>'; });
+      setTimeout(function () { added = false; renderArt(true); }, 1600); return;
+    }
+    else if (a === 'qty') { var kv = v.split(':'), it2 = cart[+kv[0]]; it2.qty += +kv[1]; if (it2.qty < 1) { cart.splice(+kv[0], 1); } renderCart(); return; }
+    else { return; }
+    renderArt(true);
+  });
+  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); } });
+
+  /* ---------- start ---------- */
+  all('[data-nav]').forEach(function (n) { n.outerHTML = navHTML(n.getAttribute('data-nav')); });
+  fillIcons();
+  renderCats(); renderHome(); renderSaved(); renderTiles(); renderCart();
+  var sc = $('static-c'); if (sc) { sc.width = 300; sc.height = 400; paint(sc.getContext('2d'), 300, 400, ART[0]); }
+  renderArt(false);
+  if (F && F.ready) {
+    rig = F.create($('cv-art'), { pad: 0.2 });
+    welcome = F.create($('cv-welcome'), { spin: true, pad: 0.4 });
+    if (!rig) { $('nogl').style.display = 'flex'; $('cv-art').style.display = 'none'; }
+    if (welcome) { welcome.set({ pw: 45, ph: 60, mat: 4, matColor: 'white', profile: 'gallery', finish: 'black', glass: 'clear', art: 'upload', art3d: true, artImage: hi(0) }); }
+    setLook('dark'); renderArt(true);
+  } else { $('nogl').style.display = 'flex'; $('cv-art').style.display = 'none'; }
+  all('.row').forEach(function () {});
+})();
+</script>
+</body>
+</html>

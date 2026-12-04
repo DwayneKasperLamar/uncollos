@@ -1,0 +1,36 @@
+import os
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
+from app.deps.auth import CurrentUser, require_user
+
+app = FastAPI(
+    title="Uncollos API",
+    # No public map of the API unless explicitly enabled (see config.enable_docs).
+    docs_url="/docs" if settings.enable_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if settings.enable_docs else None,
+)
+
+# Lets a staff website (a different origin) call this service from a browser. The phone app does not need it.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+@app.get("/health")
+def health():
+    # The commit Railway built, so "is the new version running?" can be answered from outside.
+    commit = os.environ.get("RAILWAY_GIT_COMMIT_SHA", "")[:7]
+    return {"status": "ok", **({"commit": commit} if commit else {})}
+
+
+@app.get("/v1/me")
+def me(user: CurrentUser = Depends(require_user)):
+    """Who am I, as far as the server is concerned. Proves sign-in works from the phone to the database."""
+    return user

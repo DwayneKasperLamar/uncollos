@@ -1,0 +1,758 @@
+<title>Uncollos Frame Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Layout: a decision card, then one section per rule, each a side-scrolling row of labelled phone screens.
+     The page follows the viewer's theme. App screens use the --a- tokens (dark glass first, light too) and have their own switch. */
+  :root {
+    color-scheme: light;
+    --bg:#F2EEE6; --card:#FFFFFF; --fg:#1B1713; --muted:#5E564B; --line:#D9D1C3; --accent:#A71D2A; --accent-tint:#F6E4DF;
+    --display:"Work Sans","Segoe UI",Arial,sans-serif; --text:"Work Sans","Segoe UI",Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    color-scheme: dark; --bg:#14110D; --card:#1E1A15; --fg:#F1EBE0; --muted:#B5AC9D; --line:#383229; --accent:#F08A92; --accent-tint:#2E1D1E;
+  } }
+  :root[data-theme="dark"] {
+    color-scheme: dark; --bg:#14110D; --card:#1E1A15; --fg:#F1EBE0; --muted:#B5AC9D; --line:#383229; --accent:#F08A92; --accent-tint:#2E1D1E;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:400 14px/1.55 var(--text);
+    padding-block:28px 56px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:28px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font:800 26px/1.2 var(--display); margin:0 0 6px; text-wrap:balance; }
+  h2 { font:800 19px/1.3 var(--display); margin:0 0 4px; text-wrap:balance; }
+  h3 { font:700 14px var(--display); margin:20px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:74ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .tablebox { overflow-x:auto; }
+  table.plain { border-collapse:collapse; margin-top:6px; width:100%; min-width:640px; }
+  table.plain th, table.plain td { text-align:left; padding:8px 16px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.plain th { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); }
+  table.plain td:first-child { font-weight:700; white-space:nowrap; }
+  .rec { color:var(--accent); font-weight:700; }
+  .asks { background:var(--accent-tint); border-radius:10px; padding:4px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font:800 13px var(--display); margin-bottom:8px; width:320px; text-align:center; }
+  .cap { display:block; font:400 11.5px/1.4 var(--text); color:var(--muted); width:320px; text-align:center; min-height:32px; margin-top:6px; }
+  .info { width:320px; font-size:12.5px; }
+  .info h3 { margin-top:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font:700 11.5px var(--text); border:1px solid var(--line); border-radius:999px; padding:4px 11px; background:var(--card); }
+  .chip b { color:var(--accent); }
+
+  /* ---- the phone: app tokens, dark glass first ---- */
+  .phone {
+    --a-bg:#0D0C10; --a-ink:#FFFFFF; --a-muted:rgba(255,255,255,.66); --a-line:rgba(255,255,255,.18); --a-glass:rgba(255,255,255,.10); --a-sheet:rgba(24,22,30,.58);
+    --a-card:#1A1820; --a-soft:rgba(255,255,255,.07); --a-primary:#FFC107; --a-on-primary:#111111; --a-grad:linear-gradient(120deg,#FFC107 0%,#FF7A59 48%,#C2417A 100%);
+    --a-good:#66C79B; --a-bad:#FF8A93; --a-off:rgba(255,255,255,.38); --a-frame:#2A2830; --a-scene:#0D0C10; --a-hl:rgba(255,255,255,.2); --a-scrim:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.7));
+    width:320px; height:660px; background:var(--a-bg); color:var(--a-ink); border:3px solid var(--a-frame); border-radius:40px; overflow:hidden; display:flex; flex-direction:column; position:relative;
+    font-family:var(--text); font-size:12px; line-height:1.4; isolation:isolate;
+  }
+  .phone[data-look="light"] {
+    --a-bg:#F2EFE9; --a-ink:#14110E; --a-muted:rgba(20,17,14,.66); --a-line:rgba(20,17,14,.16); --a-glass:rgba(255,255,255,.62); --a-sheet:rgba(255,255,255,.7);
+    --a-card:#FFFFFF; --a-soft:rgba(20,17,14,.06); --a-good:#17704C; --a-bad:#A8261D; --a-off:rgba(20,17,14,.4); --a-frame:#14110E; --a-scene:#EDE6DA; --a-hl:rgba(20,17,14,.1);
+  }
+  .phone a { color:inherit; text-decoration:none; }
+  .phone button, .phone input { font-family:var(--text); color:inherit; }
+  .phone button { cursor:pointer; }
+  .phone svg { flex:none; }
+  .glass { background:var(--a-glass); border:1px solid var(--a-line); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); }
+  .blobs { position:absolute; inset:0; z-index:-1; overflow:hidden; }
+  .blobs i { position:absolute; width:260px; height:260px; border-radius:50%; filter:blur(46px); opacity:.55; animation:drift 14s ease-in-out infinite alternate; }
+  .blobs i:nth-child(1) { background:#FF7A59; left:-90px; top:-40px; }
+  .blobs i:nth-child(2) { background:#7A4DFF; right:-110px; top:200px; animation-delay:-5s; }
+  .blobs i:nth-child(3) { background:#FFC107; left:20px; bottom:-120px; animation-delay:-9s; opacity:.4; }
+  .phone[data-look="light"] .blobs i { opacity:.28; }
+  @keyframes drift { from { transform:translate(0,0) scale(1); } to { transform:translate(30px,-40px) scale(1.15); } }
+  @keyframes rise { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  .rise { animation:rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i, 0) * 70ms); }
+  @keyframes shimmer { from { transform:translateX(-120%); } to { transform:translateX(120%); } }
+  @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+  @keyframes wobble { 0%,100% { transform:rotateY(-12deg) rotateX(3deg); } 50% { transform:rotateY(12deg) rotateX(-3deg); } }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,193,7,.5); } 50% { box-shadow:0 0 0 8px rgba(255,193,7,0); } }
+  .a-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px 16px 8px; }
+  .a-title { font:800 16px var(--display); }
+  .a-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .a-body { flex:1; min-height:0; display:flex; flex-direction:column; gap:12px; padding:4px 16px 96px; overflow:hidden; }
+  .a-note { border:1.5px dashed var(--a-off); border-radius:12px; padding:7px 10px; font-size:10.5px; line-height:1.4; color:var(--a-muted); }
+  .a-btn { height:46px; border:0; border-radius:999px; background:var(--a-grad); color:#111; font:800 13.5px var(--text); display:flex; align-items:center; justify-content:center; gap:7px; padding:0 18px; position:relative; overflow:hidden; }
+  .a-btn.glassb { background:var(--a-glass); color:var(--a-ink); border:1px solid var(--a-line); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+  .a-btn.white { background:#fff; color:#111; }
+  .a-btn.sm { height:38px; font-size:12.5px; }
+  .a-tag { display:inline-block; background:rgba(255,255,255,.2); color:inherit; font:800 9.5px var(--text); letter-spacing:.08em; padding:3px 9px; border-radius:999px; }
+  .field { display:flex; align-items:center; gap:10px; height:48px; border-radius:16px; padding:0 14px; background:var(--a-soft); border:1px solid var(--a-line); font-weight:600; color:var(--a-muted); }
+  .field.err { border-color:var(--a-bad); color:var(--a-ink); }
+  .errtxt { color:var(--a-bad); font-weight:700; font-size:10.5px; margin-top:-6px; }
+  .code { display:flex; gap:7px; justify-content:center; }
+  .code b { width:40px; height:52px; border-radius:14px; background:var(--a-soft); border:1px solid var(--a-line); display:flex; align-items:center; justify-content:center; font:800 22px var(--display); }
+  .code b.cur { border-color:var(--a-primary); animation:pulse 1.6s infinite; }
+  .gbtn { height:46px; border-radius:999px; background:#fff; color:#111; font:800 13px var(--text); display:flex; align-items:center; justify-content:center; gap:10px; }
+  .gbtn i { width:20px; height:20px; border-radius:50%; background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0); display:flex; align-items:center; justify-content:center; }
+  .gbtn i::after { content:""; width:11px; height:11px; border-radius:50%; background:#fff; }
+  .or { display:flex; align-items:center; gap:10px; color:var(--a-muted); font-weight:700; font-size:10.5px; } .or::before, .or::after { content:""; flex:1; height:1px; background:var(--a-line); }
+  .role { display:flex; padding:4px; border-radius:999px; gap:4px; }
+  .role span { flex:1; text-align:center; padding:9px 0; border-radius:999px; font-weight:800; font-size:12px; color:var(--a-muted); }
+  .role span.on { background:var(--a-grad); color:#111; }
+  .logo { width:44px; height:44px; border-radius:50%; background:var(--a-primary); object-fit:cover; }
+  .hero-t { font:900 30px/1.02 var(--display); letter-spacing:-.5px; }
+
+  /* ---- floating glass tab bar (like recent iOS) ---- */
+  .a-nav { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:999px; z-index:5; --idx:0; }
+  .a-nav a { width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative; z-index:1; cursor:pointer; }
+  .a-nav .hl { position:absolute; left:5px; top:5px; width:46px; height:46px; border-radius:50%; background:var(--a-hl); border:1px solid var(--a-line); transform:translateX(calc(var(--idx) * 50px)); transition:transform .5s cubic-bezier(.3,1.5,.5,1); }
+  .a-nav svg { stroke:var(--a-ink); }
+
+  /* ---- 3D art cards: layers float in depth and tilt ---- */
+  .tilt { perspective:700px; flex:none; }
+  .tilt-in { width:150px; height:210px; position:relative; transform-style:preserve-3d; animation:wobble 7s ease-in-out infinite; transition:transform .15s; }
+  .tilt.hot .tilt-in { animation:none; transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); }
+  .tilt-in > * { position:absolute; inset:0; border-radius:18px; }
+  .tilt-in .sc { background:var(--a-scrim); transform:translateZ(46px); display:flex; flex-direction:column; justify-content:flex-end; padding:12px; gap:3px; }
+  .tilt-in .sc b { font:800 14px/1.15 var(--display); color:#fff; } .tilt-in .sc span { font-weight:600; font-size:10.5px; color:rgba(255,255,255,.82); }
+  .tilt-in .tag3 { inset:10px auto auto 10px; border-radius:999px; background:rgba(255,255,255,.22); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); color:#fff; font:800 9.5px var(--text); padding:4px 9px; transform:translateZ(56px); }
+
+  /* ---- the 3D studio ---- */
+  .view3d { position:absolute; inset:0; background:var(--a-scene); z-index:0; }
+  .view3d canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+  .view3d canvas:active { cursor:grabbing; }
+  .nogl { display:none; position:absolute; inset:0 0 40% 0; align-items:center; justify-content:center; text-align:center; padding:24px; color:var(--a-muted); font-weight:600; }
+  .imm-top { position:absolute; z-index:2; left:12px; right:12px; top:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .pillt { padding:7px 14px; border-radius:999px; font:800 12px var(--text); }
+  .side { position:absolute; z-index:2; right:10px; top:78px; display:flex; flex-direction:column; gap:6px; padding:6px; border-radius:22px; }
+  .side button { width:44px; height:40px; border:0; border-radius:16px; background:transparent; font:800 10px var(--text); }
+  .side button[aria-pressed="true"] { background:var(--a-grad); color:#111; }
+  .legend { position:absolute; z-index:2; left:50%; top:60px; transform:translateX(-50%); border-radius:999px; padding:5px 12px; font:700 10px var(--text); white-space:nowrap; }
+  .hint { position:absolute; z-index:2; left:16px; top:70px; font-weight:600; font-size:10px; color:var(--a-muted); max-width:120px; pointer-events:none; }
+  .sheet { position:absolute; z-index:3; left:8px; right:8px; bottom:8px; height:300px; border-radius:30px; display:flex; flex-direction:column; overflow:hidden; background:var(--a-sheet); }
+  .tabs { display:flex; gap:2px; padding:8px 8px 0; flex:none; }
+  .tabs button { flex:1; border:0; background:transparent; padding:8px 0; font:800 11px var(--text); color:var(--a-muted); border-radius:999px; }
+  .tabs button[aria-selected="true"] { background:var(--a-hl); color:var(--a-ink); }
+  .opts { flex:1; min-height:0; overflow-y:auto; padding:8px 14px 8px; display:flex; flex-direction:column; gap:8px; }
+  .grp { font:800 9.5px var(--text); letter-spacing:.08em; text-transform:uppercase; color:var(--a-muted); }
+  .wrapc { display:flex; flex-wrap:wrap; gap:6px; }
+  .c { display:inline-flex; align-items:center; gap:5px; min-height:36px; padding:0 13px; border:1px solid var(--a-line); border-radius:999px; background:var(--a-soft); color:var(--a-ink); font:700 11.5px var(--text); transition:transform .15s; }
+  .c:active { transform:scale(.96); }
+  .c small { font:600 9.5px var(--text); color:var(--a-muted); }
+  .c.on { border-color:transparent; background:var(--a-grad); color:#111; } .c.on small { color:#111; }
+  .c:disabled { opacity:.45; cursor:default; }
+  .sw { width:40px; height:40px; border-radius:50%; border:1px solid var(--a-line); padding:0; position:relative; display:flex; align-items:center; justify-content:center; }
+  .sw.on { box-shadow:0 0 0 2px var(--a-bg), 0 0 0 4px var(--a-primary); }
+  .sw svg { filter:drop-shadow(0 0 1px rgba(0,0,0,.8)); }
+  .swl { display:flex; flex-direction:column; align-items:center; gap:3px; font:600 9.5px var(--text); color:var(--a-muted); }
+  .prof { flex-direction:column; height:auto; min-height:62px; padding:6px 10px; border-radius:16px; gap:2px; }
+  .step { display:flex; align-items:center; gap:6px; }
+  .step button { width:36px; height:36px; border-radius:50%; border:1px solid var(--a-line); background:var(--a-soft); font:800 16px var(--text); line-height:1; }
+  .step b { min-width:64px; text-align:center; font:800 12.5px var(--text); font-variant-numeric:tabular-nums; }
+  .art { width:60px; height:76px; border-radius:14px; border:1px solid var(--a-line); padding:0; overflow:hidden; position:relative; }
+  .art.on { box-shadow:0 0 0 2px var(--a-bg), 0 0 0 4px var(--a-primary); }
+  .opt-d { font-size:10.5px; color:var(--a-muted); font-weight:500; }
+  .cta { flex:none; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 14px 14px; }
+  .price { font:900 20px var(--display); font-variant-numeric:tabular-nums; line-height:1.1; }
+  .price small { display:block; font:600 9.5px var(--text); color:var(--a-muted); }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-variant-numeric:tabular-nums; }
+  .kv + .kv { border-top:1px solid var(--a-line); }
+  .kv.total { font-weight:900; font-size:13px; }
+  .gcard { border-radius:20px; padding:11px 13px; }
+  .radio { display:flex; align-items:center; gap:10px; border-radius:18px; padding:11px 13px; }
+  .radio.on { border-color:var(--a-primary); }
+  .dot { width:18px; height:18px; border-radius:50%; border:2px solid var(--a-ink); display:flex; align-items:center; justify-content:center; flex:none; }
+  .dot i { width:8px; height:8px; border-radius:50%; background:var(--a-primary); display:none; } .on > .dot i { display:block; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+  }
+</style>
+
+<div class="wrap">
+
+<div class="panel">
+  <div class="topbar">
+    <div>
+      <h1>Uncollos phone app: sign in, browse art, design a frame in 3D, hang it on your wall</h1>
+      <p class="lead">A drawing for approval, in the dark glass look of your reference. The three live 3D phones turn when you drag them. Nothing here is built yet.</p>
+    </div>
+    <div class="seg" role="group" aria-label="App look">
+      <button type="button" data-a="look" data-v="dark" aria-pressed="true">App dark</button>
+      <button type="button" data-a="look" data-v="light" aria-pressed="false">App light</button>
+    </div>
+  </div>
+
+  <h3>Decided (Dwayne, 2026-12-03)</h3>
+  <ul>
+    <li>Same stack as the apps already built: Expo, expo-router, colours only as tokens, and the server decides prices and stock. No Sanity. Data in Postgres.</li>
+    <li>Prices in naira (₦). Silkroad delivers the framed pieces.</li>
+    <li>Sign in with Google plus our own sign-in. Creators can sign up on their own.</li>
+    <li>Paying with crypto stays. You will set it up yourselves.</li>
+    <li>Art comes in as uploaded images, from creators and from Uncollos.</li>
+    <li>When someone adds a photo to a frame, they choose: a flat print, or the whole photo turned into 3D depth.</li>
+    <li>The look follows your reference: dark glass, big soft shapes, and a floating transparent tab bar like recent iOS.</li>
+    <li>The app is highly animated and leans hard on 3D (three.js).</li>
+  </ul>
+
+  <div class="asks">
+    <h3>Asked, with my recommendation</h3>
+    <div class="tablebox">
+      <table class="plain">
+        <thead><tr><th>Question</th><th>The choices</th><th>My recommendation and why</th></tr></thead>
+        <tbody>
+          <tr><td>Database</td><td>Postgres on Supabase, or MySQL</td><td><span class="rec">Postgres on Supabase.</span> Every other project already uses Postgres, and Kosher Spa and Vulttra already run on Supabase.</td></tr>
+          <tr><td>Sign-in</td><td>Supabase sign-in, or our own (like FreszBasket and Selfie Burger)</td><td><span class="rec">Supabase sign-in now</span> for Google and email, behind a thin wrapper so it can be swapped. Our own means writing and guarding codes, resets and sessions ourselves.</td></tr>
+          <tr><td>Server</td><td>Railway or something else</td><td><span class="rec">Railway.</span> FreszBasket, Selfie Burger and Silkroad already run there. One small Python (FastAPI) service to start.</td></tr>
+          <tr><td>Products and stock</td><td>Own tables with a staff site, a ready-made shop engine, or Shopify</td><td><span class="rec">Own tables first, with the same staff site as FreszBasket.</span> A framed print is made to order from a recipe, which ready-made shops handle badly. I have not tested Medusa or Saleor; we compare them only if vendors or shipping grow.</td></tr>
+          <tr><td>Photo to 3D</td><td>Server makes a depth map when a photo is uploaded, or the phone works it out</td><td><span class="rec">The server does it</span>, once per upload, with a depth-estimation model (Vulttra already calls Replicate and fal for pictures). The app stores the result beside the image and builds the relief from it. This drawing uses a simple brightness guess instead.</td></tr>
+          <tr><td>Payments</td><td>Card or bank transfer provider</td><td><span class="rec">Paystack or Flutterwave</span>, as in Selfie Burger, plus your own crypto setup. The server confirms every payment.</td></tr>
+          <tr><td>3D in the app</td><td>three.js with expo-gl, ready-made models, or a web view</td><td><span class="rec">three.js with expo-gl.</span> The frame is built from a few measurements, so nothing heavy downloads. Seeing it through the phone camera is a later phase.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>For you to answer</h3>
+    <ol>
+      <li>Which frame styles will you really sell? A rough list from the workshop is enough: the name, the wood or colour, how wide it is, and the price per metre. I drew five guesses (Slim, Classic, Gallery, Cove, Ornate).</li>
+      <li>You said templates are rendered virtually. Did you mean the art cards in the app should look 3D, like the tilting cards on Home? Or that art is made by AI, as Vulttra does?</li>
+      <li>How are creators paid: a share of each sale? And is each upload checked before it appears?</li>
+      <li>For crypto, which service or wallet will you use? "Decide later" is a fine answer.</li>
+    </ol>
+  </div>
+  <p style="margin-top:14px;color:var(--muted)">What is real here: the 3D scene, the frame sizes, the photo depth, and how a recipe becomes a price. What is sample: every price rate, the three artworks (drawn by this page), and anything in [brackets].</p>
+</div>
+
+<section>
+  <h2>1. Sign in and sign up</h2>
+  <div class="scroller"><div class="row">
+
+    <div class="unit"><div class="label">Welcome (live 3D)</div>
+      <div class="phone" data-look="dark">
+        <div class="view3d"><canvas id="cv-welcome" role="img" aria-label="A 3D picture frame slowly turning"></canvas></div>
+        <div class="imm-top"><span style="display:flex;align-items:center;gap:8px" class="rise"><img class="logo" src="frame3d/uncollos-logo.svg" alt="Uncollos logo" width="38" height="38" style="width:38px;height:38px"><b class="a-title">Uncollos</b></span></div>
+        <div class="sheet glass" style="height:292px;padding:18px 16px 16px;gap:10px;display:flex;flex-direction:column">
+          <span class="hero-t rise" style="--i:1">Your memories, framed.</span>
+          <span class="opt-d rise" style="--i:2;font-size:12px">Design a frame in 3D, then hang it on your wall before you buy.</span>
+          <span class="gbtn rise" style="--i:3"><i></i>Continue with Google</span>
+          <span class="a-btn rise" style="--i:4">Continue with email</span>
+          <span style="text-align:center;font-weight:700" class="rise">New here as a creator? <u>Sign up</u></span>
+          <span class="opt-d" style="text-align:center;font-size:9.5px">By continuing you accept the [Terms] and [Privacy notice].</span>
+        </div>
+      </div>
+      <span class="cap">The first thing anyone sees is a frame turning in 3D. Touch it to take control.</span>
+    </div>
+
+    <div class="unit"><div class="label">Sign in with email</div>
+      <div class="phone" data-look="dark"><div class="blobs"><i></i><i></i><i></i></div>
+        <div class="a-bar"><span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span style="width:36px"></span></div>
+        <div class="a-body" style="padding-bottom:16px">
+          <span class="hero-t rise">Welcome back</span>
+          <span class="opt-d rise" style="--i:1;font-size:12px">Sign in to see your saved frames and orders.</span>
+          <div class="field rise" style="--i:2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg>you@example.com</div>
+          <div class="field rise" style="--i:3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>••••••••<span style="margin-left:auto;font-weight:800;color:var(--a-ink)">Show</span></div>
+          <span style="font-weight:800;align-self:flex-end;margin-top:-4px" class="rise"><u>Forgot password?</u></span>
+          <span class="a-btn rise" style="--i:4">Sign in</span>
+          <div class="or">or</div>
+          <span class="gbtn"><i></i>Continue with Google</span>
+          <span style="text-align:center;font-weight:700;margin-top:auto">No account yet? <u>Create one</u></span>
+          <div class="a-note">Only sign-in options the server has switched on are shown. A wrong password says so plainly and never says which half was wrong.</div>
+        </div>
+      </div>
+      <span class="cap">Google and our own email sign-in sit side by side.</span>
+    </div>
+
+    <div class="unit"><div class="label">Create account</div>
+      <div class="phone" data-look="dark"><div class="blobs"><i></i><i></i><i></i></div>
+        <div class="a-bar"><span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span style="width:36px"></span></div>
+        <div class="a-body" style="padding-bottom:16px">
+          <span class="hero-t rise">Join Uncollos</span>
+          <div class="role glass rise" style="--i:1"><span class="on">I want to buy</span><span>I'm a creator</span></div>
+          <div class="field rise" style="--i:2">Your name</div>
+          <div class="field rise" style="--i:3">you@example.com</div>
+          <div class="field err rise" style="--i:4">••••<span style="margin-left:auto;font-weight:800;color:var(--a-bad)">Too short</span></div>
+          <div class="errtxt">Use at least 8 characters.</div>
+          <span class="a-btn">Create account</span>
+          <div class="or">or</div>
+          <span class="gbtn"><i></i>Sign up with Google</span>
+          <div class="a-note">Choosing "I'm a creator" adds one more step to set up your artist page. You can buy and sell with the same account.</div>
+        </div>
+      </div>
+      <span class="cap">One account for buying and selling. The role only decides the next step.</span>
+    </div>
+
+    <div class="unit"><div class="label">Check your email</div>
+      <div class="phone" data-look="dark"><div class="blobs"><i></i><i></i><i></i></div>
+        <div class="a-bar"><span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span style="width:36px"></span></div>
+        <div class="a-body" style="padding-bottom:16px;align-items:stretch">
+          <div style="align-self:center;width:84px;height:84px;border-radius:50%;background:var(--a-grad);display:flex;align-items:center;justify-content:center;animation:bob 3s ease-in-out infinite"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg></div>
+          <span class="hero-t" style="text-align:center">Enter your code</span>
+          <span class="opt-d" style="text-align:center;font-size:12px">We sent six digits to you@example.com.</span>
+          <div class="code"><b>4</b><b>8</b><b>1</b><b class="cur"></b><b></b><b></b></div>
+          <span style="text-align:center;font-weight:700;color:var(--a-muted)">Resend in 0:30</span>
+          <span class="a-btn" style="margin-top:8px">Verify</span>
+          <div class="a-note" style="margin-top:auto">The code works once and expires after ten minutes [to confirm]. After too many wrong tries the screen asks you to wait and try again.</div>
+        </div>
+      </div>
+      <span class="cap">Used for sign-up and for forgotten passwords.</span>
+    </div>
+
+    <div class="unit"><div class="label">Creator page (step 2 for creators)</div>
+      <div class="phone" data-look="dark"><div class="blobs"><i></i><i></i><i></i></div>
+        <div class="a-bar"><span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="a-title">Your artist page</span><span style="width:36px"></span></div>
+        <div class="a-body" style="padding-bottom:16px;gap:10px">
+          <div style="display:flex;align-items:center;gap:12px" class="rise"><div class="glass" style="width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;border-style:dashed"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div><span style="font-weight:700">Add a photo of you or your logo</span></div>
+          <div class="field rise" style="--i:1">Display name</div>
+          <div class="field rise" style="--i:2">@handle</div>
+          <div class="field rise" style="--i:3;height:64px;align-items:flex-start;padding-top:12px">A line about your art</div>
+          <div class="glass rise" style="--i:4;border-radius:18px;border-style:dashed;padding:14px;display:flex;align-items:center;gap:10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg><div><b>Upload your first artwork</b><div class="opt-d">Images only. Big files give sharper prints.</div></div></div>
+          <div class="field rise" style="--i:5">Where we pay you: [payout setup]</div>
+          <span class="a-btn">Send for review</span>
+          <div class="a-note">Art is looked at before it appears in the store. You hear back in the app. [Review rules and your share of each sale, to be decided.]</div>
+        </div>
+      </div>
+      <span class="cap">Keeps the sign-up short. Payout details can wait until the first sale.</span>
+    </div>
+
+    <div class="unit"><div class="label">States</div>
+      <div class="info panel" style="padding:14px 16px">
+        <h3>Sign-in screens</h3>
+        <div class="chips" style="flex-direction:column;align-items:flex-start">
+          <span class="chip"><b>Wrong password</b> a plain line under the field</span>
+          <span class="chip"><b>No connection</b> banner with Retry, nothing is lost</span>
+          <span class="chip"><b>Too many tries</b> "Wait 2 minutes and try again"</span>
+          <span class="chip"><b>Code expired</b> a "Send a new code" button</span>
+          <span class="chip"><b>Google cancelled</b> back to Welcome, no error</span>
+          <span class="chip"><b>Loading</b> the button shows a spinner and stays pressed</span>
+        </div>
+      </div>
+    </div>
+
+  </div></div>
+</section>
+
+<section>
+  <h2>2. Home and Artwork, with the floating glass tab bar</h2>
+  <p class="lead">Tap the tab bar icons. The glass highlight slides, as it does on a recent iPhone. Hover or touch an art card to tilt it.</p>
+  <div class="scroller"><div class="row">
+
+    <div class="unit"><div class="label">Home</div>
+      <div class="phone" data-look="dark"><div class="blobs"><i></i><i></i><i></i></div>
+        <div class="a-bar rise">
+          <div style="display:flex;align-items:center;gap:8px"><img class="logo" src="frame3d/uncollos-logo.svg" alt="Uncollos logo" width="38" height="38" style="width:38px;height:38px"><b class="a-title">Uncollos</b></div>
+          <div style="display:flex;gap:8px"><span class="a-icon glass" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5L6 17z"/><path d="M10 20h4"/></svg></span><span class="a-icon" style="background:var(--a-grad);color:#111;font-weight:900" aria-hidden="true">A</span></div>
+        </div>
+        <div class="a-body">
+          <div class="field glass rise" style="--i:1;height:44px;border-radius:999px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search art, frames, rooms</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline" class="rise"><b style="font:800 15px var(--display)">Popular frames</b><span style="font-weight:700;font-size:11px;color:var(--a-muted)">See all</span></div>
+          <div style="display:flex;gap:10px;margin:0 -16px;padding:0 16px;overflow:hidden">
+            <div class="tilt"><div class="tilt-in">
+              <div style="background:linear-gradient(180deg,#26324f 0%,#d9706a 50%,#f4b46b 76%,#f8d99a 100%)"></div>
+              <div style="inset:92px 0 auto 0;margin:auto;width:56px;height:56px;border-radius:50%;background:#fbe7b0;transform:translateZ(14px);left:47px;right:auto;top:84px"></div>
+              <div style="inset:auto 0 0 0;height:84px;background:#4e3a58;border-radius:70% 30% 18px 18px;transform:translateZ(26px)"></div>
+              <div style="inset:auto 0 0 0;height:50px;background:#171a33;border-radius:30% 70% 18px 18px;transform:translateZ(38px)"></div>
+              <i class="tag3" style="font-style:normal">3D</i>
+              <div class="sc"><b>Golden hour</b><span>by [Creator]</span></div>
+            </div></div>
+            <div class="tilt"><div class="tilt-in" style="animation-delay:-2s">
+              <div style="background:repeating-radial-gradient(circle at 42% 52%,#b5523b 0,#b5523b 2px,#efe6d6 2px,#efe6d6 8px,#2a2a30 8px,#2a2a30 9px,#efe6d6 9px,#efe6d6 15px)"></div>
+              <div style="inset:70px auto auto 38px;width:64px;height:64px;border-radius:50%;background:#b5523b;transform:translateZ(22px)"></div>
+              <i class="tag3" style="font-style:normal">3D</i>
+              <div class="sc"><b>Contours</b><span>by [Creator]</span></div>
+            </div></div>
+          </div>
+          <div class="rise" style="--i:3;border-radius:26px;padding:16px;background:linear-gradient(110deg,#7BD5E8 0%,#F29AC0 55%,#FFB45E 100%);color:#111;position:relative;overflow:hidden">
+            <span style="position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);animation:shimmer 3.6s ease-in-out infinite"></span>
+            <b style="font:900 20px var(--display);position:relative">Special offer</b>
+            <div style="position:relative;font-weight:600;font-size:11px;max-width:200px;line-height:15px">[Offer text from the server, with the code and the dates.]</div>
+            <span style="position:absolute;right:14px;top:50%;margin-top:-18px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline" class="rise"><b style="font:800 15px var(--display)">Frame your own</b><span style="font-weight:700;font-size:11px;color:var(--a-muted)">Studio</span></div>
+        </div>
+        <div class="a-nav glass" id="nav1" style="--idx:0">
+          <i class="hl"></i>
+          <a data-a="nav" data-v="0" aria-label="Home"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></a>
+          <a data-a="nav" data-v="1" aria-label="3D studio"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></a>
+          <a data-a="nav" data-v="2" aria-label="Cart"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11H6.2L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></a>
+          <a data-a="nav" data-v="3" aria-label="You"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
+        </div>
+      </div>
+      <span class="cap">Art cards are layered in depth and tilt as you touch them. The tab bar floats and blurs what scrolls under it.</span>
+    </div>
+
+    <div class="unit"><div class="label">Artwork</div>
+      <div class="phone" data-look="dark">
+        <div style="position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#26324f 0%,#d9706a 38%,#f4b46b 56%,#2a2030 100%);filter:blur(0px)"></div>
+        <div class="a-bar" style="position:relative;z-index:2"><span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span></div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding-bottom:230px">
+          <div class="tilt"><div class="tilt-in" style="width:180px;height:236px">
+            <div style="background:linear-gradient(180deg,#26324f 0%,#d9706a 50%,#f4b46b 76%,#f8d99a 100%);border-radius:6px;box-shadow:0 0 0 9px #a9763f,0 18px 30px rgba(0,0,0,.45)"></div>
+            <div style="left:59px;top:96px;right:auto;bottom:auto;width:62px;height:62px;border-radius:50%;background:#fbe7b0;transform:translateZ(14px)"></div>
+            <div style="inset:auto 0 0 0;height:96px;background:#4e3a58;border-radius:70% 30% 6px 6px;transform:translateZ(28px)"></div>
+            <div style="inset:auto 0 0 0;height:56px;background:#171a33;border-radius:30% 70% 6px 6px;transform:translateZ(42px)"></div>
+          </div></div>
+        </div>
+        <div class="sheet glass" style="height:236px;padding:16px;gap:9px;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font:900 20px var(--display)">Golden hour</b><b style="font:900 16px var(--display)">from ₦[price]</b></div>
+          <span class="opt-d" style="font-size:12px">by [Creator name]</span>
+          <div class="wrapc"><span class="c on">Print only</span><span class="c">Framed</span><span class="c"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/></svg>3D depth</span></div>
+          <span class="a-btn" style="margin-top:2px">Design this frame in 3D</span>
+          <span class="a-btn glassb sm">See it on my wall</span>
+          <div class="a-note" style="padding:5px 9px">The price shown is a starting price. The server works out the final one from the frame you design.</div>
+        </div>
+      </div>
+      <span class="cap">The art itself is shown in 3D, with its layers floating. It tilts as you move your finger.</span>
+    </div>
+
+    <div class="unit"><div class="label">States for anything that loads</div>
+      <div class="info panel" style="padding:14px 16px">
+        <h3>Home, Artwork, Studio</h3>
+        <div class="chips" style="flex-direction:column;align-items:flex-start">
+          <span class="chip"><b>Loading</b> soft shimmering tiles; the 3D shows a flat frame first</span>
+          <span class="chip"><b>Offline</b> a banner with Retry; saved art stays visible</span>
+          <span class="chip"><b>Empty</b> "No art here yet" with a link to frame your own photo</span>
+          <span class="chip"><b>Content</b> as drawn</span>
+          <span class="chip"><b>No 3D on this phone</b> see section 3, third screen</span>
+          <span class="chip"><b>Reduce motion</b> every animation switches off, the layout stays</span>
+        </div>
+      </div>
+    </div>
+
+  </div></div>
+</section>
+
+<section>
+  <h2>3. The 3D frame studio and your wall</h2>
+  <p class="lead">Both phones are live and share one recipe. Change the frame in the studio and the wall follows. Drag to turn. Use two fingers, or Ctrl and scroll, to zoom. Try Art, then 3D depth.</p>
+  <div class="scroller"><div class="row">
+
+    <div class="unit"><div class="label">Frame studio (live 3D)</div>
+      <div class="phone" data-look="dark">
+        <div class="view3d"><canvas id="cv-studio" role="img" aria-label="Interactive 3D preview of your frame"></canvas></div>
+        <div class="nogl" id="nogl-studio">3D could not start in this browser. On the phone, a flat preview takes its place.</div>
+        <div class="imm-top">
+          <span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span>
+          <span class="pillt glass" id="readout">62 × 77 cm</span>
+          <span style="width:36px"></span>
+        </div>
+        <div class="side glass">
+          <button type="button" id="explode" data-a="explode" aria-pressed="false">Explode</button>
+          <button type="button" data-a="view" data-v="front" data-w="studio">Front</button>
+          <button type="button" data-a="view" data-v="corner" data-w="studio">Corner</button>
+          <button type="button" data-a="view" data-v="side" data-w="studio">Side</button>
+        </div>
+        <div class="hint">Drag to turn. Two fingers to zoom.</div>
+        <div class="legend glass" id="legend" hidden>Glass · Mat · Print · Backing</div>
+        <div class="sheet glass">
+          <div class="tabs" role="tablist" id="tabs"></div>
+          <div class="opts" id="opts" role="tabpanel"></div>
+          <div class="cta"><div class="price"><span id="price1">₦77,300</span><small>Sample price</small></div><span class="a-btn sm" style="min-width:132px">Add to cart</span></div>
+        </div>
+      </div>
+      <span class="cap">The frame is built from real measurements: a 4 cm Classic is 4 cm wide. Explode pulls glass, mat, print and backing apart.</span>
+    </div>
+
+    <div class="unit"><div class="label">On your wall (live 3D)</div>
+      <div class="phone" data-look="dark">
+        <div class="view3d" style="background:#1b1816"><canvas id="cv-wall" role="img" aria-label="Interactive 3D room with your frame on the wall"></canvas></div>
+        <div class="nogl" id="nogl-wall">3D could not start in this browser.</div>
+        <div class="imm-top">
+          <span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span>
+          <span class="pillt glass" id="readout2">62 × 77 cm</span>
+          <span style="width:36px"></span>
+        </div>
+        <div class="side glass">
+          <button type="button" data-a="view" data-v="front" data-w="wall">Front</button>
+          <button type="button" data-a="view" data-v="side" data-w="wall">Angle</button>
+          <button type="button" data-a="view" data-v="corner" data-w="wall">Close</button>
+        </div>
+        <div class="hint" style="color:#cfc7b8">Drag to look around.</div>
+        <div class="sheet glass">
+          <div class="opts" id="wopts" style="padding-top:14px"></div>
+          <div class="cta"><div class="price"><span id="price2">₦77,300</span><small>Sample price</small></div><span class="a-btn sm" style="min-width:132px">Add to cart</span></div>
+        </div>
+      </div>
+      <span class="cap">Hung at a real height with a shadow on the wall. Evening turns on the lamp. Show a person for scale.</span>
+    </div>
+
+    <div class="unit"><div class="label">No 3D on this phone</div>
+      <div class="phone" data-look="dark"><div class="blobs"><i></i><i></i><i></i></div>
+        <div class="a-bar"><span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="a-title">Frame studio</span><span style="width:36px"></span></div>
+        <div class="a-body" style="padding-bottom:16px">
+          <div class="glass" style="border-radius:26px;height:250px;display:flex;justify-content:center;align-items:center">
+            <div style="width:132px;height:172px;box-sizing:border-box;border:8px solid #a9763f;border-color:#c18c52 #8f5f2f #7c4f25 #b07a43;box-shadow:5px 7px 14px rgba(0,0,0,.45);background:#f1ece0;padding:12px;display:flex"><div style="flex:1;background:linear-gradient(180deg,#26324f 0%,#d9706a 52%,#f4b46b 78%,#f8d99a 100%)"></div></div>
+          </div>
+          <div class="gcard glass" style="font-weight:600">This phone can't show 3D. You can still pick every option and see a flat preview.</div>
+          <div class="wrapc"><span class="c on">Size</span><span class="c">Art</span><span class="c">Frame</span><span class="c">Finish</span><span class="c">Mat</span><span class="c">Glass</span></div>
+          <div class="a-note">The same recipe is saved either way, so the price and the order are identical.</div>
+        </div>
+      </div>
+      <span class="cap">Older phones get the same choices with a flat picture, so nobody is stuck.</span>
+    </div>
+
+    <div class="unit"><div class="label">Photo to 3D</div>
+      <div class="info panel" style="padding:14px 16px">
+        <h3>What the person sees</h3>
+        <p>After adding a photo, a choice appears in the Art tab: <b>Flat print</b> or <b>3D depth</b>. The studio shows the relief behind the glass, and you can turn the frame to see it.</p>
+        <h3>What happens behind it</h3>
+        <ol>
+          <li>The image is uploaded.</li>
+          <li>The server makes a depth map, once, and keeps it beside the image.</li>
+          <li>The app builds a relief from that map, up to the space the frame allows.</li>
+        </ol>
+        <h3>The honest limit</h3>
+        <p>A shallow frame has little room. A Slim frame allows under half a centimetre. A Gallery frame allows 3 cm, so the studio suggests it. This drawing guesses depth from brightness; the real app uses a depth model.</p>
+      </div>
+    </div>
+
+  </div></div>
+  <div class="chips"><span class="chip"><b>Loading</b> flat frame, then the 3D fades in</span><span class="chip"><b>Upload</b> your own photo is cropped to the frame's shape</span><span class="chip"><b>Limits</b> 20 to 120 cm each side</span></div>
+</section>
+
+<section>
+  <h2>4. The cart carries the frame recipe, and Silkroad delivers</h2>
+  <div class="scroller"><div class="row">
+
+    <div class="unit"><div class="label">Cart (reads the live recipe)</div>
+      <div class="phone" data-look="dark"><div class="blobs"><i></i><i></i><i></i></div>
+        <div class="a-bar"><span style="width:36px"></span><span class="a-title">Cart</span><span style="width:36px"></span></div>
+        <div class="a-body" id="cart"></div>
+        <div class="a-nav glass" id="nav2" style="--idx:2">
+          <i class="hl"></i>
+          <a data-a="nav" data-v="0" aria-label="Home"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></a>
+          <a data-a="nav" data-v="1" aria-label="3D studio"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></a>
+          <a data-a="nav" data-v="2" aria-label="Cart"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11H6.2L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></a>
+          <a data-a="nav" data-v="3" aria-label="You"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
+        </div>
+      </div>
+      <span class="cap">Changes made in the studio show here. The lines are the ones the server will use.</span>
+    </div>
+
+    <div class="unit"><div class="label">Pay</div>
+      <div class="phone" data-look="dark"><div class="blobs"><i></i><i></i><i></i></div>
+        <div class="a-bar"><span class="a-icon glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="a-title">Pay</span><span style="width:36px"></span></div>
+        <div class="a-body" style="padding-bottom:16px">
+          <div class="radio glass on rise"><span class="dot"><i></i></span><div style="flex:1"><b style="font-size:13px">Card or bank transfer</b><div class="opt-d">Through [Paystack or Flutterwave]</div></div></div>
+          <div class="radio glass rise" style="--i:1"><span class="dot"><i></i></span><div style="flex:1"><b style="font-size:13px">Crypto</b><div class="opt-d">Through [your own crypto setup]</div></div></div>
+          <div class="gcard glass rise" style="--i:2"><div class="kv"><span>Frame and print</span><b id="paysub">₦77,300</b></div><div class="kv"><span>Delivery by Silkroad</span><b>₦[fee from Silkroad]</b></div><div class="kv total"><span>To pay</span><b>₦[total]</b></div></div>
+          <div class="gcard glass rise" style="--i:3;display:flex;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span style="font-weight:600">Silkroad is told this parcel is fragile glass. [To confirm.]</span></div>
+          <span class="a-btn" style="margin-top:auto">Place order</span>
+          <div class="a-note">When you press Place order, the server prices the recipe again and checks the pieces are in stock. If the price changed, you see it before paying. A frame is made to order, so it cannot be cancelled once paid. [To confirm with Uncollos.]</div>
+        </div>
+      </div>
+      <span class="cap">The delivery fee is worked out by Silkroad, so it stays a bracket until the address is known.</span>
+    </div>
+
+    <div class="unit"><div class="label">How a recipe is saved</div>
+      <div class="info panel" style="padding:14px 16px">
+        <h3>One row, in plain words</h3>
+        <p>Size in cm, portrait or landscape, which art, flat or 3D depth, moulding, finish, mat width, mat colour and glass. That is all the app sends.</p>
+        <h3>What the server holds</h3>
+        <ul>
+          <li>Mouldings, finishes, mat colours and glass types, each with a price rule and a stock count.</li>
+          <li>Art, with its creator, its depth map and its review state.</li>
+          <li>Orders that keep a copy of the recipe and the price paid, and the Silkroad delivery that goes with them.</li>
+        </ul>
+        <h3>Why this way</h3>
+        <p>A frame has thousands of combinations. Storing the recipe, not a finished product, keeps stock honest and prices checkable.</p>
+      </div>
+    </div>
+
+  </div></div>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="frame3d/frame3d.js"></script>
+<script>
+(function () {
+  var F = window.Frame3D;
+  var recipe = { bw: 45, bh: 60, orient: 'portrait', art: 'golden', art3d: false, profile: 'classic', finish: 'oak', mat: 5, matColor: 'ivory', glass: 'museum', artImage: null };
+  var tab = 'size', exploded = false;
+  var wallState = { color: 'warm', light: 'day', person: false };
+  var SIZES = [[30, 45, '12 × 18 in'], [45, 60, '18 × 24 in'], [60, 90, '24 × 36 in'], [90, 120, '36 × 48 in']];
+  var TABS = [['size', 'Size'], ['art', 'Art'], ['profile', 'Frame'], ['finish', 'Finish'], ['mat', 'Mat'], ['glass', 'Glass']];
+  var GLASS = [['none', 'None', 'Cheapest. Dust and light reach the print.'], ['clear', 'Clear', 'Sharp, with some reflection.'], ['museum', 'Museum', 'Low glare, with UV protection.']];
+  var ARTCSS = {
+    golden: 'linear-gradient(180deg,#26324f 0%,#d9706a 50%,#f4b46b 76%,#f8d99a 100%)',
+    contours: 'repeating-radial-gradient(circle at 42% 52%,#b5523b 0,#b5523b 2px,#efe6d6 2px,#efe6d6 7px,#2a2a30 7px,#2a2a30 8px,#efe6d6 8px,#efe6d6 13px)',
+    arches: 'radial-gradient(circle at 50% 60%,#2e3b4e 0 14%,#6f8a6a 14% 26%,#e0a43a 26% 38%,#c4572f 38% 50%,#f0e8da 50%)'
+  };
+  var CHECK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>';
+  var CHECKW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>';
+  var studio = null, wall = null, welcome = null;
+  F.GLASS_LABEL = function (g) { return g === 'museum' ? 'Museum glass' : 'Clear glass'; };
+
+  function $(id) { return document.getElementById(id); }
+  function money(n) { return '₦' + n.toLocaleString('en-US'); }
+  function cfg() {
+    var p = recipe.orient === 'portrait' ? [recipe.bw, recipe.bh] : [recipe.bh, recipe.bw];
+    return { pw: p[0], ph: p[1], mat: recipe.mat, matColor: recipe.matColor, profile: recipe.profile, finish: recipe.finish, glass: recipe.glass, art: recipe.art, art3d: recipe.art3d, artImage: recipe.artImage };
+  }
+  function chip(act, val, label, on) {
+    return '<button type="button" class="c' + (on ? ' on' : '') + '" data-a="' + act + '" data-v="' + val + '" aria-pressed="' + on + '">' + (on ? CHECK : '') + label + '</button>';
+  }
+  function swatch(act, val, bg, label, on, off) {
+    return '<span class="swl"><button type="button" class="sw' + (on ? ' on' : '') + '" data-a="' + act + '" data-v="' + val + '" aria-label="' + label + '" aria-pressed="' + on + '"' + (off ? ' disabled' : '') + ' style="background:' + bg + (off ? ';opacity:.4' : '') + '">' + (on ? CHECKW : '') + '</button>' + label + '</span>';
+  }
+  var NOTE = '<div class="a-note">Every choice is saved as one frame recipe. The server prices it and checks it can be made. The app only asks.</div>';
+
+  function renderTabs() {
+    $('tabs').innerHTML = TABS.map(function (t) { return '<button type="button" role="tab" data-a="tab" data-v="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('');
+  }
+  function sizeChips(list) {
+    return list.map(function (i) { var s = SIZES[i]; return chip('size', i, s[0] + ' × ' + s[1] + ' cm', recipe.bw === s[0] && recipe.bh === s[1]); }).join('');
+  }
+  function renderOpts() {
+    var h = '';
+    if (tab === 'size') {
+      h += '<div class="grp">Print size</div><div class="wrapc">' + sizeChips([0, 1, 2, 3]) + '</div>';
+      h += '<div class="grp">Direction</div><div class="wrapc">' + chip('orient', 'portrait', 'Portrait', recipe.orient === 'portrait') + chip('orient', 'landscape', 'Landscape', recipe.orient === 'landscape') + '</div>';
+      h += '<div class="grp">Or set your own</div><div class="wrapc"><div class="step"><button type="button" data-a="step" data-v="bw:-5" aria-label="Narrower">−</button><b>' + recipe.bw + ' cm wide</b><button type="button" data-a="step" data-v="bw:5" aria-label="Wider">+</button></div><div class="step"><button type="button" data-a="step" data-v="bh:-5" aria-label="Shorter">−</button><b>' + recipe.bh + ' cm tall</b><button type="button" data-a="step" data-v="bh:5" aria-label="Taller">+</button></div></div>';
+    } else if (tab === 'art') {
+      h += '<div class="grp">Artwork</div><div class="wrapc">';
+      F.ART_ORDER.forEach(function (a) { h += '<span class="swl"><button type="button" class="art' + (recipe.art === a ? ' on' : '') + '" data-a="art" data-v="' + a + '" aria-label="' + F.ARTS[a].label + '" aria-pressed="' + (recipe.art === a) + '" style="background:' + ARTCSS[a] + '"></button>' + F.ARTS[a].label + '</span>'; });
+      h += '<span class="swl"><label class="art' + (recipe.art === 'upload' ? ' on' : '') + '" for="upload" style="display:flex;align-items:center;justify-content:center;border-style:dashed;cursor:pointer;text-align:center;font:800 10px var(--text);padding:4px">' + (recipe.artImage ? 'Yours' : 'Upload') + '</label>Your photo</span></div>';
+      h += '<input type="file" id="upload" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">';
+      h += '<div class="grp">Photo style</div><div class="wrapc">' + chip('art3d', 'off', 'Flat print', !recipe.art3d) + chip('art3d', 'on', '3D depth', recipe.art3d) + '</div>';
+      var rel = F.reliefCm(cfg());
+      h += '<div class="opt-d">' + (recipe.art3d ? 'The picture gets real depth behind the glass: ' + rel + ' cm in this frame.' + (rel < 2 ? ' A Gallery frame allows 3 cm.' : '') : 'Turn on 3D depth to give the whole picture depth. It adds to the price.') + '</div>';
+      h += '<div class="opt-d">Your photo is cropped to fill the frame. [The server makes the depth map and checks the print quality.]</div>';
+    } else if (tab === 'profile') {
+      h += '<div class="grp">Moulding</div><div class="wrapc">';
+      F.PROFILE_ORDER.forEach(function (p) {
+        var P = F.PROFILES[p], on = recipe.profile === p;
+        h += '<button type="button" class="c prof' + (on ? ' on' : '') + '" data-a="profile" data-v="' + p + '" aria-pressed="' + on + '"><svg width="52" height="40" viewBox="0 0 52 40" aria-hidden="true"><path d="' + F.profileIcon(p) + '" fill="currentColor"/></svg>' + P.label + '<small>' + P.mw + ' cm wide</small></button>';
+      });
+      h += '</div>';
+    } else if (tab === 'finish') {
+      h += '<div class="grp">Wood or finish</div><div class="wrapc">';
+      F.FINISH_ORDER.forEach(function (f) { h += swatch('finish', f, F.FINISHES[f].css, F.FINISHES[f].label, recipe.finish === f); });
+      h += '</div>';
+    } else if (tab === 'mat') {
+      h += '<div class="grp">Mat width</div><div class="wrapc">' + [0, 3, 5, 8].map(function (m) { return chip('mat', m, m ? m + ' cm' : 'None', recipe.mat === m); }).join('') + '</div>';
+      h += '<div class="grp">Mat colour</div><div class="wrapc">';
+      F.MAT_ORDER.forEach(function (m) { h += swatch('matcolor', m, F.MATS[m].hex, F.MATS[m].label, recipe.matColor === m && recipe.mat > 0, recipe.mat === 0); });
+      h += '</div>' + (recipe.mat === 0 ? '<div class="opt-d">Choose a mat width first.</div>' : '');
+    } else if (tab === 'glass') {
+      h += '<div class="grp">Glass</div>';
+      GLASS.forEach(function (g) { var on = recipe.glass === g[0]; h += '<button type="button" class="c' + (on ? ' on' : '') + '" data-a="glass" data-v="' + g[0] + '" aria-pressed="' + on + '" style="flex-direction:column;align-items:flex-start;border-radius:18px;padding:7px 14px;width:100%"><span>' + (on ? CHECK + ' ' : '') + g[1] + '</span><small>' + g[2] + '</small></button>'; });
+    }
+    $('opts').innerHTML = h + NOTE;
+  }
+  function renderWall() {
+    var h = '<div class="grp">Wall</div><div class="wrapc">';
+    F.WALL_ORDER.forEach(function (w) { h += swatch('wallcolor', w, F.WALLS[w].hex, F.WALLS[w].label, wallState.color === w); });
+    h += '</div><div class="grp">Light</div><div class="wrapc">' + chip('light', 'day', 'Day', wallState.light === 'day') + chip('light', 'evening', 'Evening', wallState.light === 'evening') + chip('person', 'x', 'Person (1.7 m)', wallState.person) + '</div>';
+    h += '<div class="grp">Wood or finish</div><div class="wrapc">';
+    F.FINISH_ORDER.forEach(function (f) { h += swatch('finish', f, F.FINISHES[f].css, F.FINISHES[f].label, recipe.finish === f); });
+    h += '</div><div class="grp">Size</div><div class="wrapc">' + sizeChips([0, 1, 2]) + '</div>';
+    h += '<div class="a-note">The room is a stand-in. Later the phone camera can show your real wall (needs a native build). The frame is drawn at true size.</div>';
+    $('wopts').innerHTML = h;
+  }
+  function renderCart() {
+    var c = cfg(), p = F.price(c), P = F.PROFILES[c.profile];
+    var pv = p.lines.filter(function (l) { return l.amount > 0; }).map(function (l) { return '<div class="kv"><span>' + l.label + '</span><span>' + money(l.amount) + '</span></div>'; }).join('');
+    var spec = [c.pw + ' × ' + c.ph + ' cm print, ' + (recipe.orient === 'portrait' ? 'portrait' : 'landscape') + (c.art3d ? ', 3D depth' : ''), P.label + ' frame, ' + P.mw + ' cm, ' + F.FINISHES[c.finish].label.toLowerCase(), c.mat ? c.mat + ' cm ' + F.MATS[c.matColor].label.toLowerCase() + ' mat' : 'No mat', c.glass === 'none' ? 'No glass' : F.GLASS_LABEL(c.glass)];
+    $('cart').innerHTML =
+      '<div class="gcard glass rise" style="display:flex;gap:12px"><div style="width:66px;height:86px;flex:none;box-sizing:border-box;border:5px solid #a9763f;border-color:#c18c52 #8f5f2f #7c4f25 #b07a43;background:#f1ece0;padding:6px;display:flex;box-shadow:3px 5px 8px rgba(0,0,0,.4)"><div style="flex:1;background:' + ARTCSS[c.art === 'upload' ? 'golden' : c.art] + '"></div></div>' +
+      '<div style="flex:1;min-width:0"><b style="font-size:13px">Custom frame</b><div class="opt-d" style="line-height:1.5">' + spec.join('<br>') + '</div></div></div>' +
+      '<div class="gcard glass rise" style="--i:1">' + pv + '<div class="kv total"><span>Frame and print</span><span>' + money(p.total) + '</span></div></div>' +
+      '<div class="gcard glass rise" style="--i:2;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">Quantity</span><div class="step"><button type="button" aria-label="Fewer">−</button><b style="min-width:30px">1</b><button type="button" aria-label="More">+</button></div></div>' +
+      '<div class="opt-d">Made to order, ready in [number] days. Delivery by Silkroad is added at the next step.</div>' +
+      '<span class="a-btn">Go to pay</span>' +
+      '<div class="a-note">The cart shows the recipe, not a finished product. The server works out these same lines again when you pay.</div>';
+    $('paysub').textContent = money(p.total);
+  }
+  function refresh() {
+    var c = cfg(), p = F.price(c), s = p.outCm[0] + ' × ' + p.outCm[1] + ' cm';
+    $('readout').textContent = s; $('readout2').textContent = s;
+    $('price1').textContent = money(p.total); $('price2').textContent = money(p.total);
+  }
+  function pushAll() {
+    var c = cfg();
+    if (studio) { studio.set(c); }
+    if (wall) { wall.set(c); }
+    renderOpts(); renderWall(); renderCart(); refresh();
+  }
+
+  function setLook(v) {
+    var ph = document.querySelectorAll('.phone'), i;
+    for (i = 0; i < ph.length; i++) { ph[i].setAttribute('data-look', v); }
+    var bt = document.querySelectorAll('[data-a="look"]');
+    for (i = 0; i < bt.length; i++) { bt[i].setAttribute('aria-pressed', String(bt[i].getAttribute('data-v') === v)); }
+    var top = v === 'dark' ? '#241d2c' : '#efe9df', bot = v === 'dark' ? '#0a090c' : '#d6ccbd';
+    if (studio) { studio.setTheme(top, bot); }
+    if (welcome) { welcome.setTheme(top, bot); }
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-a]') : null;
+    if (!el || el.disabled) { return; }
+    var a = el.getAttribute('data-a'), v = el.getAttribute('data-v');
+    if (a === 'look') { setLook(v); return; }
+    if (a === 'nav') { var bar = el.parentNode; bar.style.setProperty('--idx', v); return; }
+    if (a === 'tab') { tab = v; renderTabs(); renderOpts(); return; }
+    if (a === 'explode') { exploded = !exploded; el.setAttribute('aria-pressed', String(exploded)); $('legend').hidden = !exploded; if (studio) { studio.setExplode(exploded); } if (wall) { wall.setExplode(exploded); } return; }
+    if (a === 'view') { var r = el.getAttribute('data-w') === 'wall' ? wall : studio; if (r) { r.view(v); } return; }
+    if (a === 'size') { recipe.bw = SIZES[+v][0]; recipe.bh = SIZES[+v][1]; }
+    else if (a === 'orient') { recipe.orient = v; }
+    else if (a === 'step') { var kv = v.split(':'), d = +kv[1]; recipe[kv[0]] = Math.max(20, Math.min(120, recipe[kv[0]] + d)); }
+    else if (a === 'art') { recipe.art = v; }
+    else if (a === 'art3d') { recipe.art3d = v === 'on'; }
+    else if (a === 'profile') { recipe.profile = v; }
+    else if (a === 'finish') { recipe.finish = v; }
+    else if (a === 'mat') { recipe.mat = +v; }
+    else if (a === 'matcolor') { recipe.matColor = v; }
+    else if (a === 'glass') { recipe.glass = v; }
+    else if (a === 'wallcolor') { wallState.color = v; if (wall) { wall.setWall(wallState); } renderWall(); return; }
+    else if (a === 'light') { wallState.light = v; if (wall) { wall.setWall(wallState); } renderWall(); return; }
+    else if (a === 'person') { wallState.person = !wallState.person; if (wall) { wall.setWall(wallState); } renderWall(); return; }
+    else { return; }
+    pushAll();
+  });
+
+  document.addEventListener('change', function (e) {
+    if (!e.target || e.target.id !== 'upload') { return; }
+    var f = e.target.files && e.target.files[0]; if (!f) { return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () { recipe.art = 'upload'; recipe.artImage = im; pushAll(); };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  });
+
+  /* art cards tilt toward the finger or mouse */
+  var tilts = document.querySelectorAll('.tilt'), ti;
+  function tiltMove(card, e) {
+    var b = card.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+    card.style.setProperty('--ry', (x * 28).toFixed(1) + 'deg'); card.style.setProperty('--rx', (-y * 28).toFixed(1) + 'deg'); card.classList.add('hot');
+  }
+  for (ti = 0; ti < tilts.length; ti++) {
+    (function (card) {
+      card.addEventListener('pointermove', function (e) { tiltMove(card, e); });
+      card.addEventListener('pointerdown', function (e) { tiltMove(card, e); });
+      card.addEventListener('pointerleave', function () { card.classList.remove('hot'); });
+      card.addEventListener('pointerup', function () { card.classList.remove('hot'); });
+    })(tilts[ti]);
+  }
+
+  renderTabs(); renderOpts(); renderWall(); renderCart(); refresh();
+  if (F && F.ready) {
+    studio = F.create($('cv-studio'), { pad: 0.5 });
+    wall = F.create($('cv-wall'), { pad: 0.5 });
+    welcome = F.create($('cv-welcome'), { spin: true, pad: 0.42 });
+    if (!studio) { $('nogl-studio').style.display = 'flex'; }
+    if (!wall) { $('nogl-wall').style.display = 'flex'; } else { wall.setMode('wall'); wall.setWall(wallState); }
+    if (welcome) { welcome.set({ pw: 45, ph: 60, mat: 5, matColor: 'ivory', profile: 'ornate', finish: 'gold', glass: 'clear', art: 'golden', art3d: true }); }
+    setLook('dark');
+    pushAll();
+  } else {
+    $('nogl-studio').style.display = 'flex'; $('nogl-wall').style.display = 'flex';
+  }
+})();
+</script>
