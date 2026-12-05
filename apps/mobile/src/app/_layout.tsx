@@ -27,6 +27,7 @@ function Routes() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="artwork/[id]" />
           <Stack.Screen name="example/[id]" />
+          <Stack.Screen name="event/[id]" />
           <Stack.Screen name="appearance" />
           <Stack.Screen name="notification-settings" />
           <Stack.Screen name="cart" />

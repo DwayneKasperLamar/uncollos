@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Image, Pressable, ScrollView, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { EventsStrip } from '@/components/Events';
 import { Icon } from '@/components/icons';
 import { ExampleMasonry, Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
 import { Button, Chip, GlassFill, Text, tap } from '@/components/ui';
-import { listArtworks, listCategories, listExamples } from '@/lib/api';
+import { listArtworks, listCategories, listEvents, listExamples } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import type { Artwork, Example } from '@/lib/types';
+import type { AppEvent, Artwork, Example } from '@/lib/types';
 
 // The last chip: mock-up pictures (art in a room). It only exists while there is at least one.
 const IN_ROOM = 'In a room';
@@ -27,6 +28,7 @@ export default function Home() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [examples, setExamples] = useState<Example[]>([]);
+  const [events, setEvents] = useState<AppEvent[]>([]);
   const [status, setStatus] = useState<Status>('loading');
   // Answers that arrive after the person has already picked another category are ignored.
   const request = useRef(0);
@@ -35,11 +37,11 @@ export default function Home() {
     (category: string) => {
       const mine = ++request.current;
       // Examples are a bonus: if asking for them fails, the shelves still show.
-      return Promise.all([category === IN_ROOM ? Promise.resolve(null) : listArtworks(category), listCategories(), listExamples().catch(() => [] as Example[])])
-        .then(([page, categories, ex]) => {
+      return Promise.all([category === IN_ROOM ? Promise.resolve(null) : listArtworks(category), listCategories(), listExamples().catch(() => [] as Example[]), listEvents().catch(() => [] as AppEvent[])])
+        .then(([page, categories, ex, evs]) => {
           if (mine !== request.current) return;
           if (page) { setItems(page.items); setNext(page.next); }
-          setCats(['All', ...categories]); setExamples(ex); setStatus('ready');
+          setCats(['All', ...categories]); setExamples(ex); setEvents(evs); setStatus('ready');
         })
         .catch(() => { if (mine === request.current) setStatus('offline'); })
         .finally(() => { if (mine === request.current) setRefreshing(false); });
@@ -118,6 +120,7 @@ export default function Home() {
         <Masonry
           items={items} saved={saved}
           onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)}
+          header={cat === 'All' ? <EventsStrip events={events} onOpen={(e) => router.push({ pathname: '/event/[id]', params: { id: e.id } })} /> : null}
           onEndReached={more} loadingMore={loadingMore}
           refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(cat); }}
         />

@@ -1,7 +1,7 @@
 // Asks the Uncollos server (services/api) the same questions the mock answers. The server decides what art
 // exists and what it costs; this file only carries the question there and the answer back.
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
-import type { Artwork, Example, Frames, Page, Quote, Recipe, ShippingArea } from './types';
+import type { AppEvent, Artwork, Example, Frames, Page, Quote, Recipe, ShippingArea } from './types';
 
 // Read exactly like this: Expo only swaps in values written as process.env.EXPO_PUBLIC_NAME.
 export const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
@@ -53,6 +53,21 @@ export async function getShipping(): Promise<ShippingArea[]> {
   if (res.status === 404) return [];
   if (!res.ok) throw new Error(`Server answered ${res.status}`);
   return (await res.json()) as ShippingArea[];
+}
+
+/** What is happening, soonest first. An old server without events answers 404, which means none. */
+export async function listEvents(): Promise<AppEvent[]> {
+  const res = await call('/v1/events');
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  return (await res.json()) as AppEvent[];
+}
+
+export async function getEvent(id: string): Promise<AppEvent | null> {
+  const res = await call(`/v1/events/${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  return (await res.json()) as AppEvent;
 }
 
 export async function getArtwork(id: string): Promise<Artwork | null> {

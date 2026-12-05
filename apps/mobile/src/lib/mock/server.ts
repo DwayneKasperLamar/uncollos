@@ -1,7 +1,7 @@
 // STANDS IN FOR THE SERVER. Delete this folder when the Python service answers these same questions.
 // Everything the real server decides (what art exists, what it costs, what is in stock) is decided here
 // and returned as plain data, so the screens are written the way they will work against the real thing.
-import type { Artwork, Example, FrameColour, FrameStyle, Frames, Page, Quote, Recipe, ShippingArea } from '../types';
+import type { AppEvent, Artwork, Example, FrameColour, FrameStyle, Frames, Page, Quote, Recipe, ShippingArea } from '../types';
 
 const CATEGORIES = ['Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
 
@@ -89,6 +89,21 @@ export async function getShipping(): Promise<ShippingArea[]> {
     { id: 'ph', name: 'Port Harcourt and Rivers State', howLong: 'Same day or within 24 hours', fee: 1000 },
     { id: 'ng', name: 'Rest of Nigeria', howLong: 'About 14 days', fee: 2500 },
   ]);
+}
+
+// One sample event so the Home screen can be seen offline. The real server holds the events Dwayne adds in the Atelier.
+const SAMPLE_EVENT: AppEvent = {
+  id: 'e1', title: '[Event name]', venue: '[Venue]', city: 'Port Harcourt', startsAt: new Date(Date.now() + 5 * 86400000).toISOString(),
+  about: '[A few lines about the event.]', coverColour: '#7A4858', fromPrice: 5000,
+  tickets: [{ id: 't1', name: 'General', price: 5000, left: 40 }, { id: 't2', name: 'VIP', price: 20000, left: 0 }],
+};
+
+export async function listEvents(): Promise<AppEvent[]> {
+  return wait([SAMPLE_EVENT]);
+}
+
+export async function getEvent(id: string): Promise<AppEvent | null> {
+  return wait(id === SAMPLE_EVENT.id ? SAMPLE_EVENT : null);
 }
 
 export async function getArtwork(id: string): Promise<Artwork | null> {

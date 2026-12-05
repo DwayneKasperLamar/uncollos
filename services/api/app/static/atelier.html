@@ -15,7 +15,7 @@
   [hidden] { display:none !important; }
   h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:0 0 12px; } h3 { font-size:14px; margin:0; }
   label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; font-weight:600; }
-  input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], textarea, select { width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
+  input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], input[type=datetime-local], textarea, select { width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
   input:focus, select:focus, button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
   /* every button is see-through glass; the main one is yellow glass */
   button { font:inherit; font-weight:700; border:1px solid var(--glass-line); border-radius:999px; padding:9px 16px; cursor:pointer; background:var(--glass); color:var(--ink); -webkit-backdrop-filter:blur(14px) saturate(1.5); backdrop-filter:blur(14px) saturate(1.5); }
@@ -142,6 +142,20 @@
   .pending { opacity:.55; }
   #panel { position:fixed; top:0; right:0; bottom:0; width:min(420px,100vw); z-index:30; background:var(--card); border-left:1px solid var(--line); box-shadow:-12px 0 40px var(--glass-shadow); padding:18px; overflow-y:auto; display:grid; gap:12px; align-content:start; }
   .tcell { text-align:left; }
+  .fgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
+  .fcard { background:var(--card); border-radius:16px; padding:10px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:6px; min-width:0; border:1px solid transparent; }
+  .fcard:hover { border-color:var(--line); } .fcard.off { border:1px dashed var(--line); }
+  .fcover { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:3px; height:110px; border-radius:10px; overflow:hidden; background:var(--soft); }
+  .fcover img, .fcover i { width:100%; height:100%; min-height:0; object-fit:cover; display:block; background:var(--soft); }
+  .fadd { border:1.5px dashed var(--muted); background:transparent; align-items:center; justify-content:center; min-height:190px; color:var(--ink); }
+  .fadd b.plus { font-size:28px; line-height:1; }
+  .evcard { background:var(--card); border-radius:16px; padding:14px; display:grid; gap:10px; margin-bottom:12px; }
+  .evcard.off { border:1px dashed var(--line); }
+  .evgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; align-items:end; }
+  .tkrow { display:grid; grid-template-columns:minmax(120px,1.4fr) 120px 120px 110px; gap:8px; align-items:center; } .tkrow button { white-space:nowrap; }
+  .evgrid label { display:grid; gap:4px; margin:0; }
+  input[type=color] { padding:2px; height:38px; cursor:pointer; }
+  .soonbox { opacity:.55; }
   @media (max-width: 820px) {
     .top { padding:12px 14px 0; } .content { padding:14px 14px 120px; min-width:0; }
     .float a, .float button { padding:9px 10px; font-size:12.5px; } .float .count { display:none; }
@@ -177,9 +191,13 @@
     <a class="side-link" href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
     <a class="side-link" href="#frames" data-view="frames">Frames</a>
     <a class="side-link" href="#shipping" data-view="shipping">Shipping</a>
-    <div class="side-group">Later</div>
-    <div class="side-link" aria-disabled="true">Events <em>Soon</em></div>
-    <div class="side-link" aria-disabled="true">Orders <em>Soon</em></div>
+    <div class="side-group">Shop window</div>
+    <a class="side-link" href="#events" data-view="events">Events</a>
+    <div class="side-group">Marketing</div>
+    <a class="side-link" href="#email" data-view="email">Email</a>
+    <a class="side-link" href="#notifications" data-view="notifications">Notifications</a>
+    <div class="side-group">Business</div>
+    <div class="side-link" aria-disabled="true">Sales <em>Soon</em></div>
     <div class="side-link" aria-disabled="true">Creators <em>Soon</em></div>
     <div class="me"><span class="muted" id="who-side"></span><button id="signout-side" class="small">Sign out</button></div>
   </aside>
@@ -190,15 +208,46 @@
   </header>
 
   <main class="content">
-    <!-- Overview -->
+    <!-- Overview: a report with three tabs -->
     <section id="view-overview" hidden>
-      <div class="pagehead"><div><h1>Overview</h1><span class="muted">What needs you today.</span></div><button class="primary" data-go="upload">Upload pictures</button></div>
-      <div class="stats5" id="stats"></div>
-      <div class="two even" style="margin-top:20px">
-        <div><h2>To do</h2><div id="todo"></div></div>
-        <div class="card"><h2>Latest uploads</h2><div class="grid tight" id="latest"></div><p class="empty" id="latest-empty" hidden>Nothing uploaded yet. Start with the Upload section.</p></div>
+      <div class="pagehead"><div><h1>Overview</h1><span class="muted">How the shop is doing.</span></div>
+        <div class="seg" role="group" aria-label="Report"><button type="button" data-ovtab="sales" aria-pressed="true">Sales</button><button type="button" data-ovtab="app" aria-pressed="false">App</button><button type="button" data-ovtab="marketing" aria-pressed="false">Marketing</button></div></div>
+
+      <div data-ovpane="sales">
+        <div class="stats5" id="ov-sales-stats"></div>
+        <div class="two even" style="margin-top:20px">
+          <div class="card"><h2>Top sales</h2><p class="muted" style="margin:0 0 8px">The pictures that sold most this month.</p><div id="ov-top"></div></div>
+          <div class="stack">
+            <div class="card"><h2>Sales by category</h2><div id="ov-bycat"></div></div>
+            <div class="card"><h2>Where orders go</h2><p class="muted" style="margin:0" id="ov-where"></p></div>
+          </div>
+        </div>
+        <div class="about"><b>About this tab</b>Shows the money coming in once people can buy. Until buying works there is nothing to count, so these boxes say [0] and no figure is invented. The Sales page in the menu (greyed, Soon) will become the full list of orders; this tab is the summary on top of it.</div>
       </div>
-      <div class="about"><b>About this page</b>Uncollos is an app that sells framed art. This is the desk behind it. The numbers show what is in the shop; the to-do list shows what is stopping pictures from reaching the app (usually a missing price or a file-code name). A picture is in the app when it is switched on and has a price.</div>
+
+      <div data-ovpane="app" hidden>
+        <div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="primary" data-go="upload">Upload pictures</button></div>
+        <div class="stats5" id="stats"></div>
+        <div class="two even" style="margin-top:20px">
+          <div><h2>To do</h2><div id="todo"></div></div>
+          <div class="card"><h2>Latest uploads</h2><div class="grid tight" id="latest"></div><p class="empty" id="latest-empty" hidden>Nothing uploaded yet. Start with the Upload section.</p></div>
+        </div>
+        <div class="two even" style="margin-top:16px">
+          <div class="card soonbox"><h2>People <span class="badge">Soon</span></h2><p class="muted" style="margin:0">Installs · People using it this week · New sign-ups</p></div>
+          <div class="card soonbox"><h2>What people look at <span class="badge">Soon</span></h2><p class="muted" style="margin:0">Most saved pictures · Most searched words · Most opened categories</p></div>
+        </div>
+        <div class="about"><b>About this tab</b>The top numbers are true today: they count what the shop holds. A picture is in the app when it is switched on and has a price; the to-do list shows what is stopping pictures from reaching the app. The two boxes marked Soon need the app to report what people do, which we will only add with people's permission.</div>
+      </div>
+
+      <div data-ovpane="marketing" hidden>
+        <div class="stats5" id="ov-mkt-stats"></div>
+        <div class="two even" style="margin-top:20px">
+          <div class="card"><h2>Email</h2><p class="muted" style="margin:0 0 10px">Tell people about new art, an event or an offer.</p><button class="primary" data-go="email">Write an email</button></div>
+          <div class="card"><h2>Notifications</h2><p class="muted" style="margin:0 0 10px">A short message that appears on people's phones.</p><button class="primary" data-go="notifications">Write a notification</button></div>
+        </div>
+        <div class="card" style="margin-top:16px"><h2>Latest messages</h2><p class="muted" style="margin:0">Nothing sent yet.</p></div>
+        <div class="about"><b>About this tab</b>What went out and who it reached. Nothing can be sent until people can sign in and an email service is connected, so the counts stay at [0].</div>
+      </div>
     </section>
 
     <!-- Upload -->
@@ -264,16 +313,18 @@
 
     <!-- Library -->
     <section id="view-library" hidden>
-      <div class="pagehead"><div><h1>Library</h1><span class="muted" id="lib-count"></span></div><div class="seg" role="group" aria-label="View"><button type="button" id="mode-list" aria-pressed="true">List</button><button type="button" id="mode-grid" aria-pressed="false">Grid</button></div></div>
-      <div class="toolbar">
-        <input id="q" type="search" placeholder="Search by name or tag" aria-label="Search">
-        <select id="f-cat" aria-label="Category"></select>
-        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option><option value="example">Examples only</option><option value="needsname">Needs a name</option><option value="nopriced">No price (not in the app)</option><option value="framed">Framed only</option><option value="unframed">Unframed only</option></select>
-      </div>
+      <div class="pagehead"><div><h1 id="lib-title">Library</h1><span class="muted" id="lib-count"></span></div><div class="row"><button type="button" id="lib-back" class="small" hidden>‹ Folders</button><button type="button" id="lib-add" class="small" hidden>Add pictures here</button><div class="seg" id="lib-seg" role="group" aria-label="View" hidden><button type="button" id="mode-list" aria-pressed="true">List</button><button type="button" id="mode-grid" aria-pressed="false">Grid</button></div></div></div>
       <div class="bulk" id="ai-run" hidden>
         <b id="ai-title"></b><span style="flex:1"></span><button id="ai-stop" class="small">Stop</button>
         <progress id="ai-bar" value="0" max="1"></progress>
         <span class="muted" id="ai-note" role="status"></span>
+      </div>
+      <div id="folders"><div class="fgrid" id="foldergrid"></div></div>
+      <div id="lib-inside" hidden>
+      <div class="toolbar">
+        <input id="q" type="search" placeholder="Search by name or tag" aria-label="Search">
+        <select id="f-cat" aria-label="Category"></select>
+        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option><option value="example">Examples only</option><option value="needsname">Needs a name</option><option value="nopriced">No price (not in the app)</option><option value="framed">Framed only</option><option value="unframed">Unframed only</option></select>
       </div>
       <div class="bulk" id="bulk" hidden>
         <b id="bulk-count"></b>
@@ -293,8 +344,9 @@
       <div id="library-list"></div>
       <div class="grid" id="library" hidden></div>
       <p class="empty" id="lib-empty" hidden>Nothing matches.</p>
+      </div>
       <p class="muted" id="lib-msg" role="status"></p>
-      <div class="about"><b>About this page</b>Every picture in the shop. Click a title to rename it and press Enter to save. Tick rows to name, price, move, show or hide several at once. Click anywhere else on a row to open its panel: its own price for each size, whether it is already framed, its tags. A picture without a price is not in the app. Nothing here is ever deleted: hide a picture instead.</div>
+      <div class="about"><b>About this page</b>The Library is folders: one for each category, showing what has been uploaded, whether it is switched on, and how many pictures still wait for a price. Press "Add a folder" to upload the next one. Open a folder to see its pictures. Click a title to rename it and press Enter to save. Tick rows to name, price, move, show or hide several at once. Click anywhere else on a row to open its panel: its own price for each size, whether it is already framed, its tags. A picture without a price is not in the app. Nothing here is ever deleted: hide a picture instead.</div>
     </section>
 
     <!-- Categories -->
@@ -381,6 +433,60 @@
       <div class="about"><b>About this page</b>Every picture is made to order and framed for the customer, then delivered. The fee is added to the total by the server, never worked out in the app. Until the app asks where a delivery is going, a product page shows every area that is switched on. Change a figure and it saves when you leave the box; switch an area off and it stops showing.</div>
     </section>
 
+    <!-- Events -->
+    <section id="view-events" hidden>
+      <div class="pagehead"><div><h1>Events</h1><span class="muted">What is happening. Events you switch on appear on the app's Home screen with their tickets.</span></div></div>
+      <p id="ev-banner" class="bad" role="alert" hidden></p>
+      <div id="ev-body">
+        <div class="card" style="margin-bottom:14px"><h2>Add an event</h2>
+          <div class="evgrid">
+            <label class="muted">Title<input type="text" id="ev-new-title" maxlength="80" placeholder="e.g. Art night"></label>
+            <label class="muted">Venue<input type="text" id="ev-new-venue" maxlength="80" placeholder="[Venue]"></label>
+            <label class="muted">When<input type="datetime-local" id="ev-new-when"></label>
+            <label class="muted" style="max-width:90px">Cover<input type="color" id="ev-new-colour" value="#7a4858"></label>
+            <button class="primary" id="ev-add">Add event</button>
+          </div>
+          <p class="muted" style="margin:8px 0 0">A new event starts switched off. Add its tickets, then switch it on.</p>
+        </div>
+        <p id="ev-msg" class="muted" role="status" style="min-height:18px;margin:0 2px 10px"></p>
+        <div id="ev-list"></div>
+      </div>
+      <div class="about"><b>About this page</b>Each event has a title, venue, time, a few lines, a cover colour and ticket types (for example General and VIP) with a price in naira and how many exist. The app shows the soonest events on Home and lets people open one to see its tickets. Buying a ticket is not built yet, so the app shows "Get tickets" greyed out as Soon and nothing is sold. Nothing is deleted: switch an event off and it leaves the app.</div>
+    </section>
+
+    <!-- Email -->
+    <section id="view-email" hidden>
+      <div class="pagehead"><div><h1>Email</h1><span class="muted">Write to the people who have an account with Uncollos.</span></div><button disabled>Send · Soon</button></div>
+      <div class="two even">
+        <div class="card"><div style="display:grid;gap:10px">
+          <div><label for="em-to">To</label><select id="em-to"><option>Everyone</option><option>People who saved a picture</option><option>People who bought</option><option>Event ticket holders</option></select></div>
+          <div><label for="em-subject">Subject</label><input type="text" id="em-subject" maxlength="120" placeholder="e.g. New art on the walls"></div>
+          <div><label for="em-body">Message</label><textarea id="em-body" rows="8" placeholder="Write here."></textarea></div>
+          <div class="row"><button disabled>Send a test to me · Soon</button><button disabled>Send · Soon</button></div>
+        </div></div>
+        <div class="card"><h2>Sent</h2><p class="muted" style="margin:0">Nothing sent yet.</p></div>
+      </div>
+      <div class="about"><b>About this page</b>Email can only go to people who have signed up and agreed to hear from us. You can write and choose who it is for now; sending stays greyed out as Soon until real sign-in and an email service are connected.</div>
+    </section>
+
+    <!-- Notifications -->
+    <section id="view-notifications" hidden>
+      <div class="pagehead"><div><h1>Notifications</h1><span class="muted">A short message that appears on people's phones.</span></div><button disabled>Send · Soon</button></div>
+      <div class="two even">
+        <div class="card"><div style="display:grid;gap:10px">
+          <div><label for="nt-title">Title</label><input type="text" id="nt-title" maxlength="40" placeholder="e.g. New on the walls"></div>
+          <div><label for="nt-text">Message</label><input type="text" id="nt-text" maxlength="120" placeholder="e.g. Ten new Bauhaus prints are in."></div>
+          <div class="cols"><div><label for="nt-opens">Opens</label><select id="nt-opens"><option>Home</option><option>Art</option><option>An event</option></select></div>
+            <div><label for="nt-to">To</label><select id="nt-to"><option>Everyone</option><option>People who saved a picture</option><option>People who bought</option><option>Event ticket holders</option></select></div></div>
+          <div class="row"><span class="seg"><button type="button" aria-pressed="true">Now</button><button type="button" aria-pressed="false" disabled>Pick a time · Soon</button></span></div>
+        </div></div>
+        <div class="card"><h2>How it will look</h2>
+          <div style="padding:12px 14px;border-radius:16px;background:var(--soft)"><b style="font-size:12px">Uncollos</b><div id="nt-prev-title" style="font-weight:700">Title</div><div id="nt-prev-text" class="muted">Message</div></div>
+        </div>
+      </div>
+      <div class="about"><b>About this page</b>Only people who switched notifications on in the app (You, then Notifications) get these. You can write one and see how it will look now; sending stays greyed out as Soon until accounts and the phone side are connected.</div>
+    </section>
+
   </main>
 
   </div>
@@ -389,8 +495,10 @@
     <a href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
     <a href="#frames" data-view="frames">Frames</a>
     <a href="#shipping" data-view="shipping">Shipping</a>
-    <div aria-disabled="true">Events <em>Soon</em></div>
-    <div aria-disabled="true">Orders <em>Soon</em></div>
+    <a href="#events" data-view="events">Events</a>
+    <a href="#email" data-view="email">Email</a>
+    <a href="#notifications" data-view="notifications">Notifications</a>
+    <div aria-disabled="true">Sales <em>Soon</em></div>
     <div aria-disabled="true">Creators <em>Soon</em></div>
   </div>
   <nav class="float" id="nav" aria-label="Sections">

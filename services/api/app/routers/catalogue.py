@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import Field
 
-from app import catalogue
+from app import catalogue, events
 from app.catalogue import Artwork, Camel, Example, Frames, Quote, ShippingArea
 
 router = APIRouter(prefix="/v1", tags=["catalogue"])
@@ -66,6 +66,20 @@ def frames() -> Frames:
 @router.get("/shipping")
 def shipping() -> list[ShippingArea]:
     return catalogue.list_shipping()
+
+
+@router.get("/events")
+def list_events() -> list[events.EventOut]:
+    """What is happening, soonest first: events switched on in the Atelier. Empty until there is one."""
+    return events.list_public()
+
+
+@router.get("/events/{event_id}")
+def get_event(event_id: str) -> events.EventOut:
+    found = events.get_public(event_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return found
 
 
 @router.get("/examples")

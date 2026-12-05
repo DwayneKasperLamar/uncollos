@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping'];
+  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'email', 'notifications'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -95,6 +95,8 @@
     if (v === 'unpriced') showUnpriced();
     if (v === 'frames') showFrames();
     if (v === 'shipping') showShipping();
+    if (v === 'events') showEvents();
+    if (v === 'overview') renderReport();
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
@@ -113,7 +115,7 @@
   }
   function renderAll() {
     document.querySelectorAll('.side-count').forEach((n) => { n.textContent = items.length ? String(items.length) : ''; });
-    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); if (openId) refreshPanelRow();
+    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); renderReport(); if (openId) refreshPanelRow();
   }
 
   // ================= overview =================
@@ -127,10 +129,10 @@
     const todo = [];
     const add = (text, label, go) => todo.push(el('div', { className: 'todo' }, el('span', { textContent: text }), (() => { const b = el('button', { className: 'small', textContent: label }); b.addEventListener('click', go); return b; })()));
     if (noPrice) add(`${plural(noPrice, 'picture has', 'pictures have')} no price yet, so the app does not show ${noPrice === 1 ? 'it' : 'them'}.`, 'Set prices', () => { location.hash = 'prices'; });
-    if (needs) add(`${plural(needs, 'picture still has', 'pictures still have')} a file name as its title.`, 'Name with AI', () => { $('f-cat').value = ''; $('q').value = ''; $('f-status').value = 'needsname'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
-    if (draftN) add(`${plural(draftN, 'draft is', 'drafts are')} switched off, so not in the app.`, 'Review', () => { $('f-cat').value = ''; $('q').value = ''; $('f-status').value = 'draft'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
+    if (needs) add(`${plural(needs, 'picture still has', 'pictures still have')} a file name as its title.`, 'Name with AI', () => openFolderView('', 'needsname'));
+    if (draftN) add(`${plural(draftN, 'draft is', 'drafts are')} switched off, so not in the app.`, 'Review', () => openFolderView('', 'draft'));
     const flagged = items.filter((a) => a.warnings && a.warnings.length).length;
-    if (flagged) add(`${plural(flagged, 'picture has', 'pictures have')} a print warning (too small to print sharply at some size).`, 'Show them', () => { $('f-cat').value = ''; $('q').value = ''; $('f-status').value = 'warn'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
+    if (flagged) add(`${plural(flagged, 'picture has', 'pictures have')} a print warning (too small to print sharply at some size).`, 'Show them', () => openFolderView('', 'warn'));
     if (!todo.length) todo.push(el('div', { className: 'todo muted', textContent: items.length ? 'Nothing needs you right now.' : 'Nothing uploaded yet. Start with Upload.' }));
     $('todo').replaceChildren(...todo);
   }
@@ -162,7 +164,53 @@
     $('bulk').hidden = selected.size === 0;
     $('bulk-count').textContent = `${selected.size} selected`;
   }
+  // The Library opens on folders (one per category). Opening a folder, or following a link such as "Show them", shows pictures.
+  let libInside = false;
+  function openFolderView(catId, status) {
+    $('f-cat').value = catId || ''; $('q').value = ''; $('f-status').value = status || ''; libShown = SHOW_STEP; libInside = true; renderLibrary(); location.hash = 'library';
+  }
+  function closeFolders() {
+    libInside = false; selected.clear(); $('f-cat').value = ''; $('q').value = ''; $('f-status').value = ''; libShown = SHOW_STEP; closePanel(); renderLibrary();
+  }
+  document.querySelectorAll('[data-view="library"]').forEach((a) => a.addEventListener('click', closeFolders));
+  $('lib-back').addEventListener('click', closeFolders);
+  $('lib-add').addEventListener('click', () => { if ($('f-cat').value) $('cat').value = $('f-cat').value; location.hash = 'upload'; });
+  const small = (url) => (/res\.cloudinary\.com\/.+\/upload\//.test(url) ? url.replace('/upload/', '/upload/w_240,c_limit,q_auto,f_auto/') : url);
+  function renderFolders() {
+    const by = new Map(categories.map((c) => [c.id, { all: 0, unpriced: 0, needs: 0, covers: [] }]));
+    items.forEach((a) => { const f = by.get(a.categoryId); if (!f) return; f.all++; if (a.kind === 'print' && a.priced === false) f.unpriced++; if (a.needsName) f.needs++; if (a.imageUrl && f.covers.length < 4) f.covers.push(a.imageUrl); });
+    $('lib-title').textContent = 'Library';
+    $('lib-count').textContent = `${plural(categories.length, 'folder', 'folders')} · ${plural(items.length, 'picture', 'pictures')}`;
+    const cards = categories.map((c) => {
+      const f = by.get(c.id), on = c.isPublished !== false;
+      const cover = el('div', { className: 'fcover' }, ...Array.from({ length: 4 }, (_, i) => (f.covers[i] ? el('img', { src: small(f.covers[i]), alt: '', loading: 'lazy', decoding: 'async' }) : el('i'))));
+      const flip = el('input', { type: 'checkbox', checked: on, role: 'switch', ariaLabel: `Published: ${c.name}` });
+      flip.addEventListener('click', (e) => e.stopPropagation());
+      flip.addEventListener('change', async () => {
+        const want = flip.checked; flip.disabled = true;
+        try { Object.assign(c, await api(`/v1/atelier/categories/${c.id}`, json('PATCH', { is_published: want }))); renderStats(); renderCategories(); renderLibrary(); renderQueue(); }
+        catch (e) { flip.checked = !want; flip.disabled = false; $('lib-msg').className = 'bad'; $('lib-msg').textContent = e.message; }
+      });
+      const badges = el('div', { className: 'row', style: 'min-height:20px' },
+        ...(on ? [] : [el('span', { className: 'badge new', textContent: 'Not published' })]),
+        ...(f.unpriced ? [el('span', { className: 'badge live', textContent: f.unpriced === f.all ? 'all unpriced' : `${f.unpriced} unpriced` })] : []),
+        ...(f.needs ? [el('span', { className: 'badge', textContent: `${f.needs} to name` })] : []));
+      const card = el('div', { className: `fcard${on ? '' : ' off'}`, role: 'button', tabIndex: 0, ariaLabel: `Open the folder ${c.name}` }, cover,
+        el('div', { className: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, el('b', { textContent: c.name, style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }), el('label', { className: 'switch', title: on ? 'In the app' : 'Not in the app' }, flip)),
+        el('span', { className: 'muted', textContent: plural(f.all, 'picture', 'pictures') }), badges);
+      card.addEventListener('click', () => openFolderView(c.id, ''));
+      card.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); openFolderView(c.id, ''); } });
+      return card;
+    });
+    const add = el('button', { type: 'button', className: 'fcard fadd', style: 'border-radius:16px' }, el('b', { className: 'plus', textContent: '+' }), el('b', { textContent: 'Add a folder' }), el('span', { className: 'muted', textContent: 'Opens Upload' }));
+    add.addEventListener('click', () => { location.hash = 'upload'; });
+    $('foldergrid').replaceChildren(...cards, add);
+  }
   function renderLibrary() {
+    $('folders').hidden = libInside; $('lib-inside').hidden = !libInside; $('lib-back').hidden = !libInside; $('lib-seg').hidden = !libInside;
+    if (!libInside) { $('lib-add').hidden = true; renderFolders(); return; }
+    const folder = categories.find((c) => c.id === $('f-cat').value);
+    $('lib-title').textContent = folder ? folder.name : 'Library'; $('lib-add').hidden = !folder;
     const list = filtered(), shown = list.slice(0, libShown);
     $('lib-count').textContent = `${plural(list.length, 'picture', 'pictures')}${list.length !== items.length ? ` of ${items.length}` : ''}`;
     $('lib-empty').hidden = list.length > 0;
@@ -480,7 +528,7 @@
         try { Object.assign(c, await api(`/v1/atelier/categories/${c.id}`, json('PATCH', { name: name.value }))); await refresh(); }
         catch (e) { msg.className = 'bad'; msg.textContent = e.message; rename.disabled = false; }
       });
-      view.addEventListener('click', () => { $('f-cat').value = c.id; $('q').value = ''; $('f-status').value = ''; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
+      view.addEventListener('click', () => openFolderView(c.id, ''));
       return el('div', { className: `card${on ? '' : ' off'}` }, name, el('div', { className: 'muted', style: 'margin:8px 0', textContent: `${plural(s.all, 'picture', 'pictures')} · ${s.live} live · ${s.all - s.live} draft` }),
         el('label', { className: 'switch' }, flip, word), note, el('div', { className: 'row', style: 'margin-top:8px' }, rename, view), msg);
     }));
@@ -760,7 +808,7 @@
       msg.textContent = `${ok} uploaded${warned ? ` (${warned} with a ▲ warning, saved anyway)` : ''}${skipped ? `, ${skipped} skipped` : ''}${failed ? `, ${failed} failed (red notes)` : ''}${left > 0 ? `, ${left} not started (stopped)` : ''}.`;
       await refresh();
       if (aiFatal) { msg.className = 'bad'; msg.textContent += ` Naming was skipped: ${aiFatal} The pictures kept their file names and show as "Needs a name".`; }
-      else if (retryNaming.length) { msg.textContent += ` ${plural(retryNaming.length, 'picture', 'pictures')} could not be named while uploading, so naming them again now.`; location.hash = 'library'; nameWithAI(retryNaming); }
+      else if (retryNaming.length) { msg.textContent += ` ${plural(retryNaming.length, 'picture', 'pictures')} could not be named while uploading, so naming them again now.`; libInside = true; renderLibrary(); location.hash = 'library'; nameWithAI(retryNaming); }
     } catch (err) { msg.className = 'bad'; msg.textContent = err.message; }
     finally { running = false; renderQueue(); }
   }
@@ -908,14 +956,90 @@
     $('un-stats').replaceChildren(...[['Pictures sold', u.sold], ['In the app (priced)', u.sold - u.unpriced], ['Unpriced, hidden', u.unpriced]].map(([l, n], i) => el('div', { className: 'stat' }, el('b', { textContent: String(n), style: i === 2 && n ? 'color:var(--accent)' : '' }), el('span', { className: 'muted', textContent: l }))));
     const cats = u.categories.map((c) => {
       const all = u.allUnpriced.includes(c.name), b = el('button', { className: 'small', textContent: 'Show them' });
-      b.addEventListener('click', () => { $('f-cat').value = c.id; $('q').value = ''; $('f-status').value = 'nopriced'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
+      b.addEventListener('click', () => openFolderView(c.id, 'nopriced'));
       return el('div', { className: 'todo' }, el('span', {}, el('b', { textContent: c.name }), el('div', { className: 'muted', textContent: all ? `all ${c.pictures} pictures are unpriced` : `${c.unpriced} of ${c.pictures} unpriced` })), all ? el('span', { className: 'badge live', textContent: 'Category unpriced' }) : b);
     });
     $('un-cats').replaceChildren(...(cats.length ? cats : [el('div', { className: 'todo muted', textContent: u.sold ? 'Every category is priced.' : 'No pictures yet.' })]));
     if (cats.length) $('un-cats').append(el('p', { className: 'muted', textContent: 'Every other category is fully priced.' }));
-    $('un-list').replaceChildren(...(u.pictures.length ? u.pictures.map((p) => { const b = el('button', { className: 'small', textContent: 'Set price' }); b.addEventListener('click', () => { location.hash = 'library'; setTimeout(() => openPanel(p.id), 0); }); return el('div', { className: 'row', style: 'justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)' }, el('span', {}, el('b', { textContent: p.title }), el('span', { className: 'muted', textContent: `  ${p.category}` })), b); }) : [el('span', { className: 'muted', textContent: 'Nothing is waiting for a price.' })]));
+    $('un-list').replaceChildren(...(u.pictures.length ? u.pictures.map((p) => { const b = el('button', { className: 'small', textContent: 'Set price' }); b.addEventListener('click', () => { const a = items.find((x) => x.id === p.id); openFolderView(a ? a.categoryId : '', ''); setTimeout(() => openPanel(p.id), 0); }); return el('div', { className: 'row', style: 'justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)' }, el('span', {}, el('b', { textContent: p.title }), el('span', { className: 'muted', textContent: `  ${p.category}` })), b); }) : [el('span', { className: 'muted', textContent: 'Nothing is waiting for a price.' })]));
     if (u.unpriced > u.pictures.length) $('un-list').append(el('p', { className: 'muted', textContent: `Showing the first ${u.pictures.length} of ${u.unpriced}. Open a category to see the rest.` }));
   }
+
+  // ================= overview: a report with three tabs =================
+  // Sales and Marketing have nothing to count until people can buy and messages can be sent, so they show [0] honestly.
+  let ovTab = 'sales';
+  function renderReport() {
+    document.querySelectorAll('[data-ovtab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ovtab === ovTab)));
+    document.querySelectorAll('[data-ovpane]').forEach((p) => { p.hidden = p.dataset.ovpane !== ovTab; });
+    const stat = (label, big, sub) => el('div', { className: 'stat' }, el('b', { textContent: big }), el('span', { className: 'muted', textContent: label }), sub ? el('div', { className: 'muted', textContent: sub }) : '');
+    $('ov-sales-stats').replaceChildren(stat('Sales this month', '₦[0]', 'nothing sold yet'), stat('Orders', '[0]'), stat('Average order', '₦[0]'), stat('Pictures sold', '[0]'));
+    $('ov-top').replaceChildren(...[1, 2, 3].map((n) => el('div', { className: 'row', style: 'justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)' }, el('span', { className: 'muted', textContent: `${n}.  [picture]` }), el('span', { className: 'muted', textContent: '[n] sold · ₦[amount]' }))));
+    $('ov-bycat').replaceChildren(...(categories.length ? categories.slice(0, 6).map((c) => el('div', { style: 'margin-bottom:8px' }, el('div', { className: 'muted', textContent: c.name }), el('div', { style: 'height:8px;border-radius:5px;background:var(--soft)' }))) : [el('span', { className: 'muted', textContent: 'No categories yet.' })]));
+    $('ov-where').textContent = 'Port Harcourt and Rivers State: [0] · Rest of Nigeria: [0]';
+    $('ov-mkt-stats').replaceChildren(stat('Emails sent', '[0]', 'this month'), stat('Notifications sent', '[0]', 'this month'), stat('Opened', '[–]'), stat('People who can be reached', '[0]'));
+  }
+  document.querySelectorAll('[data-ovtab]').forEach((b) => b.addEventListener('click', () => { ovTab = b.dataset.ovtab; renderReport(); }));
+
+  // ================= events and tickets =================
+  let eventList = [];
+  const pad = (n) => String(n).padStart(2, '0');
+  const toLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const fromLocal = (v) => new Date(v).toISOString();
+  function renderEvents() {
+    $('ev-list').replaceChildren(...(eventList.length ? eventList.map(renderEvent) : [el('p', { className: 'empty', textContent: 'No events yet. Add the first one above.' })]));
+  }
+  function renderEvent(e) {
+    const save = (patch, undo, done) => async () => {
+      try { eventList = await api(`/v1/atelier/events/${e.id}`, json('PATCH', patch())); renderEvents(); say('ev-msg', done || 'Saved.', 'good'); } catch (err) { if (undo) undo(); say('ev-msg', err.message, 'bad'); }
+    };
+    const field = (label, input) => el('label', { className: 'muted' }, label, input);
+    const title = el('input', { type: 'text', value: e.title, maxLength: 80, ariaLabel: 'Title' }), venue = el('input', { type: 'text', value: e.venue, maxLength: 80, ariaLabel: 'Venue' });
+    const when = el('input', { type: 'datetime-local', value: toLocal(e.startsAt), ariaLabel: 'When' }), colour = el('input', { type: 'color', value: e.coverColour.toLowerCase(), ariaLabel: 'Cover colour' });
+    const about = el('textarea', { rows: 3, value: e.about, maxLength: 1000, placeholder: '[A few lines about the event.]', ariaLabel: 'About' });
+    const pub = el('input', { type: 'checkbox', checked: e.published, role: 'switch', ariaLabel: `${e.title} in the app` });
+    title.addEventListener('change', save(() => ({ title: title.value }), () => { title.value = e.title; }));
+    venue.addEventListener('change', save(() => ({ venue: venue.value }), () => { venue.value = e.venue; }));
+    when.addEventListener('change', save(() => ({ startsAt: fromLocal(when.value) }), () => { when.value = toLocal(e.startsAt); }));
+    colour.addEventListener('change', save(() => ({ coverColour: colour.value }), () => { colour.value = e.coverColour.toLowerCase(); }));
+    about.addEventListener('change', save(() => ({ about: about.value }), () => { about.value = e.about; }));
+    pub.addEventListener('change', save(() => ({ published: pub.checked }), () => { pub.checked = !pub.checked; }, pub.checked ? `${e.title} is in the app.` : `${e.title} is out of the app.`));
+    const tickets = e.tickets.map((t) => {
+      const tsave = (patch, undo) => async () => { try { eventList = await api(`/v1/atelier/event-tickets/${t.id}`, json('PATCH', patch())); renderEvents(); say('ev-msg', 'Saved.', 'good'); } catch (err) { if (undo) undo(); say('ev-msg', err.message, 'bad'); } };
+      const n = el('input', { type: 'text', value: t.name, maxLength: 40, ariaLabel: 'Ticket name' }), pr = el('input', { type: 'number', min: 0, step: 500, value: String(t.price), ariaLabel: `Price of ${t.name}` }), q = el('input', { type: 'number', min: 0, step: 1, value: String(t.quantity), ariaLabel: `How many ${t.name} tickets exist` });
+      n.addEventListener('change', tsave(() => ({ name: n.value }), () => { n.value = t.name; }));
+      pr.addEventListener('change', tsave(() => ({ price: Number(pr.value || 0) }), () => { pr.value = String(t.price); }));
+      q.addEventListener('change', tsave(() => ({ quantity: Number(q.value || 0) }), () => { q.value = String(t.quantity); }));
+      return el('div', { className: 'tkrow' }, n, pr, q, el('span', { className: 'muted', textContent: `${t.sold} sold` }));
+    });
+    const tn = el('input', { type: 'text', maxLength: 40, placeholder: 'e.g. General', ariaLabel: 'New ticket name' }), tp = el('input', { type: 'number', min: 0, step: 500, placeholder: '₦ price', ariaLabel: 'New ticket price' }), tq = el('input', { type: 'number', min: 0, step: 1, placeholder: 'How many', ariaLabel: 'New ticket count' });
+    const tadd = el('button', { className: 'small', textContent: 'Add ticket' });
+    tadd.addEventListener('click', async () => {
+      try { eventList = await api(`/v1/atelier/events/${e.id}/tickets`, json('POST', { name: tn.value, price: Number(tp.value || 0), quantity: Number(tq.value || 0) })); renderEvents(); say('ev-msg', 'Ticket added.', 'good'); } catch (err) { say('ev-msg', err.message, 'bad'); }
+    });
+    return el('div', { className: `evcard${e.published ? '' : ' off'}` },
+      el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: e.published ? 'In the app' : 'Draft (not in the app)' }), el('label', { className: 'switch' }, pub, el('span', { textContent: e.published ? 'Published' : 'Off' }))),
+      el('div', { className: 'evgrid' }, field('Title', title), field('Venue', venue), field('When', when), el('label', { className: 'muted', style: 'max-width:90px' }, 'Cover', colour)),
+      field('About', about),
+      el('div', {}, el('div', { className: 'phead', style: 'text-align:left;margin-bottom:6px', textContent: 'Tickets' }),
+        el('div', { style: 'display:grid;gap:8px' }, ...(tickets.length ? tickets : [el('span', { className: 'muted', textContent: 'No tickets yet.' })]),
+          el('div', { className: 'tkrow' }, tn, tp, tq, tadd))));
+  }
+  async function showEvents() {
+    $('ev-banner').hidden = true; $('ev-body').hidden = false;
+    try { eventList = await api('/v1/atelier/events'); renderEvents(); }
+    catch (e) { $('ev-banner').hidden = false; $('ev-banner').textContent = e.message; $('ev-body').hidden = true; }
+  }
+  $('ev-add').addEventListener('click', async () => {
+    if (!$('ev-new-when').value) { say('ev-msg', 'Choose when it happens.', 'bad'); return; }
+    try {
+      eventList = await api('/v1/atelier/events', json('POST', { title: $('ev-new-title').value, venue: $('ev-new-venue').value, startsAt: fromLocal($('ev-new-when').value), coverColour: $('ev-new-colour').value }));
+      $('ev-new-title').value = ''; $('ev-new-venue').value = ''; $('ev-new-when').value = ''; renderEvents(); say('ev-msg', 'Event added, switched off. Add its tickets, then switch it on.', 'good');
+    } catch (e) { say('ev-msg', e.message, 'bad'); }
+  });
+
+  // ================= notifications: the preview follows what is typed =================
+  const ntPreview = () => { $('nt-prev-title').textContent = $('nt-title').value.trim() || 'Title'; $('nt-prev-text').textContent = $('nt-text').value.trim() || 'Message'; };
+  ['nt-title', 'nt-text'].forEach((id) => $(id).addEventListener('input', ntPreview));
 
   // ================= start =================
   async function enter() {

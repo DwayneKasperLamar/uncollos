@@ -27,9 +27,11 @@ type GridProps<T> = {
   /** Space left at the bottom so the floating tab bar never covers the last row. */
   bottomPad?: number;
   tapsKeepKeyboard?: boolean;
+  /** Shown above the first row, scrolling with the pictures (for example the events on Home). */
+  header?: ReactElement | null;
 };
 
-function Grid<T extends { id: string }>({ items, renderCard, onEndReached, loadingMore, refreshing, onRefresh, bottomPad = 120, tapsKeepKeyboard }: GridProps<T>) {
+function Grid<T extends { id: string }>({ items, renderCard, onEndReached, loadingMore, refreshing, onRefresh, bottomPad = 120, tapsKeepKeyboard, header }: GridProps<T>) {
   const { c } = useTheme();
   return (
     <FlashList
@@ -41,6 +43,7 @@ function Grid<T extends { id: string }>({ items, renderCard, onEndReached, loadi
       renderItem={({ item }) => <View style={{ paddingHorizontal: GAP / 2, paddingBottom: 14 }}>{renderCard(item)}</View>}
       contentContainerStyle={{ paddingHorizontal: SIDE - GAP / 2, paddingTop: 4, paddingBottom: bottomPad }}
       showsVerticalScrollIndicator={false}
+      ListHeaderComponent={header}
       onEndReached={onEndReached}
       onEndReachedThreshold={1.2}
       keyboardShouldPersistTaps={tapsKeepKeyboard ? 'handled' : undefined}
