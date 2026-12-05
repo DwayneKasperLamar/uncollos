@@ -139,7 +139,7 @@
   }
   function filtered() {
     const q = $('q').value.trim().toLowerCase(), c = $('f-cat').value, s = $('f-status').value;
-    return items.filter((a) => (!c || a.categoryId === c) && (!s || (s === 'warn' ? !!(a.warnings && a.warnings.length) : s === 'example' ? a.kind === 'example' : a.status === s)) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
+    return items.filter((a) => (!c || a.categoryId === c) && (!s || (s === 'warn' ? !!(a.warnings && a.warnings.length) : s === 'example' ? a.kind === 'example' : s === 'needsname' ? !!a.needsName : a.status === s)) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
   }
   ['q', 'f-cat', 'f-status'].forEach((id) => $(id).addEventListener('input', () => { libShown = SHOW_STEP; renderLibrary(); }));
 
@@ -172,8 +172,10 @@
     const tile = el('div', { className: `tile${selected.has(a.id) ? ' pick' : ''}` }, pick, tileThumb(a),
       el('div', { className: 'row' }, el('span', { className: `badge ${a.status === 'live' ? 'live' : ''}`, textContent: a.status === 'live' ? 'Live' : 'Draft' }),
         a.kind === 'example' ? el('span', { className: 'badge', textContent: 'Example' }) : '',
+        a.titleBy === 'ai' ? el('span', { className: 'badge new', textContent: 'AI named' }) : '',
+        a.needsName ? el('span', { className: 'badge', textContent: 'Needs a name' }) : '',
         catOff(a) ? el('span', { className: 'badge', textContent: 'Category not published' }) : '',
-        el('span', { className: 'muted', textContent: `${a.ratio[0]}:${a.ratio[1]}${a.widthPx ? ` · ${a.widthPx}×${a.heightPx}px` : ''}` })),
+        el('span', { className: 'muted', textContent: `${a.ratio[0]}:${a.ratio[1]}${a.widthPx ? ` · ${a.widthPx}×${a.heightPx}px` : ''}${a.code ? ` · ${a.code}` : ''}` })),
       ...(a.warnings || []).map((w) => el('div', { className: 'status warn', textContent: w })), ...(a.note ? [el('div', { className: 'status muted', textContent: a.note })] : []),
       title, cat, tags, el('div', { className: 'row' }, save, toggle), msg);
     pick.addEventListener('change', () => { if (pick.checked) selected.add(a.id); else selected.delete(a.id); tile.classList.toggle('pick', pick.checked); updateBulk(); });
@@ -208,6 +210,76 @@
   $('bulk-print').addEventListener('click', () => bulk({ kind: 'print' }, 'Marking as a print'));
   $('bulk-move').addEventListener('click', () => bulk({ category_id: $('bulk-cat').value }, 'Moving'));
   $('bulk-none').addEventListener('click', () => { selected.clear(); $('bulk-msg').textContent = ''; renderLibrary(); });
+
+  // ================= naming with AI =================
+  // Uploading never waits for this. Each artwork is named by its own request, several at a time, and saved as it arrives,
+  // so stopping, or one failure, loses nothing. The server looks at a small copy and never overwrites a name a person typed.
+  let ai = { keyFound: true, model: 'unknown', perBatch: 8, auto: false };
+  async function loadAi() { try { ai = await api('/v1/atelier/ai'); } catch { /* keep the defaults; naming then explains itself when used */ } }
+  let naming = false, nameStop = false;
+  const setupProblem = (m) => /not set up|Choose a model|refused the key|does not know the model/i.test(m);
+  const worthRetry = (m) => /busy|too long|Try again|Could not reach/i.test(m);
+  async function nameOne(id) {
+    try { return await api(`/v1/atelier/artworks/${id}/ai-name`, json('POST', {})); }
+    catch (e) {
+      if (!worthRetry(e.message) || setupProblem(e.message)) throw e;
+      await new Promise((r) => setTimeout(r, 1500));
+      return api(`/v1/atelier/artworks/${id}/ai-name`, json('POST', {}));
+    }
+  }
+  async function nameWithAI(ids) {
+    if (naming || !ids.length) return;
+    naming = true; nameStop = false;
+    const total = ids.length, todo = [...ids], bar = $('ai-bar'), note = $('ai-note');
+    let done = 0, named = 0, skipped = 0, failed = 0, fatal = '', lastError = '';
+    selected.clear(); renderLibrary();
+    $('ai-run').hidden = false; $('ai-stop').disabled = false; $('ai-stop').hidden = false; bar.hidden = false; bar.max = total; bar.value = 0;
+    const width = Math.max(1, Math.min(ai.perBatch || 8, total));
+    const paint = () => { $('ai-title').textContent = `Naming with AI: ${done} of ${total}`; bar.value = done; };
+    note.className = 'muted'; note.textContent = `${width} at a time. Artworks you named yourself are left alone. Each name is saved the moment it arrives, so Stop loses nothing.`; paint();
+    const worker = async () => {
+      while (todo.length && !nameStop) {
+        const id = todo.shift();
+        try {
+          const r = await nameOne(id);
+          const a = items.find((x) => x.id === id);
+          if (r.named) { if (a) Object.assign(a, r.artwork); named++; } else skipped++;
+        } catch (e) {
+          if (e.message === 'Not staff.' || e.message === 'Session ended.') { nameStop = true; return; }
+          if (setupProblem(e.message)) { fatal = e.message; nameStop = true; return; }
+          failed++; lastError = e.message;
+        }
+        done++; paint();
+        if (done % 6 === 0) { renderLibraryKeepScroll(); }
+      }
+    };
+    try { await Promise.all(Array.from({ length: width }, worker)); } finally { naming = false; }
+    $('ai-stop').hidden = true;
+    const notStarted = todo.length;
+    const parts = [`${named} named`, skipped ? `${skipped} left alone (you named them)` : '', failed ? `${failed} could not be named${lastError ? ` (${lastError})` : ''}` : '', notStarted && !fatal ? `${notStarted} not started (stopped)` : ''].filter(Boolean);
+    note.className = fatal || failed ? 'bad' : 'good';
+    note.textContent = fatal ? `${fatal}${named ? ` ${named} were named before this.` : ''}` : `${parts.join(', ')}.`;
+    $('ai-title').textContent = fatal || (nameStop && notStarted) ? 'Naming stopped' : 'Naming finished';
+    renderStats(); renderLatest(); renderLibraryKeepScroll();
+  }
+  function renderLibraryKeepScroll() { const y = window.scrollY; renderLibrary(); window.scrollTo(0, y); }
+  $('ai-stop').addEventListener('click', () => { nameStop = true; $('ai-stop').disabled = true; });
+  $('bulk-ai').addEventListener('click', () => nameWithAI([...selected]));
+  /** After an upload: offer to name what still looks like a file code (or just do it, if the Atelier setting says so). */
+  function offerNaming(ids) {
+    const offer = $('ai-offer'), need = ids.filter((id) => { const a = items.find((x) => x.id === id); return a && a.needsName; });
+    offer.hidden = true;
+    if (!need.length) return;
+    const ready = ai.keyFound !== false && !!ai.model;
+    if (ai.auto && ready) { nameWithAI(need); location.hash = 'library'; return; }
+    $('ai-offer-title').textContent = `${need.length} ${need.length === 1 ? 'name looks' : 'names look'} like file codes`;
+    const go = $('ai-offer-go'); go.textContent = `Name ${need.length} with AI`; go.disabled = !ready;
+    $('ai-offer-note').textContent = ready ? 'Only a small copy of each artwork and its category name are sent to the AI service.'
+      : (ai.keyFound === false ? 'Naming is off: FAL_KEY is not set in Railway Variables.' : 'Naming is off: no model is chosen yet (FAL_MODEL in Railway, until the AI settings page exists).');
+    go.onclick = () => { offer.hidden = true; nameWithAI(need); location.hash = 'library'; };
+    $('ai-offer-no').onclick = () => { offer.hidden = true; };
+    offer.hidden = false;
+  }
 
   // ================= categories =================
   function renderCategories() {
@@ -381,6 +453,7 @@
       const ids = await ensureCategories([...new Set(work.map(categoryNameOf))]);
       bar.hidden = false; bar.max = Math.max(1, work.length); bar.value = 0;
       let ok = 0, failed = 0;
+      const uploadedIds = [];
       for (const [i, e] of work.entries()) {
         if (stopRequested) break;
         msg.textContent = `Uploading ${i + 1} of ${work.length}…`;
@@ -390,7 +463,7 @@
         form.append('tags', $('tags').value); form.append('creator_name', $('creator').value); form.append('publish', $('publish').checked ? 'true' : 'false'); form.append('kind', $('asexample').checked ? 'example' : 'print');
         try {
           const a = await api('/v1/atelier/artworks', { method: 'POST', body: form });
-          e.state = 'done'; ok++;
+          e.state = 'done'; ok++; uploadedIds.push(a.id);
           e.warns = a.warnings || [];
           e.msg = `Saved as ${a.status === 'live' ? 'live' : 'draft'}${a.kind === 'example' ? ' example' : ''}, ${e.warns.length && !a.sizesTotal ? 'about ' : ''}${a.ratio[0]}:${a.ratio[1]}.${a.note ? ` ${a.note}` : ''}`;
         } catch (err) {
@@ -403,6 +476,7 @@
       msg.className = failed ? 'bad' : 'good';
       msg.textContent = `${ok} uploaded${warned ? ` (${warned} with a ▲ warning, saved anyway)` : ''}${skipped ? `, ${skipped} skipped` : ''}${failed ? `, ${failed} failed (red notes)` : ''}${left > 0 ? `, ${left} not started (stopped)` : ''}.`;
       await refresh();
+      offerNaming(uploadedIds);
     } catch (err) { msg.className = 'bad'; msg.textContent = err.message; }
     finally { running = false; renderQueue(); }
   }
@@ -411,6 +485,7 @@
   async function enter() {
     $('signin').hidden = true; $('app').hidden = false; $('who').textContent = session && session.email ? session.email : '';
     route();
+    loadAi();
     try { await refresh(); } catch (e) { if (!$('app').hidden) { $('lib-msg').className = 'bad'; $('lib-msg').textContent = `Could not load: ${e.message}`; } }
   }
   if (session) enter(); else $('signin').hidden = false;

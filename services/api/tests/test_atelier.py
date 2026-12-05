@@ -227,7 +227,7 @@ def test_publish_and_hide(fake):
 def test_edit_details(fake):
     resp = client.patch(f"/v1/atelier/artworks/{ART}", headers=STAFF, json={"title": " New  name ", "tags": ["Bold", "bold", "Red!"], "category_id": CAT_B})
     assert resp.status_code == 200
-    assert fake.updated[-1][2] == {"title": "New name", "tags": ["bold", "red"], "category_id": CAT_B}
+    assert fake.updated[-1][2] == {"title": "New name", "title_by": "staff", "tags": ["bold", "red"], "category_id": CAT_B}
 
 
 @pytest.mark.parametrize("pid,body,code", [(ART, {}, 422), (ART, {"status": "gone"}, 422), ("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", {"status": "live"}, 404), ("1", {"status": "live"}, 404)])

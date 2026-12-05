@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.deps.auth import CurrentUser, require_user
-from app.routers import atelier, atelier_page, catalogue
+from app.routers import atelier, atelier_ai, atelier_page, catalogue
 
 app = FastAPI(
     title="Uncollos API",
@@ -26,6 +26,7 @@ app.add_middleware(
 
 app.include_router(catalogue.router)
 app.include_router(atelier.router)
+app.include_router(atelier_ai.router)
 app.include_router(atelier_page.router)
 
 

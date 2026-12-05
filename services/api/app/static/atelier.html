@@ -161,6 +161,12 @@
           <p id="upload-msg" class="muted" role="status"></p>
           <div id="groups"></div>
         </div>
+        <div class="card" id="ai-offer" hidden style="border:1px solid var(--accent)">
+          <h2 id="ai-offer-title" style="margin:0 0 4px"></h2>
+          <p class="muted" id="ai-offer-text" style="margin:0 0 10px">AI can look at each artwork and give it a plain name and a few tags. You can change any of them after.</p>
+          <div class="row"><button id="ai-offer-go" class="primary"></button><button id="ai-offer-no">Not now</button></div>
+          <p class="muted" id="ai-offer-note" style="margin:8px 0 0;font-size:12px">Only a small copy of each artwork and its category name are sent to the AI service.</p>
+        </div>
         <div class="note">The app shows a 1600 px copy of each picture. The full-size original is kept privately for printing. The print shape (such as 3:4) is worked out from each picture; sizes come from the price tables. A picture the server cannot use stays here with a red note so you can fix it and retry.</div>
       </div>
     </section>
@@ -171,11 +177,17 @@
       <div class="toolbar">
         <input id="q" type="search" placeholder="Search by name or tag" aria-label="Search">
         <select id="f-cat" aria-label="Category"></select>
-        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option><option value="example">Examples only</option></select>
+        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option><option value="example">Examples only</option><option value="needsname">Needs a name</option></select>
+      </div>
+      <div class="bulk" id="ai-run" hidden>
+        <b id="ai-title"></b><span style="flex:1"></span><button id="ai-stop" class="small">Stop</button>
+        <progress id="ai-bar" value="0" max="1"></progress>
+        <span class="muted" id="ai-note" role="status"></span>
       </div>
       <div class="bulk" id="bulk" hidden>
         <b id="bulk-count"></b>
-        <button id="bulk-live" class="small primary">Show in app</button><button id="bulk-draft" class="small">Hide from app</button>
+        <button id="bulk-ai" class="small primary">Name with AI</button>
+        <button id="bulk-live" class="small">Show in app</button><button id="bulk-draft" class="small">Hide from app</button>
         <button id="bulk-example" class="small">Mark as example</button><button id="bulk-print" class="small">Mark as a print</button>
         <select id="bulk-cat" aria-label="Move to category" style="width:auto"></select><button id="bulk-move" class="small">Move</button>
         <button id="bulk-none" class="small">Clear selection</button><span class="muted" id="bulk-msg" role="status"></span>

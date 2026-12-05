@@ -81,3 +81,30 @@ def update(table: str, params: dict[str, str], patch: dict) -> list[dict]:
     if resp.status_code != 200:
         raise _refused(table, resp)
     return resp.json()
+
+
+def table_exists(table: str) -> bool:
+    """Does this table exist yet? Same idea as column_exists, for a table a new migration adds."""
+    try:
+        resp = _client.get(f"/{table}", params={"select": "*", "limit": "1"})
+    except httpx.HTTPError as exc:
+        log.error("database unreachable (%s): %s", table, exc)
+        raise HTTPException(status_code=503, detail="The catalogue is unavailable. Try again.")
+    if resp.status_code == 200:
+        return True
+    if resp.status_code in (400, 404):
+        return False
+    log.error("database refused %s check (%s): %s", table, resp.status_code, resp.text[:200])
+    raise HTTPException(status_code=503, detail="The catalogue is unavailable. Try again.")
+
+
+def upsert(table: str, row: dict, on_conflict: str) -> dict:
+    """Add a row, or replace the one with the same `on_conflict` column. Returns it as saved."""
+    try:
+        resp = _client.post(f"/{table}", params={"on_conflict": on_conflict}, json=row,
+                            headers={"Prefer": "resolution=merge-duplicates,return=representation"})
+    except httpx.HTTPError as exc:
+        raise _unreachable(table, exc)
+    if resp.status_code not in (200, 201):
+        raise _refused(table, resp)
+    return resp.json()[0]

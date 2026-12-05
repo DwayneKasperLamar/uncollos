@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from app import catalogue, cloudinary_store, db, photos
+from app import ai_naming, catalogue, cloudinary_store, db, photos
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_staff
 
@@ -41,6 +41,9 @@ class AtelierArtwork(Camel):
     max_sharp_cm: tuple[float, float] | None = None
     warnings: list[str] = []
     note: str | None = None  # a gentle remark that is not a problem
+    code: str | None = None  # a short readable number for staff to quote (UN-000412); never shown to customers
+    title_by: Literal["upload", "ai", "staff"] = "upload"  # who last set the title; AI never overwrites "staff"
+    needs_name: bool = False  # the title still looks like a file name (IMG_8841) and nobody has named it
 
 
 class AtelierCategory(Camel):
@@ -68,7 +71,10 @@ def _shape(row: dict) -> AtelierArtwork:
 
 
 def _shape_plain(row: dict) -> AtelierArtwork:
+    by = row.get("title_by", "upload")
+    number = row.get("staff_code")
     return AtelierArtwork(
+        code=f"UN-{int(number):06d}" if number else None, title_by=by, needs_name=by == "upload" and ai_naming.looks_like_code(row["title"]),
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), category_id=row["category_id"],
         tags=row["tags"] or [], ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], creator_name=row["creator_name"],
         status=row["status"], kind=row.get("kind", "print"), sort_order=row["sort_order"], width_px=row.get("width_px"), height_px=row.get("height_px"), created_at=row["created_at"],
@@ -233,6 +239,8 @@ def change_artwork(artwork_id: str, body: ArtworkChange) -> AtelierArtwork:
         patch["kind"] = body.kind
     if body.title is not None:
         patch["title"] = _clean_title(body.title)
+        if db.column_exists("artworks", "title_by"):
+            patch["title_by"] = "staff"  # a person typed this one, so AI leaves it alone from now on
     if body.category_id is not None:
         _category_exists(body.category_id)
         patch["category_id"] = body.category_id

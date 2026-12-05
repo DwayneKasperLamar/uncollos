@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     cloudinary_api_secret: str = ""
     cloudinary_root_folder: str = "Uncollos"
 
+    # Naming artworks with AI goes through fal.ai (one key reaches many models). Only the secret key must live here; the model name,
+    # the rules and the on/off are Atelier settings. FAL_MODEL is just the starting model until one is chosen there.
+    fal_key: str = ""
+    fal_model: str = "google/gemini-2.5-flash"
+
     # The interactive /docs page lists every endpoint. Off unless asked for, so a public
     # deployment does not publish a map of the API.
     enable_docs: bool = False
@@ -50,6 +55,11 @@ class Settings(BaseSettings):
     @classmethod
     def _no_whitespace_cloudinary(cls, value: str) -> str:
         return "".join(value.split())  # same reason as above; empty is allowed (not set up)
+
+    @field_validator("fal_key", "fal_model")
+    @classmethod
+    def _no_whitespace_fal(cls, value: str) -> str:
+        return "".join(value.split())  # a pasted key can carry a line break; empty is allowed (not set up)
 
     @field_validator("cloudinary_root_folder")
     @classmethod

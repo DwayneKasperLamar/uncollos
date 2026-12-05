@@ -22,3 +22,11 @@ def _kind_column_exists(monkeypatch):
     from app import db
 
     monkeypatch.setattr(db, "column_exists", lambda table, column: True)
+
+
+@pytest.fixture(autouse=True)
+def _tables_exist(monkeypatch):
+    """Same for the table migration 0006 adds."""
+    from app import db
+
+    monkeypatch.setattr(db, "table_exists", lambda table: True)
