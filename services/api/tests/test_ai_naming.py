@@ -214,7 +214,7 @@ def test_unknown_artwork_is_not_found(world):
 
 def test_settings_start_from_the_defaults_and_never_show_the_key(world):
     out = client.get("/v1/atelier/ai", headers=STAFF).json()
-    assert out["keyFound"] is True and out["model"] == "google/gemini-2.5-flash" and out["perBatch"] == 8 and out["auto"] is False and out["rules"] == out["defaultRules"]
+    assert out["keyFound"] is True and out["model"] == "google/gemini-2.5-flash" and out["perBatch"] == 8 and out["auto"] is True and out["rules"] == out["defaultRules"]
     assert "fal-test-key" not in json.dumps(out)
 
 
@@ -245,3 +245,58 @@ def test_saving_before_the_migration_is_run_says_what_to_do(world, monkeypatch):
     assert r.status_code == 409 and "0006" in r.json()["detail"]
     got = client.get("/v1/atelier/ai", headers=STAFF).json()
     assert got["canSave"] is False and got["model"] == "google/gemini-2.5-flash"  # still works from Railway Variables
+
+
+# ---- naming a group while a folder uploads, with the rest of the folder for context -----------------------
+
+SMALL = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+
+
+def batch_answer(*items, **extra):
+    return {"output": json.dumps({"items": [{"n": n, "title": t, "tags": tags} for n, t, tags in items]}), "usage": {"total_tokens": 1500, "cost": 0.001}, **extra}
+
+
+def test_batch_answers_are_read_leniently_and_bad_entries_dropped():
+    text = 'Here you go: {"items": [{"n": 1, "title": "Red Sofa Photo", "tags": ["sofa"]}, {"n": 1, "title": "Dupe"}, {"n": 9, "title": "Too far"}, {"n": 2, "title": ""}, "junk", {"n": true, "title": "Bool"}]}'
+    assert ai_naming.parse_batch(text, 3) == {1: ("Red Sofa", ["sofa"])}
+
+
+@pytest.mark.parametrize("text", ["nothing", "{not json}", '{"items": "no"}', "[1]"])
+def test_batch_answers_that_are_not_a_list_are_plain_errors(text):
+    with pytest.raises(ai_naming.AiError) as e:
+        ai_naming.parse_batch(text, 2)
+    assert e.value.status_code == 502
+
+
+def test_a_batch_sends_the_pictures_then_the_context_and_tells_the_ai_about_the_folder(world, fw):
+    fw.reply = (200, batch_answer((1, "Red Sofa Under Print", ["sofa"]), (2, "Teal Exhibition Poster", ["poster", "teal"])))
+    r = client.post("/v1/atelier/ai/name-batch", headers=STAFF, json={"folder": "Bauhaus Album", "pictures": [{"key": "a", "image": SMALL}, {"key": "b", "image": SMALL + "AA"}, {"key": "c", "image": SMALL + "BB"}],
+                                                                       "context": [SMALL + "CC"], "already": ["Earlier Title"]})
+    assert r.status_code == 200, r.text
+    body = fw.calls[-1][2]
+    assert body["image_urls"] == [SMALL, SMALL + "AA", SMALL + "BB", SMALL + "CC"] and "response_format" not in body
+    prompt = body["system_prompt"]
+    assert 'called "Bauhaus Album"' in prompt and "first 3 pictures" in prompt and "1 pictures after them" in prompt and "Earlier Title" in prompt and "Never use the words photo" in prompt
+    out = r.json()
+    assert [(x["key"], x["title"]) for x in out["results"]] == [("a", "Red Sofa Under Print"), ("b", "Teal Exhibition Poster")]
+    assert out["missing"] == ["c"] and out["tokens"] == 1500 and out["cost"] == 0.001
+
+
+def test_a_batch_refuses_anything_that_is_not_a_small_jpeg(world):
+    for bad in ["https://evil.test/x.jpg", "data:image/png;base64,AAAA", "data:image/jpeg;base64,AA AA"]:
+        r = client.post("/v1/atelier/ai/name-batch", headers=STAFF, json={"pictures": [{"key": "a", "image": bad}]})
+        assert r.status_code == 422, bad
+    too_many = [{"key": str(i), "image": SMALL} for i in range(13)]
+    assert client.post("/v1/atelier/ai/name-batch", headers=STAFF, json={"pictures": too_many}).status_code == 422
+
+
+def test_a_batch_without_the_key_says_so_and_is_staff_only(world, fw, monkeypatch):
+    assert client.post("/v1/atelier/ai/name-batch", json={"pictures": [{"key": "a", "image": SMALL}]}).status_code == 404
+    monkeypatch.setattr(settings, "fal_key", "")
+    r = client.post("/v1/atelier/ai/name-batch", headers=STAFF, json={"pictures": [{"key": "a", "image": SMALL}]})
+    assert r.status_code == 503 and "FAL_KEY" in r.json()["detail"] and not fw.calls
+
+
+def test_the_settings_carry_the_model_list_for_the_dropdown(world):
+    out = client.get("/v1/atelier/ai", headers=STAFF).json()
+    assert out["models"][0] == {"id": "google/gemini-2.5-flash", "label": "Gemini 2.5 Flash", "note": "fal's own example"} and len(out["models"]) >= 5

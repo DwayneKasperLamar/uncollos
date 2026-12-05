@@ -1,6 +1,8 @@
 """The store endpoints, with the database faked. These prove the shaping, the rules and the filters we send;
 that Supabase understands those filters is proven by calling the live service (see README)."""
 
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -296,3 +298,29 @@ def test_the_column_check_does_not_guess_when_the_database_is_down(monkeypatch):
     with pytest.raises(Exception) as err:
         db.column_exists("artworks", "kind")
     assert getattr(err.value, "status_code", None) == 503
+
+
+# ---- pictures that already have a frame ----------------------------------------------------------------------
+
+def test_a_framed_picture_is_shown_as_it_is_with_no_price_and_cannot_be_quoted(monkeypatch):
+    framed = art_row("dddddddd-dddd-dddd-dddd-dddddddddddd", "Bauhaus Exhibition", CAT_MIN, "Minimal", is_framed=True, ratio=(7, 9))  # odd shape: still shown
+    monkeypatch.setattr(sys.modules[__name__], "ARTWORKS", [*ARTWORKS, framed])
+    got = {a["id"]: a for a in client.get("/v1/artworks").json()}["dddddddd-dddd-dddd-dddd-dddddddddddd"]
+    assert got["framed"] is True and "fromPrice" not in got and got["sizes"] == []
+    bad = client.post("/v1/quote", json={"artworkId": "dddddddd-dddd-dddd-dddd-dddddddddddd", "sizeIndex": 0, "colour": "oak", "style": "classic"})
+    assert bad.status_code == 422 and "already framed" in bad.json()["detail"]
+
+
+def test_an_unframed_picture_is_not_marked_framed():
+    first = client.get("/v1/artworks").json()[0]
+    assert first["framed"] is False and first["fromPrice"] > 0
+
+
+def test_the_framed_column_is_only_asked_for_when_it_exists(fake_database, monkeypatch):
+    client.get("/v1/artworks")
+    assert "is_framed" in [p for t, p in fake_database if t == "artworks"][0]["select"]
+    catalogue.clear_cache()
+    fake_database.clear()
+    monkeypatch.setattr(db, "column_exists", lambda table, column: column != "is_framed")
+    client.get("/v1/artworks")
+    assert "is_framed" not in [p for t, p in fake_database if t == "artworks"][0]["select"]

@@ -335,3 +335,54 @@ def test_the_library_shows_the_kind_and_no_print_warning_for_an_example(fake, mo
     got = {a["id"]: a for a in client.get("/v1/atelier/artworks", headers=STAFF).json()}
     assert got[ART]["kind"] == "example" and got[ART]["warnings"] == []
     assert got["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]["kind"] == "print" and got["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]["warnings"]
+
+
+# ---- pictures that already have a frame, and names chosen while uploading -----------------------------------
+
+def test_an_upload_can_be_marked_as_already_framed(fake):
+    resp = upload(framed="true")
+    assert resp.status_code == 201, resp.text
+    assert fake.inserted[0][1]["is_framed"] is True
+
+
+def test_an_unframed_upload_does_not_send_the_framed_column(fake):
+    assert upload().status_code == 201
+    assert "is_framed" not in fake.inserted[0][1]  # so uploading works before migration 0007 is run
+
+
+def test_marking_framed_before_migration_0007_says_what_to_do_and_saves_nothing(fake, monkeypatch):
+    monkeypatch.setattr(db, "column_exists", lambda table, column: column != "is_framed")
+    resp = upload(framed="true")
+    assert resp.status_code == 409 and "0007" in resp.json()["detail"] and fake.uploads == []
+
+
+def test_a_picture_can_be_marked_framed_and_back(fake):
+    assert client.patch(f"/v1/atelier/artworks/{ART}", headers=STAFF, json={"framed": True}).status_code == 200
+    assert fake.updated[-1][2] == {"is_framed": True}
+    assert client.patch(f"/v1/atelier/artworks/{ART}", headers=STAFF, json={"framed": False}).status_code == 200
+    assert fake.updated[-1][2] == {"is_framed": False}
+
+
+def test_the_library_shows_framed_and_a_row_with_no_column_counts_as_unframed(fake, monkeypatch):
+    base = {"id": ART, "title": "Poster", "tags": [], "ratio_w": 3, "ratio_h": 4, "image_url": "https://x/y.jpg", "creator_name": "[Creator name]", "status": "live", "sort_order": 0,
+            "width_px": 1800, "height_px": 2400, "created_at": "2026-12-05T10:00:00Z", "category_id": CAT_A, "categories": {"name": "Landscape"}}
+    rows = [{**base, "is_framed": True}, {**base, "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"}]
+    monkeypatch.setattr(db, "select", lambda table, params: rows if table == "artworks" else {**TABLES}[table])
+    got = {a["id"]: a for a in client.get("/v1/atelier/artworks", headers=STAFF).json()}
+    assert got[ART]["framed"] is True and got["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]["framed"] is False
+
+
+def test_a_title_chosen_by_ai_while_uploading_is_saved_as_ai_named(fake):
+    assert upload(title_by="ai").status_code == 201
+    assert fake.inserted[0][1]["title_by"] == "ai"
+    assert upload(title_by="robot").status_code == 422
+
+
+def test_a_framed_picture_gets_no_print_warning(fake, monkeypatch):
+    base = {"id": ART, "title": "Poster", "tags": [], "ratio_w": 7, "ratio_h": 9, "image_url": "https://x/y.jpg", "creator_name": "[Creator name]", "status": "live", "sort_order": 0,
+            "width_px": 700, "height_px": 900, "created_at": "2026-12-05T10:00:00Z", "category_id": CAT_A, "categories": {"name": "Landscape"}}
+    rows = [{**base, "is_framed": True}, {**base, "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"}]
+    monkeypatch.setattr(db, "select", lambda table, params: rows if table == "artworks" else {**TABLES}[table])
+    got = {a["id"]: a for a in client.get("/v1/atelier/artworks", headers=STAFF).json()}
+    assert got[ART]["warnings"] == [] and got[ART]["sizesTotal"] is None  # sold as it is
+    assert got["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]["warnings"]  # an unframed picture of an odd shape and small size still warns

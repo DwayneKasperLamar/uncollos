@@ -266,7 +266,7 @@
 
 
   <div class="panel">
-    <h2>New this round (sections 9 to 15)</h2>
+    <h2>New this round (sections 9 to 16)</h2>
     <p class="lead">From your last message. Drawn only. Nothing below is built until you approve it.</p>
     <div class="tablebox"><table class="plain">
       <tr><th>Part</th><th>What it does</th><th>Why</th></tr>
@@ -866,7 +866,7 @@
   <!-- 15 -->
   <section>
     <h2>15. Naming with AI moves into Upload (replaces section 14's place under More)</h2>
-    <p class="lead">From your last message: naming happens while you upload a folder, not in More. Mark a whole folder, or tick single pictures, and choose the model from a list. The settings sit right there in Upload too, so nothing is hidden away.</p>
+    <p class="lead">From your last two messages: naming happens <b>while</b> you upload a folder, not in More and not afterwards. Mark a whole folder, or tick single pictures, and choose the model from a list. For each picture the AI is also shown a few of the other pictures in the same folder, so the names fit together. The settings sit right there in Upload too, so nothing is hidden away.</p>
     <div class="scroller"><div class="row">
       <div class="unit"><div class="label">Upload: review, with naming marks</div>
         <div class="win" data-look="dark"><div class="shell">
@@ -878,7 +878,7 @@
             <div class="gh"><h5>Bauhaus Album</h5><span class="sub">10 pictures</span><span class="badge new">New category</span><span class="swrow" style="margin-left:auto"><span class="sw on"><i></i></span>Name all with AI</span></div>
             <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><div class="field">D4e1d690 0351 11f0…</div><span class="check" style="margin-top:4px"><span class="cbox"></span>Name with AI</span></div><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">D57e3da0 0351 11f0…</div><span class="check" style="margin-top:4px"><span class="cbox"></span>Name with AI</span></div><div class="tile"><div class="th"><i class="art" style="background:#2F5D8A"></i></div><div class="field">Bauhaus Exhibition</div><span class="check" style="margin-top:4px"><span class="cbox" style="background:var(--w-soft);border:1px solid var(--w-line)"></span>Leave as it is</span><div class="st">You named it</div></div></div>
           </div></div>
-        <div class="explain">Dashed note: a switch on each folder marks the whole folder; the tick on a tile marks one picture. A name that already looks like a real name (Bauhaus Exhibition) starts unticked. Nothing is renamed until the upload has finished and saved everything, so a slow naming never costs an upload.</div></div>
+        <div class="explain">Dashed note: a switch on each folder marks the whole folder; the tick on a tile marks one picture. A name that already looks like a real name (Bauhaus Exhibition) starts unticked. The name is found while the picture is being uploaded and saved with it: nothing is renamed afterwards. If naming fails for one picture, it is still saved with its file name and flagged Needs a name, so an upload is never lost.</div></div>
         <span class="cap">Mark a folder, or pick single pictures</span></div>
 
       <div class="unit"><div class="label">Settings opened inside Upload</div>
@@ -904,15 +904,15 @@
         <div class="explain">Dashed note: the model is chosen from a list and "Other" lets you type any name fal accepts. Only google/gemini-2.5-flash is named in fal's own documents; the rest are well-known picture-reading models and the Test button tells you at once whether each works. The list can be changed later without touching the app.</div></div>
         <span class="cap">Everything but the key is editable, here</span></div>
 
-      <div class="unit"><div class="label">After the upload: naming runs</div>
+      <div class="unit"><div class="label">While uploading: names arrive with each picture</div>
         <div class="win" data-look="dark"><div class="shell">
           <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
           <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library</a><a>Categories</a><a>More</a></nav>
-          <div class="main"><div class="head"><div><h4>Upload</h4><span class="sub">10 saved in Bauhaus Album. Now naming the 9 you marked.</span></div></div>
-  <div class="bulk" style="display:block"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><b>Naming with AI: 4 of 9</b><span class="btn">Stop</span></div>
-    <div class="bar8" style="margin:7px 0 4px"><i style="width:44%"></i></div><div class="st">8 at a time. Each name is saved the moment it arrives, so Stop loses nothing.</div></div>
+          <div class="main"><div class="head"><div><h4>Upload</h4><span class="sub">Uploading Bauhaus Album: each picture is named, then saved.</span></div></div>
+  <div class="bulk" style="display:block"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><b>Uploading and naming: 4 of 10</b><span class="btn">Stop</span></div>
+    <div class="bar8" style="margin:7px 0 4px"><i style="width:44%"></i></div><div class="st">Looking at 8 pictures at a time, each with 4 others from the folder for context. Each picture is saved with its name the moment it is ready, so Stop loses nothing.</div></div>
   <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><div><span class="badge new">AI named</span></div><div class="field">Red Sofa Under Bauhaus Print</div></div><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div><span class="badge new">AI named</span></div><div class="field">Teal Exhibition Poster</div></div><div class="tile"><div class="th"><i class="art" style="background:#2F5D8A"></i></div><div class="st">Naming…</div><div class="field">F703c8a0 0351 11f0…</div></div></div></div></div>
-        <div class="explain">Dashed note: the new names show on the tiles as they arrive. Leave the page if you like; whatever was saved stays.</div></div>
+        <div class="explain">Dashed note: how it works, in plain words. The page makes small copies of the pictures, the server shows them to the AI in groups (the group, plus a few others from the same folder, plus the names already chosen), and the answers come back as part of the upload.</div></div>
         <span class="cap">Names fill in as they arrive</span></div>
 
       <div class="unit"><div class="label">More, after this change</div>
@@ -928,6 +928,122 @@
       <li><b>The model list:</b> OK as a starting list? I can only confirm google/gemini-2.5-flash from fal's documents. Tell me the models you want and I put them in.</li>
       <li><b>Ticked for you:</b> pictures whose names look like file codes start ticked, the rest unticked. Right, or should everything start ticked?</li>
       <li><b>Pictures that already contain a frame</b> (like the Bauhaus ones): the app draws its own frame round every picture. Should these be sold as they are, with no frame choice? I will not change the product page until you say.</li>
+    </ol></div>
+  </section>
+
+  <!-- 16 -->
+  <section>
+    <h2>16. Pictures that already have a frame (the app never adds a second one)</h2>
+    <p class="lead">From your message: the app adds its own frame only when the picture is unframed. Most of yours are framed, so a framed picture is shown exactly as it is. You say which at upload time, by folder.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Atelier: Upload, framed or not</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <div class="main"><div class="head"><div><h5>10 pictures in 1 category</h5><span class="sub">Pictures go in exactly as they are, any size.</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn pri">Upload 10</span></div></div>
+            <div class="gh"><h5>Bauhaus Album</h5><span class="sub">10 pictures</span><span class="badge new">New category</span></div>
+            <div style="display:flex;gap:18px;margin:0 0 8px"><span class="swrow"><span class="sw on"><i></i></span>Already framed (the frame is in the picture)</span><span class="swrow"><span class="sw on"><i></i></span>Name all with AI</span></div>
+            <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><div class="field">D4e1d690 0351 11f0…</div><span class="badge">Framed</span></div><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">D57e3da0 0351 11f0…</div><span class="badge">Framed</span></div><div class="tile"><div class="th"><i class="art" style="background:#2F5D8A"></i></div><div class="field">Plain Print</div><span class="badge soonb" style="background:var(--w-accent);color:var(--w-on)">Unframed</span></div></div>
+            <div class="sub" style="margin-top:8px">Switched on for the folder to start with. Switch it off for a folder of unframed art, or change single pictures later in the Library (Mark as framed, Mark as unframed).</div>
+          </div></div>
+        <div class="explain">Dashed note: "Already framed" is on to start with, because most of your pictures are. That way the app can never put a second frame on one by mistake. The Library shows a Framed or Unframed tag on each tile.</div></div>
+        <span class="cap">One switch per folder</span></div>
+
+      <div class="unit"><div class="label">App: a framed picture's page</div>
+        <div class="phone" data-look="dark">
+          <div class="hero" style="height:330px"><div style="width:170px;height:225px;background:#E8DFCF;border:9px solid #1B1B1D;box-shadow:0 10px 24px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:10px;color:#555;text-align:center;padding:10px">[the picture, frame included, exactly as uploaded]</div><div class="over"><span class="gb round">←</span><span class="gb round">↗</span></div></div>
+          <div class="sheet"><span class="grab"></span>
+            <div><div class="pt">Bauhaus Exhibition</div><div class="ps">by [creator] · Bauhaus Album</div></div>
+            <div><div class="gl">Size <span>inches</span></div><div class="szp"><span>12 × 16</span><span class="on">16 × 20</span><span>20 × 24</span></div></div>
+            <div class="dl"><b>Delivery</b>Port Harcourt and Rivers State: same day or within 24 hours<br>Rest of Nigeria: about 14 days</div>
+            <div class="behind">No frame colour, no frame style, no mat: the frame is already part of the picture.</div>
+            <div class="float2"><div class="gb y"><span>Add to cart</span><span>₦[price]</span></div></div>
+          </div></div>
+        <span class="cap">Shown as it is. Pinch to zoom still works. The sizes are the ones you list for this shape in Sizes and prices.</span></div>
+
+      <div class="unit"><div class="label">App: an unframed picture's page</div>
+        <div class="phone" data-look="dark">
+          <div class="hero"><div class="r3 black" style="transform:scale(1.0)"></div><div class="over"><span class="gb round">←</span><span class="gb round">↗</span></div></div>
+          <div class="sheet"><span class="grab"></span>
+            <div><div class="pt">Harbour Lights</div><div class="ps">by [creator] · Seascapes</div></div>
+            <div><div class="gl">Frame colour <span>Black</span></div><div class="sks"><span class="sk on" style="background:#1B1B1D"></span><span class="sk" style="background:#B98A52"></span><span class="sk" style="background:#5A3B27"></span><span class="sk" style="background:#ECE8E0"></span></div></div>
+            <div class="behind">Only an unframed picture gets the 3D frame and the frame choices, as drawn in section 9.</div>
+            <div class="float2"><div class="gb y"><span>Add to cart</span><span>₦[price]</span></div></div>
+          </div></div>
+        <span class="cap">Unchanged from section 9.</span></div>
+    </div></div>
+    <div class="asks"><h3>What I need from you</h3><ol>
+      <li><b>Answered:</b> you set the price of a framed picture yourself (section 17), and a framed picture can also be sold in other sizes.</li>
+      <li><b>Still open:</b> exactly which sizes a framed picture offers (asked in section 17).</li>
+    </ol></div>
+  </section>
+
+  <!-- 17 -->
+  <section>
+    <h2>17. The price list: you set every price, by category and by picture</h2>
+    <p class="lead">From your message: you set the prices, by category and also one picture at a time, and a framed picture can be sold in other sizes too. This replaces the cost-formula idea and the Sizes and prices page in section 13. The server still works out the total and the app only shows it.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Atelier: Sizes and prices, by category</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a>Upload</a><a>Library</a><a>Categories</a><a class="on">More</a></nav>
+          <div class="main"><div class="head"><div><h4>Sizes and prices</h4><span class="sub">One price for each size, for every picture in a category. Single pictures can differ (see the next screen).</span></div></div>
+            <div class="tabs2"><span class="on">4:5 portrait</span><span>2:3</span><span>3:4</span><span>1:1</span><span>5:4</span><span>3:2</span><span>4:3</span></div>
+            <div class="sub" style="margin:2px 0 6px">Prices in naira. Empty means: not for sale in that size yet.</div>
+            <div style="display:grid;grid-template-columns:1.5fr repeat(5,1fr);gap:6px;align-items:center">
+              <div class="sub">Category</div><div class="sub">8 × 10</div><div class="sub">12 × 15</div><div class="sub">16 × 20 ★</div><div class="sub">20 × 25</div><div class="sub">24 × 30</div>
+              <div><b>Bauhaus Album</b><div class="sub">42 pictures</div></div><div class="field">₦[price]</div><div class="field">₦[price]</div><div class="field">₦[price]</div><div class="field">₦[price]</div><div class="field">₦[price]</div>
+              <div><b>Seascapes</b><div class="sub">18 pictures</div></div><div class="field">₦[price]</div><div class="field">₦[price]</div><div class="field">₦[price]</div><div class="field ph">empty</div><div class="field ph">empty</div>
+              <div><b>Night Skies</b><div class="sub">9 pictures</div></div><div class="field ph">empty</div><div class="field ph">empty</div><div class="field">₦[price]</div><div class="field ph">empty</div><div class="field ph">empty</div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span class="btn pri">Save prices</span><span class="btn">Copy one row to every category</span><span class="sub">★ is the size the app shows first</span></div>
+            <div class="st" style="margin-top:8px">The sizes in each tab are the 5 to 6 you chose in section 13. Which sizes a category sells is decided by which boxes you fill in.</div>
+          </div></div>
+        <div class="explain">Dashed note: this is the "price by catalogue (category)" you asked for. A category you have not priced yet sells nothing, and says so, instead of guessing.</div></div>
+        <span class="cap">A grid: one row per category, one column per size, one tab per shape</span></div>
+
+      <div class="unit"><div class="label">Atelier: one picture's own price</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a>Upload</a><a class="on">Library</a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Bauhaus Exhibition</h4><span class="sub">UN-000412 · Bauhaus Album · Framed · 4:5 portrait</span></div><span class="btn">Close</span></div>
+            <div class="card"><h5>Price for this picture</h5>
+              <div class="sub" style="margin-bottom:6px">Leave a box empty to use the Bauhaus Album price. Fill it to give this picture its own price.</div>
+              <div class="szrow"><div class="field">12 × 15 in</div><div class="field ph">Bauhaus Album: ₦[price]</div><span class="swrow"><span class="sw on"><i></i></span>For sale</span></div>
+              <div class="szrow"><div class="field">16 × 20 in</div><div class="field">₦[price]</div><span class="badge live">Own price</span><span class="btn off">Use category price</span></div>
+              <div class="szrow"><div class="field">20 × 25 in</div><div class="field ph">Bauhaus Album: ₦[price]</div><span class="swrow"><span class="sw"><i></i></span>Not for sale</span></div>
+              <div style="display:flex;gap:8px;margin-top:8px"><span class="btn pri">Save</span></div></div>
+            <div class="st" style="margin-top:8px">A picture's own price always wins over its category's. The For sale switch lets you stop selling one size of one picture without touching the rest.</div>
+          </div></div>
+        <div class="explain">Dashed note: for a framed picture these sizes are the framed versions you offer (see the app screen). Bulk: tick several pictures in the Library and press Set price, to give them all one price at once.</div></div>
+        <span class="cap">Inside a picture's edit panel in the Library</span></div>
+
+      <div class="unit"><div class="label">App: a framed picture, sold in other sizes</div>
+        <div class="phone" data-look="dark">
+          <div class="hero" style="height:330px"><div style="width:170px;height:225px;background:#E8DFCF;border:9px solid #1B1B1D;box-shadow:0 10px 24px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:10px;color:#555;text-align:center;padding:10px">[the picture, frame included, exactly as uploaded]</div><div class="over"><span class="gb round">←</span><span class="gb round">↗</span></div></div>
+          <div class="sheet"><span class="grab"></span>
+            <div><div class="pt">Bauhaus Exhibition</div><div class="ps">by [creator] · Bauhaus Album</div></div>
+            <div><div class="gl">Size <span>inches</span></div><div class="szp"><span>12 × 15 · ₦[price]</span><span class="on">16 × 20 · ₦[price]</span><span>20 × 25 · ₦[price]</span></div></div>
+            <div class="dl"><b>Delivery</b>Port Harcourt and Rivers State: same day or within 24 hours<br>Rest of Nigeria: about 14 days</div>
+            <div class="behind">The frame is already part of the picture in every size. The price is the one you set.</div>
+            <div class="float2"><div class="gb y"><span>Add to cart</span><span>₦[price]</span></div></div>
+          </div></div>
+        <span class="cap">Each size shows its own price. A size you left empty or switched off is simply not listed.</span></div>
+
+      <div class="unit"><div class="label">App: a picture with no price yet</div>
+        <div class="phone" data-look="dark">
+          <div class="hero" style="height:330px"><div style="width:170px;height:225px;background:#E8DFCF;border:9px solid #1B1B1D;display:flex;align-items:center;justify-content:center;font-size:10px;color:#555;text-align:center;padding:10px">[the picture]</div><div class="over"><span class="gb round">←</span><span class="gb round">↗</span></div></div>
+          <div class="sheet"><span class="grab"></span>
+            <div><div class="pt">Night Sky with Stars</div><div class="ps">by [creator] · Night Skies</div></div>
+            <div class="behind">[price to be set]</div>
+            <div class="float2"><div class="gb"><span>Add to cart</span><span>Soon</span></div></div>
+          </div></div>
+        <span class="cap">What the app shows today for any framed picture, and for any picture whose category has no price. It is greyed and says Soon, never a made-up price.</span></div>
+    </div></div>
+    <div class="asks"><h3>What I need from you</h3><ol>
+      <li><b>Answered, so I am building to this:</b> you set every price; by category and also one picture at a time; framed pictures can be sold in other sizes too.</li>
+      <li><b>Which sizes does a framed picture offer?</b> I assume the same 5 to 6 sizes as its shape (section 13), each at the price you set, and that you make each framed size. Is that right, or does each framed picture have only the sizes you tick for it?</li>
+      <li><b>Unframed pictures:</b> the price is for the print with the frame you choose in the app, one price per size regardless of frame colour and style. Or should a frame style or colour change the price? [placeholder]</li>
+      <li><b>The 3D depth extra:</b> keep it as a separate extra with its own price, set in the Atelier, or drop it for now? [placeholder]</li>
     </ol></div>
   </section>
 

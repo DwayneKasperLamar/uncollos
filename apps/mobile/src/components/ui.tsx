@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
-import { Pressable, Text as RNText, TextInput, View, type StyleProp, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text as RNText, TextInput, View, type StyleProp, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
+import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import type { ColorName } from '@/lib/tokens';
@@ -22,12 +23,25 @@ export function tap() {
   Haptics.selectionAsync().catch(() => {});
 }
 
+/**
+ * The see-through layer behind every button: blurred, a thin edge, and for the main action tinted yellow.
+ * Put it first inside a Pressable that has a size; it fills it. On Android the blur needs extra wiring (UN-005),
+ * so there it is the same tint without the blur.
+ */
+export function GlassFill({ accent, round = radius.pill }: { accent?: boolean; round?: number }) {
+  const { c, dark } = useTheme();
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: round, overflow: 'hidden', borderWidth: 1, borderColor: accent ? c.glassAccentLine : c.glassLine }]}>
+      <BlurView intensity={Platform.OS === 'android' ? 0 : 40} tint={dark ? 'dark' : 'light'} style={[StyleSheet.absoluteFill, { backgroundColor: accent ? c.glassAccent : c.glass }]} />
+    </View>
+  );
+}
+
 type ButtonProps = { label: string; onPress?: () => void; variant?: 'primary' | 'line' | 'soft'; icon?: ReactNode; right?: string; disabled?: boolean; style?: StyleProp<ViewStyle>; height?: number };
 
 export function Button({ label, onPress, variant = 'primary', icon, right, disabled, style, height = 50 }: ButtonProps) {
-  const { c } = useTheme();
-  const bg = variant === 'primary' ? c.primary : variant === 'soft' ? c.soft : 'transparent';
-  const fg: ColorName = variant === 'primary' ? 'onPrimary' : 'ink';
+  // Every button is glass. The main one ('primary') is yellow glass; 'soft' and 'line' are plain glass.
+  const fg: ColorName = 'ink';
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,10 +49,11 @@ export function Button({ label, onPress, variant = 'primary', icon, right, disab
       disabled={disabled}
       onPress={() => { tap(); onPress?.(); }}
       style={({ pressed }) => [
-        { height, borderRadius: radius.pill, backgroundColor: bg, borderWidth: variant === 'line' ? 1.5 : 0, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: right ? 'space-between' : 'center', gap: 8, paddingHorizontal: right ? 22 : 18, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
+        { height, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: right ? 'space-between' : 'center', gap: 8, paddingHorizontal: right ? 22 : 18, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         style,
       ]}
     >
+      <GlassFill accent={variant === 'primary'} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {icon}
         <Text weight={800} size={14} color={fg}>{label}</Text>
@@ -60,25 +75,27 @@ export function Field({ error, style, ...props }: TextInputProps & { error?: boo
 }
 
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress?: () => void }) {
-  const { c } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!on }}
       onPress={() => { tap(); onPress?.(); }}
-      style={({ pressed }) => ({ height: 36, paddingHorizontal: 15, borderRadius: radius.pill, backgroundColor: on ? c.primary : c.soft, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}
+      style={({ pressed }) => ({ height: 36, paddingHorizontal: 15, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}
     >
-      <Text weight={700} size={12} color={on ? 'onPrimary' : 'ink'}>{label}</Text>
+      <GlassFill accent={!!on} />
+      <Text weight={on ? 800 : 700} size={12}>{label}</Text>
     </Pressable>
   );
 }
 
-export function RoundButton({ children, label, onPress, size = 38, tone = 'soft' }: { children: ReactNode; label: string; onPress?: () => void; size?: number; tone?: 'soft' | 'over' }) {
-  const { c } = useTheme();
+// `tone` is kept so existing screens still compile; every round button is glass now, over a picture or not.
+export function RoundButton({ children, label, onPress, size = 38, accent }: { children: ReactNode; label: string; onPress?: () => void; size?: number; tone?: 'soft' | 'over'; accent?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); onPress?.(); }} hitSlop={6}
-      style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: tone === 'over' ? c.over : c.soft, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-      {children}
+      style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+      <GlassFill accent={accent} round={size / 2} />
+      {/* in a View so an icon always paints above the glass layer, on the web too */}
+      <View pointerEvents="none" style={{ alignItems: 'center', justifyContent: 'center' }}>{children}</View>
     </Pressable>
   );
 }

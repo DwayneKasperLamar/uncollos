@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { FramedArt } from '@/components/FramedArt';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
-import { Button, Note, RoundButton, Text, money, tap } from '@/components/ui';
+import { Button, GlassFill, Note, RoundButton, Text, money, tap } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useCartDetails } from '@/lib/useCartDetails';
@@ -72,9 +72,9 @@ export default function Cart() {
 }
 
 function Step({ label, glyph, onPress }: { label: string; glyph: string; onPress: () => void }) {
-  const { c } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); onPress(); }} hitSlop={6} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); onPress(); }} hitSlop={6} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>
+      <GlassFill round={16} />
       <Text weight={800} size={16}>{glyph}</Text>
     </Pressable>
   );

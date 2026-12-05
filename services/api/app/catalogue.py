@@ -36,8 +36,9 @@ class Artwork(Camel):
     image_url: str | None = None
     art: dict | None = None
     creator_name: str
-    from_price: int
+    from_price: int | None = None  # None for a framed picture until its price is set in the Atelier
     sizes: list[tuple[int, int]]
+    framed: bool = False  # the frame is part of the picture: the app shows it as it is and never adds one
 
 
 class Example(Camel):
@@ -70,6 +71,7 @@ class Config:
     colours: dict[str, pricing.Colour]
     rates: pricing.Rates
     has_kind: bool  # False until migration 0005 is run: then every picture counts as a print and there are no examples
+    has_framed: bool = False  # False until migration 0007 is run: then every picture counts as unframed
 
 
 _lock = threading.Lock()
@@ -99,6 +101,7 @@ def _load_config() -> Config:
         raise HTTPException(status_code=503, detail="Prices are not set up yet.")
     r = rate_rows[0]
     has_kind = db.column_exists("artworks", "kind")
+    has_framed = db.column_exists("artworks", "is_framed")
     sizes: dict[tuple[int, int], list[tuple[int, int]]] = {}
     for s in size_rows:
         sizes.setdefault((s["ratio_w"], s["ratio_h"]), []).append((s["width_cm"], s["height_cm"]))
@@ -113,6 +116,7 @@ def _load_config() -> Config:
             ready_in_days=r["ready_in_days"],
         ),
         has_kind=has_kind,
+        has_framed=has_framed,
     )
 
 
@@ -133,7 +137,18 @@ def _from_price(cfg: Config, size: tuple[int, int]) -> int:
     return pricing.quote(cfg.rates, cheapest_style, cheapest_colour, size, depth3d=False).total
 
 
+def _columns(cfg: Config) -> str:
+    return ART_COLUMNS + ",is_framed" if cfg.has_framed else ART_COLUMNS
+
+
 def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
+    if row.get("is_framed"):
+        # Already framed: shown as it is. Its price comes from the price list the Atelier will hold (not built yet), so none is shown.
+        return Artwork(
+            id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), tags=row["tags"] or [],
+            ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], art=row["art"], creator_name=row["creator_name"],
+            from_price=None, sizes=[], framed=True,
+        )
     sizes = cfg.sizes.get((row["ratio_w"], row["ratio_h"]))
     if not sizes:
         return None  # a piece with no size to print it in cannot be bought, so it is not shown
@@ -156,7 +171,8 @@ def _prints_only(cfg: Config) -> dict[str, str]:
 
 
 def _shelf(cfg: Config, extra: dict[str, str], limit: int, offset: int, inner_category: bool = False) -> list[dict]:
-    select = ART_COLUMNS.replace("categories(name)", "categories!inner(name)") if inner_category else ART_COLUMNS
+    cols = _columns(cfg)
+    select = cols.replace("categories(name)", "categories!inner(name)") if inner_category else cols
     params = {"select": select, "status": "eq.live", "order": "sort_order,created_at.desc,id", "limit": str(limit), "offset": str(offset)}
     return db.select("artworks", {**params, **_unpublished(cfg), **_prints_only(cfg), **extra})
 
@@ -236,7 +252,7 @@ def _one(artwork_id: str, cfg: Config) -> dict | None:
         UUID(artwork_id)
     except ValueError:
         return None  # not even shaped like one of our ids
-    rows = db.select("artworks", {"select": ART_COLUMNS, "id": f"eq.{artwork_id}", "status": "eq.live", **_unpublished(cfg), **_prints_only(cfg), "limit": "1"})
+    rows = db.select("artworks", {"select": _columns(cfg), "id": f"eq.{artwork_id}", "status": "eq.live", **_unpublished(cfg), **_prints_only(cfg), "limit": "1"})
     return rows[0] if rows else None
 
 
@@ -262,6 +278,8 @@ def make_quote(artwork_id: str, size_index: int, style_key: str, colour_key: str
     row = _one(artwork_id, cfg)
     if not row:
         return None
+    if row.get("is_framed"):
+        raise HTTPException(status_code=422, detail="This picture is already framed. Its price is set in the Atelier, and that is not set up yet.")
     sizes = cfg.sizes.get((row["ratio_w"], row["ratio_h"])) or []
     style, colour = cfg.styles.get(style_key), cfg.colours.get(colour_key)
     if not (0 <= size_index < len(sizes)):

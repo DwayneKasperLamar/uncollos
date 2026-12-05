@@ -44,6 +44,7 @@ class AtelierArtwork(Camel):
     code: str | None = None  # a short readable number for staff to quote (UN-000412); never shown to customers
     title_by: Literal["upload", "ai", "staff"] = "upload"  # who last set the title; AI never overwrites "staff"
     needs_name: bool = False  # the title still looks like a file name (IMG_8841) and nobody has named it
+    framed: bool = False  # the frame is part of the picture: the app shows it as it is and never adds one
 
 
 class AtelierCategory(Camel):
@@ -60,7 +61,7 @@ def _cat(row: dict) -> AtelierCategory:
 
 def _shape(row: dict) -> AtelierArtwork:
     out = _shape_plain(row)
-    if out.width_px and out.height_px and out.kind == "print":  # an example is not meant to be printed, so no print advice
+    if out.width_px and out.height_px and out.kind == "print" and not out.framed:  # an example is not printed, and a framed picture is sold as it is: no print advice for either
         try:
             cfg = catalogue.config()
         except HTTPException:
@@ -74,7 +75,7 @@ def _shape_plain(row: dict) -> AtelierArtwork:
     by = row.get("title_by", "upload")
     number = row.get("staff_code")
     return AtelierArtwork(
-        code=f"UN-{int(number):06d}" if number else None, title_by=by, needs_name=by == "upload" and ai_naming.looks_like_code(row["title"]),
+        code=f"UN-{int(number):06d}" if number else None, title_by=by, framed=bool(row.get("is_framed", False)), needs_name=by == "upload" and ai_naming.looks_like_code(row["title"]),
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), category_id=row["category_id"],
         tags=row["tags"] or [], ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], creator_name=row["creator_name"],
         status=row["status"], kind=row.get("kind", "print"), sort_order=row["sort_order"], width_px=row.get("width_px"), height_px=row.get("height_px"), created_at=row["created_at"],
@@ -101,6 +102,11 @@ def _clean_tags(tags: list[str]) -> list[str]:
 def _creator(value: str) -> str:
     cleaned = " ".join(value.split())[:60]
     return cleaned or PLACEHOLDER_CREATOR
+
+
+def _need_framed_column() -> None:
+    if not db.column_exists("artworks", "is_framed"):
+        raise HTTPException(status_code=409, detail="Marking pictures as already framed needs migration 0007 to be run in Supabase (SQL Editor) first.")
 
 
 def _category_exists(category_id: str) -> None:
@@ -179,10 +185,14 @@ def upload_artwork(
     creator_name: str = Form(""),
     publish: bool = Form(False),
     kind: Literal["print", "example"] = Form("print"),
+    framed: bool = Form(False),
+    title_by: Literal["upload", "ai"] = Form("upload"),  # "ai": the title was chosen by AI while this folder was uploading
     user: CurrentUser = Depends(require_staff),
 ) -> AtelierArtwork:
     clean_title = _clean_title(title)
     _category_exists(category_id)
+    if framed:
+        _need_framed_column()
     data = file.file.read(photos.MAX_UPLOAD_BYTES + 1)
 
     cfg = catalogue.config()
@@ -205,6 +215,8 @@ def upload_artwork(
             "width_px": done.width_px, "height_px": done.height_px,
             "creator_name": _creator(creator_name), "status": "live" if publish else "draft",
             **({"kind": "example"} if kind == "example" else {}),  # only sent when needed, so a print works before 0005 is run
+            **({"is_framed": True} if framed else {}),  # likewise before 0007
+            **({"title_by": "ai"} if title_by == "ai" and db.column_exists("artworks", "title_by") else {}),
         })
     except HTTPException:
         cloudinary_store.destroy(shown["public_id"])
@@ -224,6 +236,7 @@ class ArtworkChange(BaseModel):
     category_id: str | None = None
     tags: list[str] | None = Field(default=None, max_length=30)
     creator_name: str | None = None
+    framed: bool | None = None
 
 
 @router.patch("/artworks/{artwork_id}")
@@ -237,6 +250,9 @@ def change_artwork(artwork_id: str, body: ArtworkChange) -> AtelierArtwork:
         patch["status"] = body.status
     if body.kind is not None:
         patch["kind"] = body.kind
+    if body.framed is not None:
+        _need_framed_column()
+        patch["is_framed"] = body.framed
     if body.title is not None:
         patch["title"] = _clean_title(body.title)
         if db.column_exists("artworks", "title_by"):

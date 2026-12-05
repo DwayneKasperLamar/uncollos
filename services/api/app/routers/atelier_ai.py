@@ -1,6 +1,7 @@
 """Staff-only: naming artworks with AI, and the Atelier settings that control it. Same door as the rest of the Atelier."""
 
 import logging
+import re
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,8 +16,15 @@ log = logging.getLogger("uncollos.atelier.ai")
 router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
 
 
+class ModelChoice(Camel):
+    id: str
+    label: str
+    note: str = ""
+
+
 class AiSettingsOut(Camel):
     provider: str = "fal.ai"
+    models: list[ModelChoice] = []  # the dropdown; any other name can be typed too
     key_found: bool  # whether the secret key is set in Railway; the key itself is never sent anywhere
     model: str
     rules: str
@@ -27,7 +35,7 @@ class AiSettingsOut(Camel):
 
 
 def _out(cfg: ai_naming.AiSettings) -> AiSettingsOut:
-    return AiSettingsOut(key_found=ai_naming.configured(), model=cfg.model, rules=cfg.rules, default_rules=ai_naming.DEFAULT_RULES,
+    return AiSettingsOut(key_found=ai_naming.configured(), models=[ModelChoice(id=i, label=l, note=n) for i, l, n in ai_naming.MODEL_CHOICES], model=cfg.model, rules=cfg.rules, default_rules=ai_naming.DEFAULT_RULES,
                          per_batch=cfg.per_batch, auto=cfg.auto, can_save=db.table_exists("app_settings"))
 
 
@@ -39,7 +47,7 @@ def get_ai_settings() -> AiSettingsOut:
 class AiSettingsChange(BaseModel):
     model: str | None = Field(default=None, max_length=120)
     rules: str | None = Field(default=None, max_length=ai_naming.MAX_RULES)
-    per_batch: int | None = Field(default=None, ge=1, le=16)
+    per_batch: int | None = Field(default=None, ge=1, le=12)
     auto: bool | None = None
 
 
@@ -48,6 +56,48 @@ def change_ai_settings(body: AiSettingsChange) -> AiSettingsOut:
     if body.model is None and body.rules is None and body.per_batch is None and body.auto is None:
         raise HTTPException(status_code=422, detail="Nothing to change.")
     return _out(ai_naming.save_settings(body.model, body.rules, body.per_batch, body.auto))
+
+
+_JPEG_DATA = re.compile(r"^data:image/jpeg;base64,[A-Za-z0-9+/=]+$")
+
+
+class BatchPicture(BaseModel):
+    key: str = Field(max_length=60)  # the page's own label for this picture, sent back with its name
+    image: str = Field(max_length=400_000)  # a small JPEG copy as a data address
+
+
+class BatchRequest(BaseModel):
+    folder: str = Field(default="", max_length=80)
+    pictures: list[BatchPicture] = Field(min_length=1, max_length=12)
+    context: list[str] = Field(default=[], max_length=6)  # other small pictures from the same folder, to be understood but not named
+    already: list[str] = Field(default=[], max_length=60, description="titles already chosen in this folder")
+
+
+class BatchResultItem(Camel):
+    key: str
+    title: str
+    tags: list[str]
+
+
+class BatchResult(Camel):
+    results: list[BatchResultItem]
+    missing: list[str]  # keys the AI gave no usable name for; the page keeps their file names
+    seconds: float
+    model: str
+    tokens: int | None = None
+    cost: float | None = None
+
+
+@router.post("/ai/name-batch")
+def name_batch(body: BatchRequest) -> BatchResult:
+    """Names a group of pictures together while a folder uploads. The AI also sees a few other pictures from the same folder."""
+    for img in [p.image for p in body.pictures] + body.context:
+        if len(img) > 400_000 or not _JPEG_DATA.match(img):
+            raise HTTPException(status_code=422, detail="Pictures must be small JPEG copies.")
+    got = ai_naming.name_batch([p.image for p in body.pictures], body.context, " ".join(body.folder.split()), [a[:80] for a in body.already], ai_naming.load_settings())
+    results = [BatchResultItem(key=p.key, title=got.results[i][0], tags=got.results[i][1]) for i, p in enumerate(body.pictures, start=1) if i in got.results]
+    return BatchResult(results=results, missing=[p.key for i, p in enumerate(body.pictures, start=1) if i not in got.results],
+                       seconds=got.seconds, model=got.model, tokens=got.tokens, cost=got.cost)
 
 
 def _row(artwork_id: str) -> dict:

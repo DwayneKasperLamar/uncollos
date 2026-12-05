@@ -12,10 +12,12 @@ export type Artwork = {
   imageUrl?: string;
   art?: { kind: ArtKind; palette: string[]; seed: number };
   creatorName: string;
-  /** The smallest price, already worked out by the server. */
-  fromPrice: number;
-  /** Sizes this piece can be made in, in cm. */
+  /** The smallest price, already worked out by the server. Missing while the price is not set yet. */
+  fromPrice: number | null;
+  /** Sizes this piece can be made in, in cm. Empty for a picture that is already framed (its price is not set yet). */
   sizes: [number, number][];
+  /** The picture already has its own frame. The app never adds a second one. */
+  framed?: boolean;
 };
 
 /** A mock-up picture (art in a room). Shown as an example only: it has no price and nothing to buy. */

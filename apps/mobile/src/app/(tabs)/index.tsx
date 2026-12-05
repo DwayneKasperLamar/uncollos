@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, w
 import { Icon } from '@/components/icons';
 import { ExampleMasonry, Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
-import { Button, Chip, Text, tap } from '@/components/ui';
+import { Button, Chip, GlassFill, Text, tap } from '@/components/ui';
 import { listArtworks, listCategories, listExamples } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -46,8 +46,9 @@ export default function Home() {
           <Image source={require('../../../assets/images/logo.png')} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.accent }} accessibilityLabel="Uncollos logo" />
           <Text weight={800} size={20}>Uncollos</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open cart, ${count} items`} onPress={() => { tap(); router.push('/cart'); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="bag" size={19} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open cart, ${count} items`} onPress={() => { tap(); router.push('/cart'); }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+          <GlassFill round={20} />
+          <View pointerEvents="none"><Icon name="bag" size={19} /></View>
           {count > 0 && (
             <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
               <Text weight={800} size={10} color="onPrimary">{count}</Text>

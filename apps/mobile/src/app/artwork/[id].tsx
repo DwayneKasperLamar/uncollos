@@ -4,10 +4,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArtImage } from '@/components/ArtImage';
 import { FramedArt } from '@/components/FramedArt';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
-import { Button, Chip, Note, RoundButton, Text, money, tap } from '@/components/ui';
+import { Button, Chip, GlassFill, Note, RoundButton, Text, money, tap } from '@/components/ui';
 import { getArtwork, listSimilar, quote } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -31,16 +32,16 @@ export default function ArtworkPage() {
   useEffect(() => {
     let live = true;
     Promise.all([getArtwork(id), listSimilar(id)])
-      .then(([a, s]) => { if (!live) return; setData({ id, art: a, similar: s, failed: false }); if (a) setRecipe({ artworkId: a.id, sizeIndex: Math.min(1, a.sizes.length - 1), colour: 'oak', style: 'classic', depth3d: false }); })
+      .then(([a, s]) => { if (!live) return; setData({ id, art: a, similar: s, failed: false }); if (a) setRecipe({ artworkId: a.id, sizeIndex: Math.max(0, Math.min(1, a.sizes.length - 1)), colour: 'oak', style: 'classic', depth3d: false }); })
       .catch(() => { if (live) setData({ id, art: null, similar: [], failed: true }); });
     return () => { live = false; };
   }, [id]);
   useEffect(() => {
-    if (!recipe) return;
+    if (!recipe || !data?.art || data.art.framed || data.art.id !== recipe.artworkId) return;  // a framed picture has no recipe to price
     let live = true;
     quote(recipe).then((x) => { if (live) setQ(x); }).catch(() => {});
     return () => { live = false; };
-  }, [recipe]);
+  }, [recipe, data]);
 
   const loaded = data && data.id === id ? data : null;
   const art = loaded ? loaded.art : undefined;
@@ -63,6 +64,58 @@ export default function ArtworkPage() {
   }
 
   const isSaved = saved.includes(art.id);
+  if (art.framed) {
+    // A picture that already has its own frame: shown exactly as it is. The app never adds a second frame,
+    // so there are no frame, style, print or 3D choices. Its price is set in the Atelier and is not set up yet.
+    const wide = art.ratio[0] > art.ratio[1];
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
+          <View style={{ backgroundColor: c.hero, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + 64, paddingBottom: 52 }}>
+            <Animated.View key={art.id} entering={FadeIn.duration(300)} style={{ width: wide ? 300 : 230, borderRadius: 4, overflow: 'hidden' }}>
+              <ArtImage art={art} />
+            </Animated.View>
+          </View>
+          <View style={{ marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, padding: 18, gap: 18 }}>
+            <View style={{ gap: 3 }}>
+              <Text weight={900} size={24} accessibilityRole="header" style={{ letterSpacing: -0.4 }}>{art.title}</Text>
+              <Text color="muted" size={12}>by {art.creatorName} · {art.category}</Text>
+            </View>
+            <View style={{ gap: 4 }}>
+              <Text weight={800} size={10} color="muted" style={{ letterSpacing: 1, textTransform: 'uppercase' }}>Price</Text>
+              <Text weight={800} size={16}>[price to be set]</Text>
+              <Text color="muted" size={11} weight={500}>This picture already has its own frame, so it comes as you see it. Nothing is added.</Text>
+            </View>
+            <View style={{ gap: 6 }}>
+              <Text weight={800} size={15}>About this piece</Text>
+              <Text color="muted" size={12} weight={500} style={{ lineHeight: 18 }}>[A short description from the creator goes here.]</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                {[...art.tags, art.category].map((t) => (
+                  <View key={t} style={{ backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 }}><Text size={11} weight={600}>{t}</Text></View>
+                ))}
+              </View>
+            </View>
+            <View style={{ gap: 12 }}>
+              <Text weight={800} size={16}>More like this</Text>
+              <Masonry items={similar} saved={saved} onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)} />
+            </View>
+          </View>
+        </ScrollView>
+        <View style={{ position: 'absolute', top: insets.top + 12, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="box-none">
+          <RoundButton label="Back" tone="over" size={40} onPress={goBack}><Icon name="back" size={19} color="overInk" /></RoundButton>
+          <RoundButton label="Share" tone="over" size={40}><Icon name="share" size={18} color="overInk" /></RoundButton>
+        </View>
+        <View style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 12) + 2, flexDirection: 'row', gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={isSaved ? 'Remove from saved' : 'Save'} accessibilityState={{ selected: isSaved }} onPress={() => { tap(); toggleSaved(art.id); }}
+            style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}>
+            <GlassFill round={26} />
+            <View pointerEvents="none"><Icon name="heart" size={21} fill={isSaved} /></View>
+          </Pressable>
+          <Button label="Add to cart" right="Soon" disabled height={52} style={{ flex: 1 }} />
+        </View>
+      </View>
+    );
+  }
   const landscape = art.ratio[0] > art.ratio[1];
   const frameWidth = landscape ? 250 : art.ratio[0] === art.ratio[1] ? 215 : 190;
   const size = art.sizes[recipe.sizeIndex];
@@ -165,8 +218,9 @@ export default function ArtworkPage() {
 
       <View style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 12) + 2, flexDirection: 'row', gap: 8 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={isSaved ? 'Remove from saved' : 'Save'} accessibilityState={{ selected: isSaved }} onPress={() => { tap(); toggleSaved(art.id); }}
-          style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.nav, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
-          <Icon name="heart" size={21} color="navInk" fill={isSaved} />
+          style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}>
+          <GlassFill round={26} />
+          <View pointerEvents="none"><Icon name="heart" size={21} fill={isSaved} /></View>
         </Pressable>
         <Button
           label={added ? 'Added to cart' : 'Add to cart'}

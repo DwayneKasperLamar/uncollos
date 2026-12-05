@@ -5,7 +5,7 @@ import { usePathname, useRouter, type Href } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './icons';
-import { tap } from './ui';
+import { GlassFill, tap } from './ui';
 import { useTheme } from '@/lib/theme';
 
 // The floating, see-through tab bar like recent iOS: a pill of three icons and a round search button.
@@ -46,9 +46,10 @@ export function FloatingTabBar() {
         </View>
       </BlurView>
       {onSearch ? (
-        <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.primary }}>
+        <View style={{ width: 60, height: 60, borderRadius: 30 }}>
+          <GlassFill accent round={30} />
           <Pressable accessibilityRole="button" accessibilityLabel="Search" accessibilityState={{ selected: true }} onPress={() => tap()} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="search" size={22} color="onPrimary" />
+            <View pointerEvents="none"><Icon name="search" size={22} /></View>
           </Pressable>
         </View>
       ) : (
