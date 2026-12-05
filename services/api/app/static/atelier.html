@@ -15,7 +15,7 @@
   [hidden] { display:none !important; }
   h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:0 0 12px; } h3 { font-size:14px; margin:0; }
   label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; font-weight:600; }
-  input[type=text], input[type=email], input[type=password], input[type=search], select { width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
+  input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], textarea, select { width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
   input:focus, select:focus, button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
   button { font:inherit; font-weight:700; border:0; border-radius:999px; padding:9px 16px; cursor:pointer; background:var(--soft); color:var(--ink); }
   button.primary { background:var(--accent); color:var(--on-accent); }
@@ -44,7 +44,11 @@
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .float, .more { background:var(--card); } }
   .float a, .float button { display:flex; align-items:center; gap:7px; padding:10px 16px; border-radius:999px; color:var(--ink); text-decoration:none; font-weight:600; font-size:14px; background:transparent; border:0; cursor:pointer; }
   .float a:hover, .float button:hover { background:var(--hover); }
-  .float a[aria-current=page] { background:var(--current); font-weight:800; }
+  .float a[aria-current=page], .float button[aria-current=page] { background:var(--current); font-weight:800; }
+  textarea { resize:vertical; line-height:1.45; min-height:96px; }
+  .more a { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; color:var(--ink); font-weight:700; text-decoration:none; border-radius:12px; }
+  .more a:hover { background:var(--hover); }
+  .aigrid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; } @media (max-width:640px) { .aigrid { grid-template-columns:1fr; } }
   .float .count { font-style:normal; font-size:11px; font-weight:700; padding:1px 8px; border-radius:999px; background:var(--soft); color:var(--muted); } .float .count:empty { display:none; }
   .more { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(max(16px, env(safe-area-inset-bottom)) + 62px); z-index:20; width:min(240px, calc(100vw - 24px)); padding:6px; border-radius:20px;
     background:var(--glass); -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6); border:1px solid var(--glass-line); box-shadow:0 10px 30px var(--glass-shadow); }
@@ -207,9 +211,31 @@
       <div class="catgrid" id="catgrid"></div>
       <p class="muted" style="margin-top:12px">Unpublishing hides, it never deletes: publish it again and everything is back. An empty published category still shows as a chip in the app, so unpublish it to hide that too. Renaming a category renames it for every picture in it.</p>
     </section>
+
+    <section id="view-ai" hidden>
+      <div class="pagehead"><div><h1>AI naming</h1><span class="muted">Who names the artworks, and by what rules. Provider: fal.ai. Everything here can be changed without a deploy; only the secret key stays in Railway.</span></div></div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="aigrid">
+          <div><label>Key</label><div id="ai-key" style="font-weight:700"></div><div id="ai-key-note" class="muted" style="margin-top:4px"></div></div>
+          <div><label for="ai-model">Model (the name fal gives it)</label><input id="ai-model" type="text" maxlength="120" placeholder="[model name, e.g. google/gemini-2.5-flash]" autocomplete="off" spellcheck="false"></div>
+          <div><label for="ai-batch">How many at a time (1 to 16)</label><input id="ai-batch" type="number" min="1" max="16" step="1" style="max-width:120px"></div>
+          <div><label>When</label><label class="switch" style="margin-top:6px"><input id="ai-auto" type="checkbox" role="switch"><span>Name new uploads automatically</span></label></div>
+        </div>
+        <label for="ai-rules">Rules the namer follows (you can change them)</label>
+        <textarea id="ai-rules" rows="5" maxlength="1500"></textarea>
+        <div class="row" style="margin-top:10px"><button id="ai-save" class="primary">Save</button><button id="ai-reset">Put the rules back</button></div>
+        <p id="ai-msg" class="muted" role="status" style="margin:8px 0 0;min-height:18px"></p>
+      </div>
+      <div class="card" id="ai-test-card">
+        <h3>Test on one artwork</h3>
+        <p class="muted" style="margin:4px 0 8px">Names the newest artwork exactly as the real thing would, without saving anything, so you can check the model and the rules. It uses what is saved.</p>
+        <div class="row" style="align-items:center"><button id="ai-test" class="primary">Test</button><span id="ai-test-out" class="muted" role="status"></span></div>
+      </div>
+    </section>
   </main>
 
   <div class="more" id="more" hidden>
+    <a href="#ai" data-view="ai">AI naming</a>
     <div aria-disabled="true">Orders <em>Soon</em></div>
     <div aria-disabled="true">Creators <em>Soon</em></div>
     <div aria-disabled="true">Prices and sizes <em>Soon</em></div>

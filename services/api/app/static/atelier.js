@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories'];
+  const VIEWS = ['overview', 'upload', 'library', 'categories', 'ai'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -89,10 +89,12 @@
     VIEWS.forEach((n) => { $(`view-${n}`).hidden = n !== v; });
     closeMore();
     document.querySelectorAll('#nav a').forEach((a) => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (v === 'ai') moreBtn.setAttribute('aria-current', 'page'); else moreBtn.removeAttribute('aria-current');
+    if (v === 'ai') showAi();
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
-  // "More" holds the pages that are not built yet (greyed, marked Soon).
+  // "More" holds AI naming, and the pages that are not built yet (greyed, marked Soon).
   const more = $('more'), moreBtn = $('more-btn');
   function closeMore() { more.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); }
   moreBtn.addEventListener('click', (e) => { e.stopPropagation(); const open = more.hidden; more.hidden = !open; moreBtn.setAttribute('aria-expanded', String(open)); });
@@ -275,11 +277,56 @@
     $('ai-offer-title').textContent = `${need.length} ${need.length === 1 ? 'name looks' : 'names look'} like file codes`;
     const go = $('ai-offer-go'); go.textContent = `Name ${need.length} with AI`; go.disabled = !ready;
     $('ai-offer-note').textContent = ready ? 'Only a small copy of each artwork and its category name are sent to the AI service.'
-      : (ai.keyFound === false ? 'Naming is off: FAL_KEY is not set in Railway Variables.' : 'Naming is off: no model is chosen yet (FAL_MODEL in Railway, until the AI settings page exists).');
+      : (ai.keyFound === false ? 'Naming is off: FAL_KEY is not set in Railway Variables.' : 'Naming is off: no model is chosen yet (choose one under More > AI naming).');
     go.onclick = () => { offer.hidden = true; nameWithAI(need); location.hash = 'library'; };
     $('ai-offer-no').onclick = () => { offer.hidden = true; };
     offer.hidden = false;
   }
+
+  // ---- the AI naming settings page (More > AI naming) ----
+  const aiMsg = (text, cls = 'muted') => { $('ai-msg').className = cls; $('ai-msg').textContent = text; };
+  let aiDirty = false;
+  function renderAi() {
+    const key = $('ai-key');
+    key.className = ai.keyFound === false ? 'bad' : 'good';
+    key.textContent = ai.keyFound === false ? 'No key yet. Naming is off.' : 'Key found. Naming is on.';
+    $('ai-key-note').textContent = ai.keyFound === false
+      ? 'FAL_KEY is not set in Railway Variables. Add it there (the key is never typed into this page) and this turns green.'
+      : 'The key itself is never shown here. It lives only in Railway.';
+    $('ai-model').value = ai.model || ''; $('ai-batch').value = ai.perBatch || 8; $('ai-auto').checked = !!ai.auto; $('ai-rules').value = ai.rules || ai.defaultRules || '';
+    const canSave = ai.canSave !== false;
+    ['ai-model', 'ai-batch', 'ai-auto', 'ai-rules', 'ai-save', 'ai-reset'].forEach((id) => { $(id).disabled = !canSave; });
+    $('ai-test').disabled = ai.keyFound === false || !ai.model;
+    $('ai-test-out').className = 'muted';
+    $('ai-test-out').textContent = ai.keyFound === false ? 'Needs the key first.' : (!ai.model ? 'Choose a model first.' : '');
+    aiDirty = false;
+    aiMsg(canSave ? '' : 'These cannot be saved yet: run migration 0006 in Supabase (SQL Editor), then reload this page. Until then naming uses the model from Railway.', canSave ? 'muted' : 'bad');
+  }
+  async function showAi() { await loadAi(); renderAi(); }
+  ['ai-model', 'ai-batch', 'ai-rules'].forEach((id) => $(id).addEventListener('input', () => { aiDirty = true; }));
+  $('ai-auto').addEventListener('change', () => { aiDirty = true; });
+  $('ai-reset').addEventListener('click', () => { $('ai-rules').value = ai.defaultRules || ''; aiDirty = true; aiMsg('The original rules are back in the box. Press Save to keep them.'); });
+  $('ai-save').addEventListener('click', async () => {
+    const model = $('ai-model').value.trim(), rules = $('ai-rules').value.trim(), perBatch = Number($('ai-batch').value);
+    if (!model) return aiMsg('Type the model name first.', 'bad');
+    if (!Number.isInteger(perBatch) || perBatch < 1 || perBatch > 16) return aiMsg('How many at a time must be a whole number from 1 to 16.', 'bad');
+    if (!rules) return aiMsg('The rules cannot be empty. Press Put the rules back for the original ones.', 'bad');
+    $('ai-save').disabled = true; aiMsg('Saving…');
+    try { ai = await api('/v1/atelier/ai', json('PATCH', { model, rules, per_batch: perBatch, auto: $('ai-auto').checked })); renderAi(); aiMsg('Saved.', 'good'); }
+    catch (e) { aiMsg(e.message, 'bad'); }
+    $('ai-save').disabled = ai.canSave === false;
+  });
+  $('ai-test').addEventListener('click', async () => {
+    const out = $('ai-test-out');
+    if (aiDirty) { out.className = 'bad'; out.textContent = 'You changed something. Press Save first: the test uses what is saved.'; return; }
+    $('ai-test').disabled = true; out.className = 'muted'; out.textContent = 'Asking the AI…';
+    try {
+      const r = await api('/v1/atelier/ai/test', { method: 'POST' });
+      const bits = [r.title, r.tags.join(', '), `${r.seconds} s`, r.tokens != null ? `${r.tokens} tokens` : '', r.cost != null ? `about $${Number(r.cost).toFixed(4)}` : '', r.model].filter(Boolean);
+      out.className = 'good'; out.textContent = bits.join(' · ');
+    } catch (e) { out.className = 'bad'; out.textContent = e.message; }
+    $('ai-test').disabled = ai.keyFound === false || !ai.model;
+  });
 
   // ================= categories =================
   function renderCategories() {
