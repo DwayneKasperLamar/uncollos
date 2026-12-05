@@ -96,6 +96,7 @@
   .win .badge { font-size:9px; font-weight:800; padding:1px 7px; border-radius:99px; background:var(--w-soft); display:inline-block; } .win .badge.live, .win .badge.new { background:var(--w-accent); color:var(--w-on); }
   .win .pickbox { position:absolute; top:10px; left:10px; width:14px; height:14px; border-radius:3px; border:2px solid var(--w-muted); background:var(--w-bg); } .win .pickbox.on { background:var(--w-accent); border-color:var(--w-accent); }
   .win .drop { border:2px dashed var(--w-line); border-radius:12px; padding:20px 10px; text-align:center; color:var(--w-muted); } .win .drop .btns { display:flex; gap:8px; justify-content:center; margin-top:10px; }
+  .win .warn { color:var(--w-ink); } .win .warn::before { content:"\25B2  "; color:var(--w-accent); font-size:.85em; }
   .win .bad { color:var(--w-bad); } .win .good { color:var(--w-good); } .win .st { font-size:9.5px; line-height:1.3; min-height:12px; color:var(--w-muted); }
   .win .gh { display:flex; align-items:center; gap:8px; margin:10px 0 5px; } .win .gh:first-child { margin-top:0; }
   .win progress { width:100%; height:8px; accent-color:var(--w-accent); }
@@ -156,7 +157,9 @@
       <tr><td>A folder is a category</td><td>Upload a folder, or a folder of folders. The folder a picture sits in names its category. It matches an existing category in any capitals, and creates it if it is new.</td><td>Dwayne's folders already are the categories.</td></tr>
       <tr><td>Publish or unpublish a category</td><td>Every category has a Published switch. A new folder's category can be published at upload or left unpublished; until it is published, it and its pictures are not in the app. Unpublish later and they leave the app again (shelves, All, search, a direct link). Publish again and they return. Nothing is deleted. The server does it, with one new column on the categories table (<b>is_published</b>; a small SQL file to run in Supabase, safe to run twice).</td><td>You decide what the public sees, per category, without touching the pictures.</td></tr>
       <tr><td>Review before sending</td><td>Everything is shown grouped by category, with a "New category" tag, before anything is uploaded.</td><td>A wrong folder name is caught before it makes a wrong category.</td></tr>
-      <tr><td>Shapes and sizes</td><td>Each picture is matched to a print shape (1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4). The sizes come from the price tables. A shape we cannot print is refused with the shapes to crop to.</td><td>The server decides what can be made, not the page.</td></tr>
+      <tr><td>Every picture is kept</td><td>Any shape, any size is uploaded and saved. A picture is refused only if it is not a readable picture, is over 15 MB, or is not JPEG, PNG or WebP. One picture failing never stops the rest.</td><td>Staff upload mock-ups, examples and photos of every shape, and lose hours if one picture blocks the batch.</td></tr>
+      <tr><td>Warnings, not refusals</td><td>A shape we have no print size for (such as 2794 x 4000), or a picture too small to print sharply, is saved with a yellow ▲ warning saying it cannot be sold as a print. The warning stays: on the tile after upload, in the Library, and counted on the Overview. The server works it out each time, so it is always true.</td><td>You can still see what needs cropping or replacing, long after the upload.</td></tr>
+      <tr><td>Shapes and sizes</td><td>Each picture is matched to a print shape (1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4). The sizes come from the price tables.</td><td>The server decides what can be made, not the page.</td></tr>
       <tr><td>Two copies</td><td>A 1600 px copy for the app. The untouched original stays in a private store for printing.</td><td>Fast grids in the app; full quality kept for the workshop.</td></tr>
       <tr><td>No delete button</td><td>A piece is hidden, not deleted.</td><td>A delete cannot be undone.</td></tr>
     </table></div>
@@ -169,6 +172,16 @@
         <li>The sidebar is replaced by a floating, transparent bar.</li>
         <li>I took my earlier recommendations as your answers: loose pictures in the chosen folder take that folder's name; "Show in the app straight away" and "Skip a picture already in the library" both start ticked; the name stays Atelier. Tell me if any is wrong.</li>
       </ul>
+      <h3>Decided from your last two messages</h3>
+      <ul>
+        <li>Mock-up pictures (art on a wall, in a room) are useful, like the photo of a cooker in use. They are <b>not</b> thrown out and not the main product picture: the app shows them as <b>examples</b>. Section 8 draws that. It is new, so nothing of it is built until you approve it.</li>
+        <li>Today's build only does the warnings and keeps every picture. A picture with a ▲ warning is saved, and can later be marked as an example.</li>
+      </ul>
+      <h3>What I still need from you</h3>
+      <ol>
+        <li><b>Section 8:</b> approve it, or say what to change. Main question: examples are <span class="rec">one collection called "In a room"</span> at first (not tied to a product), and later an example can be linked to one artwork to appear on its page. Or link them to artworks from the start?</li>
+        <li>Mixing formats (HEIC, AVIF, converting between types) waits, as you said. Today: JPEG, PNG and WebP.</li>
+      </ol>
       <h3>Settled in your last message</h3>
       <ul>
         <li>A new folder's category can be published at upload or held back; it is not in the app until published. Unpublishing takes it out again. The switch starts on.</li>
@@ -221,13 +234,14 @@
           <nav class="float"><a class="on">Overview</a><a>Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
           <div class="main"><div class="head"><div><h4>Overview</h4><span class="sub">What is in the shop right now.</span></div><span class="btn pri">Upload pictures</span></div>
             <div class="stats"><div class="stat"><b>22</b><span class="sub">Pictures</span></div><div class="stat"><b>20</b><span class="sub">Live in the app</span></div><div class="stat"><b>2</b><span class="sub">Drafts</span></div><div class="stat"><b>9</b><span class="sub">Categories published · 1 not published</span></div></div>
-            <div class="card" style="margin-top:12px"><h5 style="margin-bottom:8px">Latest uploads</h5><div class="grid">
+            <div class="card" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="warn">15 pictures have a warning (no print size, or too small).</span><span class="btn">Show them</span></div>
+            <div class="card" style="margin-top:8px"><h5 style="margin-bottom:8px">Latest uploads</h5><div class="grid">
               <div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><b>Red Squares</b><span class="sub">Abstract</span></div>
               <div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><b>Two Moons</b><span class="sub">Night Skies</span></div>
               <div class="tile"><div class="th"><i class="art wide" style="background:#3F7F86"></i></div><b>Low Tide Morning</b><span class="sub">Seascapes</span></div>
               <div class="tile"><div class="th"><i class="art" style="background:#F2B134"></i></div><b>Harbour Lights</b><span class="sub">Seascapes</span></div></div></div>
           </div></div>
-        <div class="explain">Dashed note: the counts come from the library. The bar floats over the page; it is the same on every screen.</div></div>
+        <div class="explain">Dashed note: the counts come from the library. The ▲ line appears only when some picture has a warning, and Show them opens the Library filtered to those.</div></div>
         <span class="cap">Pictures in the shop</span></div>
       <div class="unit"><div class="label">Empty</div>
         <div class="win" data-look="dark"><div class="shell">
@@ -275,14 +289,14 @@
         <div class="win" data-look="dark"><div class="shell">
           <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
           <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
-          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub">3 new categories will be created. 1 file ignored (not JPEG, PNG or WebP).</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn pri">Upload 8</span></div></div>
+          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub">3 new categories will be created. 1 picture has a warning but uploads anyway. 1 file ignored (not JPEG, PNG or WebP).</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn pri">Upload 8</span></div></div>
             <div class="gh"><h5>Seascapes</h5><span class="sub">3 pictures</span><span class="badge new">New category</span><span class="swrow" style="margin-left:auto"><span class="sw on"><i></i></span>Publish this category</span></div>
             <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">Calm Bay</div><div class="st">1800×2400px</div></div><div class="tile"><div class="th"><i class="art" style="background:#F2B134"></i></div><div class="field">Harbour Lights</div><div class="st">1800×2400px</div></div><div class="tile"><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div class="field">Low Tide Morning</div><div class="st">2400×1600px</div></div></div>
             <div class="gh"><h5>Night Skies</h5><span class="sub">2 pictures</span><span class="badge new">New category</span><span class="swrow" style="margin-left:auto"><span class="sw on"><i></i></span>Publish this category</span></div>
-            <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><div class="field">Two Moons</div><div class="st">1600×2400px</div></div><div class="tile"><div class="th"><i class="art" style="background:#3A2A2E"></i></div><div class="field">Tiny</div><div class="st bad">Under 1200 px on the long side; too small to print.</div></div></div>
+            <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><div class="field">Two Moons</div><div class="st">1600×2400px</div></div><div class="tile"><div class="th"><i class="art" style="background:#3A2A2E"></i></div><div class="field">Tiny</div><div class="st warn">Small: 800 x 600 px, prints would look soft. It uploads anyway.</div></div></div>
             <div class="gh"><h5>Abstract</h5><span class="sub">1 picture</span><span class="sub" style="margin-left:auto">Already in the app</span></div>
           </div></div>
-        <div class="explain">Dashed note: each new category has its own Publish switch, on to start. Switch it off to upload the pictures but keep that category out of the app until you publish it. A folder named "abstract" matches the existing Abstract (no new tag).</div></div>
+        <div class="explain">Dashed note: each new category has its own Publish switch, on to start. Switch it off to upload the pictures but keep that category out of the app until you publish it. A folder named "abstract" matches the existing Abstract (no new tag). A small picture shows a ▲ warning here and is still sent.</div></div>
         <span class="cap">Grouped by folder, with new categories tagged</span></div>
 
       <div class="unit"><div class="label">Uploading</div>
@@ -301,10 +315,10 @@
         <div class="win" data-look="dark"><div class="shell">
           <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
           <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library <span class="count">29</span></a><a>Categories</a><a>More</a></nav>
-          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub good">7 uploaded, 1 skipped, 1 need attention (red notes).</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn">Retry the 1 that failed</span></div></div>
-            <div class="grid big"><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">Calm Bay</div><div class="st good">Saved as live, 3:4.</div></div><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#F2B134"></i></div><div class="field">Harbour Lights</div><div class="st">Already in the library, skipped.</div></div><div class="tile"><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div class="field">Wide Bay</div><div class="st bad">This picture is 3200 x 1800 px, a shape we cannot print. Crop it to one of: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4.</div></div><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#1D2A44"></i></div><div class="field">Two Moons</div><div class="st good">Saved as live, 2:3.</div></div></div>
+          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub good">8 uploaded (1 with a ▲ warning), 1 skipped, 1 failed (red).</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn">Retry the 1 that failed</span></div></div>
+            <div class="grid big"><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">Calm Bay</div><div class="st good">Saved as live, 3:4.</div></div><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#F2B134"></i></div><div class="field">Harbour Lights</div><div class="st">Already in the library, skipped.</div></div><div class="tile"><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div class="field">Wide Bay</div><div class="st good">Saved as live, about 16:9.</div><div class="st warn">No print size fits this shape (about 16:9, 3200 x 1800 px), so it cannot be sold as a print. It is saved.</div></div><div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><div class="field">Two Moons</div><div class="st bad">Could not reach the photo store. Try again.</div></div></div>
           </div></div>
-        <div class="explain">Dashed note: a picture the server refuses stays here in red with the reason. Crop it, then Retry. Retry only appears after a real failed upload.</div></div>
+        <div class="explain">Dashed note: a ▲ warning picture is saved and shows its warning. Only a real failure (not a picture, over 15 MB, no connection) is red and stays here; Retry sends just those. One failure never stops the others. Closing this page forgets the list, but every saved picture is in the Library.</div></div>
         <span class="cap">Result, with the failures kept</span></div>
     </div></div>
   </section>
@@ -324,11 +338,11 @@
             <div class="grid big">
               <div class="tile pick"><span class="pickbox on"></span><div class="th"><i class="art" style="background:#3F7F86"></i></div><div><span class="badge live">Live</span> <span class="sub">3:4 · 1800×2400px</span></div><div class="field">Calm Bay</div><div class="field">Seascapes</div></div>
               <div class="tile pick"><span class="pickbox on"></span><div class="th"><i class="art" style="background:#F2B134"></i></div><div><span class="badge">Draft</span> <span class="sub">3:4 · 1800×2400px</span></div><div class="field">Harbour Lights</div><div class="field">Seascapes</div></div>
-              <div class="tile"><span class="pickbox"></span><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div><span class="badge live">Live</span> <span class="sub">3:2 · 2400×1600px</span></div><div class="field">Low Tide Morning</div><div class="field">Seascapes</div></div>
+              <div class="tile"><span class="pickbox"></span><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div><span class="badge live">Live</span> <span class="sub">about 16:9 · 3200×1800px</span></div><div class="field">Low Tide Morning</div><div class="field">Seascapes</div><div class="st warn">No print size fits this shape (about 16:9), so it cannot be sold as a print. It is saved.</div></div>
               <div class="tile"><span class="pickbox"></span><div class="th"><i class="art" style="background:#1D2A44"></i></div><div><span class="badge live">Live</span> <span class="badge">Category not published</span></div><div class="field">Two Moons</div><div class="field">Night Skies</div></div>
             </div>
           </div></div>
-        <div class="explain">Dashed note: a Live picture inside an unpublished category is still not in the app; the tile says so. Each tile also has tags, Save, and Hide or Show. The bar stays at the top while you scroll. 120 pictures show at a time, then "Show more".</div></div>
+        <div class="explain">Dashed note: the ▲ warning stays on the tile for good. The status filter also has With a warning. A Live picture inside an unpublished category is still not in the app; the tile says so. Each tile also has tags, Save, and Hide or Show. The bar stays at the top while you scroll. 120 pictures show at a time, then "Show more".</div></div>
         <span class="cap">Bulk bar appears when something is ticked</span></div>
       <div class="unit"><div class="label">Nothing matches</div>
         <div class="win" data-look="dark"><div class="shell">
@@ -426,6 +440,39 @@
           <div class="pad"><div class="card"><div class="circle" style="background:var(--a-accent)">🔔</div><b style="font:800 16px var(--display)">Notifications are on</b><span style="color:var(--a-muted)">To turn them off, use your phone's settings.</span><div class="b soft">Open phone settings</div></div>
             <div class="note">No notifications are sent yet. They start with orders, which are Soon. This only keeps your phone's permission ready.</div></div></div>
         <span class="cap">Also: "off in phone settings" opens settings; "not available here" on a web preview</span></div>
+    </div></div>
+  </section>
+
+  <!-- 8 -->
+  <section>
+    <h2>8. Example (mock-up) pictures: proposed, not built</h2>
+    <p class="lead">Pictures that show art in a room or on a wall. They help a buyer imagine it. They are examples, never the main product picture, and have no price or Buy button.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Atelier: mark as example</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a>Upload</a><a class="on">Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Library</h4><span class="sub">3 pictures of 22 · With a warning</span></div></div>
+            <div class="bulk"><b>3 selected</b><span class="btn pri">Mark as example</span><span class="btn">Mark as a print</span><span class="btn">Clear selection</span></div>
+            <div class="grid big">
+              <div class="tile pick"><span class="pickbox on"></span><div class="th"><i class="art" style="background:#7A5C48"></i></div><div><span class="badge live">Live</span> <span class="sub">about 7:10 · 1397×2000px</span></div><div class="field">Room Scene One</div><div class="st warn">No print size fits this shape (about 7:10), so it cannot be sold as a print. It is saved.</div></div>
+              <div class="tile pick"><span class="pickbox on"></span><div class="th"><i class="art" style="background:#48607A"></i></div><div><span class="badge live">Live</span> <span class="sub">about 7:10 · 1397×2000px</span></div><div class="field">Room Scene Two</div><div class="st warn">No print size fits this shape (about 7:10), so it cannot be sold as a print. It is saved.</div></div>
+              <div class="tile pick"><span class="pickbox on"></span><div class="th"><i class="art wide" style="background:#5C7A48"></i></div><div><span class="badge live">Live</span> <span class="sub">about 16:9 · 3200×1800px</span></div><div class="field">Wide Mockup</div><div class="st warn">No print size fits this shape (about 16:9), so it cannot be sold as a print. It is saved.</div></div>
+            </div>
+          </div></div>
+        <div class="explain">Dashed note: use the With a warning filter, tick the room pictures, Mark as example. An example gets an Example tag and loses the print warning, because it is not meant to be printed. Upload will also get a tick: "These are examples". Marking is undoable.</div></div>
+        <span class="cap">Staff decide what is an example; the page never guesses</span></div>
+      <div class="unit"><div class="label">App: "In a room" chip</div>
+        <div class="phone" data-look="dark"><div class="bar"><span class="ttl">Uncollos</span><span></span></div>
+          <div class="tabs"><span class="chip2">All</span><span class="chip2">Seascapes</span><span class="chip2">Abstract</span><span class="chip2 on">In a room</span></div>
+          <div class="g"><i style="background:#7A5C48;height:128px"></i><i style="background:#48607A;height:96px"></i><i style="background:#5C7A48;height:80px"></i><i style="background:#7A4858;height:120px"></i></div>
+          <div class="pad" style="margin-top:12px"><div class="note">A last chip after the categories. It only appears when there is at least one example. Same two-column grid as the shelves; no price under a picture.</div></div></div>
+        <span class="cap">Examples live in their own collection</span></div>
+      <div class="unit"><div class="label">App: an example opened</div>
+        <div class="phone" data-look="dark"><div class="bar"><span class="rb">←</span><span class="ttl">In a room</span><span style="width:38px"></span></div>
+          <div class="pad"><div style="height:340px;border-radius:18px;background:#7A5C48"></div>
+            <div class="note"><b>Example only.</b> This shows how framed art can look in a room. It is not a product and is not for sale.</div></div></div>
+        <span class="cap">Large picture, plain label, no Buy button</span></div>
     </div></div>
   </section>
 

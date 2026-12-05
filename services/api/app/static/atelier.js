@@ -115,8 +115,12 @@
     const live = items.filter((a) => a.status === 'live').length;
     const off = categories.filter((c) => c.isPublished === false).length;
     const cards = [['Pictures', items.length], ['Live in the app', live], ['Drafts', items.length - live], [off ? `Categories published · ${off} not published` : 'Categories published', categories.length - off]];
+    const flagged = items.filter((a) => a.warnings && a.warnings.length).length;
+    $('warnline').hidden = flagged === 0;
+    $('warntext').textContent = `${plural(flagged, 'picture has', 'pictures have')} a warning (no print size, or too small).`;
     $('stats').replaceChildren(...cards.map(([label, n]) => el('div', { className: 'stat' }, el('b', { textContent: String(n) }), el('span', { className: 'muted', textContent: label }))));
   }
+  $('warnshow').addEventListener('click', () => { $('f-cat').value = ''; $('q').value = ''; $('f-status').value = 'warn'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
   function tileThumb(a) {
     return a.imageUrl ? el('img', { className: 'thumb', src: a.imageUrl, alt: a.title, loading: 'lazy', decoding: 'async' })
       : el('div', { className: 'thumb muted', textContent: 'Sample drawn on the phone', style: 'display:flex;align-items:center;justify-content:center;text-align:center;padding:8px' });
@@ -135,7 +139,7 @@
   }
   function filtered() {
     const q = $('q').value.trim().toLowerCase(), c = $('f-cat').value, s = $('f-status').value;
-    return items.filter((a) => (!c || a.categoryId === c) && (!s || a.status === s) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
+    return items.filter((a) => (!c || a.categoryId === c) && (!s || (s === 'warn' ? !!(a.warnings && a.warnings.length) : a.status === s)) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
   }
   ['q', 'f-cat', 'f-status'].forEach((id) => $(id).addEventListener('input', () => { libShown = SHOW_STEP; renderLibrary(); }));
 
@@ -169,6 +173,7 @@
       el('div', { className: 'row' }, el('span', { className: `badge ${a.status === 'live' ? 'live' : ''}`, textContent: a.status === 'live' ? 'Live' : 'Draft' }),
         catOff(a) ? el('span', { className: 'badge', textContent: 'Category not published' }) : '',
         el('span', { className: 'muted', textContent: `${a.ratio[0]}:${a.ratio[1]}${a.widthPx ? ` · ${a.widthPx}×${a.heightPx}px` : ''}` })),
+      ...(a.warnings || []).map((w) => el('div', { className: 'status warn', textContent: w })), ...(a.note ? [el('div', { className: 'status muted', textContent: a.note })] : []),
       title, cat, tags, el('div', { className: 'row' }, save, toggle), msg);
     pick.addEventListener('change', () => { if (pick.checked) selected.add(a.id); else selected.delete(a.id); tile.classList.toggle('pick', pick.checked); updateBulk(); });
     const run = async (change, done) => {
@@ -259,7 +264,7 @@
       const probe = new Image();
       probe.onload = () => {
         e.note = `${probe.naturalWidth}×${probe.naturalHeight}px`;
-        if (Math.max(probe.naturalWidth, probe.naturalHeight) < 1200) { e.state = 'error'; e.msg = 'Under 1200 px on the long side; too small to print.'; }
+        if (Math.max(probe.naturalWidth, probe.naturalHeight) < 1200) e.warn = `Small: ${probe.naturalWidth} x ${probe.naturalHeight} px, prints would look soft. It uploads anyway.`;
         if (file.size > 15 * 1048576) { e.state = 'error'; e.msg = 'Larger than 15 MB.'; }
         if (e.statusEl) paintStatus(e);
         updateQueueButtons();
@@ -272,6 +277,7 @@
   function paintStatus(e) {
     e.statusEl.className = `status ${e.state === 'done' ? 'good' : e.state === 'error' ? 'bad' : 'muted'}`;
     e.statusEl.textContent = e.state === 'uploading' ? 'Uploading…' : e.msg || e.note;
+    e.warnEl.textContent = e.state === 'error' ? '' : (e.warns && e.warns.length ? e.warns.join(' ') : e.warn || '');
     e.tile.style.opacity = e.state === 'done' || e.state === 'skip' ? '.6' : '1';
   }
   function renderQueue() {
@@ -302,10 +308,11 @@
     const title = el('input', { type: 'text', value: e.title, maxLength: 80, ariaLabel: 'Title', disabled: e.state === 'done' });
     title.addEventListener('input', () => { e.title = title.value; });
     const status = el('div', { className: 'status muted' });
+    const warnEl = el('div', { className: 'status warn' });
     const remove = el('button', { className: 'small', textContent: 'Remove', disabled: running });
-    const tile = el('div', { className: 'tile' }, el('img', { className: 'thumb', src: e.url, alt: '', loading: 'lazy', decoding: 'async' }), title, status, remove);
+    const tile = el('div', { className: 'tile' }, el('img', { className: 'thumb', src: e.url, alt: '', loading: 'lazy', decoding: 'async' }), title, status, warnEl, remove);
     remove.addEventListener('click', () => { URL.revokeObjectURL(e.url); queue = queue.filter((q) => q !== e); renderQueue(); });
-    e.tile = tile; e.statusEl = status; paintStatus(e);
+    e.tile = tile; e.statusEl = status; e.warnEl = warnEl; paintStatus(e);
     return tile;
   }
   function updateQueueButtons() {
@@ -381,17 +388,17 @@
         try {
           const a = await api('/v1/atelier/artworks', { method: 'POST', body: form });
           e.state = 'done'; ok++;
-          const sharp = a.sizesTotal ? ` Sharp at ${a.sizesSharp} of ${a.sizesTotal} sizes.` : '';
-          e.msg = `Saved as ${a.status === 'live' ? 'live' : 'draft'}, ${a.ratio[0]}:${a.ratio[1]}.${sharp}`;
+          e.warns = a.warnings || [];
+          e.msg = `Saved as ${a.status === 'live' ? 'live' : 'draft'}, ${e.warns.length && !a.sizesTotal ? 'about ' : ''}${a.ratio[0]}:${a.ratio[1]}.${a.note ? ` ${a.note}` : ''}`;
         } catch (err) {
           if (err.message === 'Not staff.' || err.message === 'Session ended.') return;
           e.state = 'error'; e.tried = true; e.msg = err.message; failed++;
         }
         paintStatus(e); bar.value = i + 1;
       }
-      const skipped = queue.filter((e) => e.state === 'skip').length, left = work.length - ok - failed;
+      const skipped = queue.filter((e) => e.state === 'skip').length, left = work.length - ok - failed, warned = queue.filter((e) => e.state === 'done' && e.warns && e.warns.length).length;
       msg.className = failed ? 'bad' : 'good';
-      msg.textContent = `${ok} uploaded${skipped ? `, ${skipped} skipped` : ''}${failed ? `, ${failed} need attention (red notes)` : ''}${left > 0 ? `, ${left} not started (stopped)` : ''}.`;
+      msg.textContent = `${ok} uploaded${warned ? ` (${warned} with a ▲ warning, saved anyway)` : ''}${skipped ? `, ${skipped} skipped` : ''}${failed ? `, ${failed} failed (red notes)` : ''}${left > 0 ? `, ${left} not started (stopped)` : ''}.`;
       await refresh();
     } catch (err) { msg.className = 'bad'; msg.textContent = err.message; }
     finally { running = false; renderQueue(); }

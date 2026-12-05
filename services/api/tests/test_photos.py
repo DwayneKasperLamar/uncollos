@@ -33,15 +33,42 @@ def test_shapes_are_found(size, shape):
     assert photos.process(picture(size), SHAPES).ratio == shape
 
 
-def test_a_shape_we_cannot_print_says_what_to_crop_to():
-    with pytest.raises(photos.PhotoError) as err:
-        photos.process(picture((3200, 1800)), SHAPES)  # 16:9
-    assert "Crop it to one of" in str(err.value) and "3:4" in str(err.value)
+def test_a_shape_we_cannot_print_is_kept_with_its_own_shape_and_a_warning():
+    done = photos.process(picture((3200, 1800)), SHAPES)  # 16:9
+    assert done.printable is False and done.ratio == (16, 9) and (done.width_px, done.height_px) == (3200, 1800)
+    got = photos.fit(3200, 1800, done.ratio, [], SHAPES)
+    assert got.sizes_total == 0 and "No print size fits this shape (about 16:9" in got.warnings[0] and "3:4" in got.warnings[0] and "saved" in got.warnings[0]
+    assert "app" not in got.warnings[0]  # says nothing about whether the app shows it; that is decided elsewhere
 
 
-def test_too_small_is_refused():
-    with pytest.raises(photos.PhotoError, match="at least 1200"):
-        photos.process(picture((900, 1100)), SHAPES)
+def test_the_shape_in_the_warning_is_the_pictures_own_not_a_print_shape():
+    done = photos.process(picture((1397 * 2, 2000 * 2)), SHAPES)  # the 2794 x 4000 pictures from the first real folder
+    assert done.printable is False and done.ratio == (7, 10)
+    # a shape that rounds onto a print shape must not pretend to be one
+    assert photos.own_shape(1470, 2000, [(3, 4), (2, 3), (11, 15)]) == (147, 200)
+
+
+def test_a_matched_shape_is_printable():
+    assert photos.process(picture((1800, 2400)), SHAPES).printable is True
+
+
+def test_too_small_is_kept_with_a_warning_that_it_would_print_soft():
+    done = photos.process(picture((900, 1100)), SHAPES)  # 4:5, but small: read and kept, not refused
+    assert done.printable is True and done.ratio == (4, 5)
+    got = photos.fit(900, 1200, (3, 4), [(30, 40), (45, 60)], SHAPES)
+    assert got.sizes_sharp == 0 and "Too small to print sharply" in got.warnings[0]
+
+
+def test_partly_sharp_gives_a_gentle_note_and_fully_sharp_none():
+    part = photos.fit(1800, 2400, (3, 4), [(30, 40), (45, 60)], SHAPES)
+    assert part.warnings == [] and part.note == "Sharp at 1 of 2 sizes; the bigger prints would look soft."  # a remark, not a warning
+    full = photos.fit(3000, 4000, (3, 4), [(30, 40), (45, 60)], SHAPES)
+    assert full.warnings == [] and full.note is None
+
+
+def test_with_no_print_sizes_at_all_it_is_still_saved_and_says_so():
+    got = photos.fit(1500, 2000, (3, 4), [], [])
+    assert "No print sizes are set up yet" in got.warnings[0]
 
 
 @pytest.mark.parametrize("data", [b"", b"not a picture at all", b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", picture((1500, 2000))[:200]])
@@ -72,9 +99,9 @@ def test_transparent_pictures_are_shown_on_white():
     assert Image.open(io.BytesIO(done.display)).getpixel((5, 5))[0] > 240
 
 
-def test_no_print_sizes_set_up_is_an_honest_error():
-    with pytest.raises(photos.PhotoError, match="No print sizes"):
-        photos.process(picture((1500, 2000)), [])
+def test_with_no_print_sizes_set_up_a_picture_is_still_read_and_kept():
+    done = photos.process(picture((1500, 2000)), [])
+    assert done.printable is False and done.ratio == (3, 4)
 
 
 def test_how_big_it_can_be_printed_sharply():

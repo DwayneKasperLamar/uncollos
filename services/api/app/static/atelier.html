@@ -85,6 +85,8 @@
   .catgrid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
   .empty { text-align:center; padding:40px 12px; color:var(--muted); }
   .tile .status { font-size:11px; line-height:1.35; min-height:15px; }
+  .warn { color:var(--ink); } .warn::before { content:"B2  "; color:var(--accent); font-size:.85em; }
+  .tile .status.warn:empty, .tile .status.muted:empty { display:none; }
 
   @media (max-width: 820px) {
     .top { padding:12px 14px 0; } .content { padding:14px 14px 120px; min-width:0; }
@@ -121,6 +123,7 @@
       <div class="pagehead"><div><h1>Overview</h1><span class="muted">What is in the shop right now.</span></div><button class="primary" data-go="upload">Upload pictures</button></div>
       <div class="stats" id="stats"></div>
       <div style="height:20px"></div>
+      <div class="card" id="warnline" hidden style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span class="warn" id="warntext"></span><button class="small" id="warnshow">Show them</button></div></div>
       <div class="card"><h2>Latest uploads</h2><div class="grid tight" id="latest"></div><p class="empty" id="latest-empty" hidden>Nothing uploaded yet. Start with the Upload section.</p></div>
     </section>
 
@@ -167,7 +170,7 @@
       <div class="toolbar">
         <input id="q" type="search" placeholder="Search by name or tag" aria-label="Search">
         <select id="f-cat" aria-label="Category"></select>
-        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option></select>
+        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option></select>
       </div>
       <div class="bulk" id="bulk" hidden>
         <b id="bulk-count"></b>

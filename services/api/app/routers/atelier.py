@@ -34,10 +34,12 @@ class AtelierArtwork(Camel):
     width_px: int | None = None
     height_px: int | None = None
     created_at: str
-    # Only on an upload's answer: how big the picture can be printed sharply.
+    # How well the picture suits printing, worked out fresh every time, so a warning stays visible after the upload.
     sizes_sharp: int | None = None
     sizes_total: int | None = None
     max_sharp_cm: tuple[float, float] | None = None
+    warnings: list[str] = []
+    note: str | None = None  # a gentle remark that is not a problem
 
 
 class AtelierCategory(Camel):
@@ -53,6 +55,18 @@ def _cat(row: dict) -> AtelierCategory:
 
 
 def _shape(row: dict) -> AtelierArtwork:
+    out = _shape_plain(row)
+    if out.width_px and out.height_px:
+        try:
+            cfg = catalogue.config()
+        except HTTPException:
+            return out  # prices not set up: no print advice rather than wrong advice
+        fit = photos.fit(out.width_px, out.height_px, out.ratio, cfg.sizes.get(out.ratio, []), list(cfg.sizes.keys()))
+        out.sizes_total, out.sizes_sharp, out.max_sharp_cm, out.warnings, out.note = fit.sizes_total, fit.sizes_sharp, fit.max_sharp_cm, fit.warnings, fit.note
+    return out
+
+
+def _shape_plain(row: dict) -> AtelierArtwork:
     return AtelierArtwork(
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), category_id=row["category_id"],
         tags=row["tags"] or [], ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], creator_name=row["creator_name"],
@@ -191,13 +205,7 @@ def upload_artwork(
     log.info("artwork %s uploaded by %s", art_id, user.email)
 
     row = {**row, "categories": {"name": next((c["name"] for c in cfg.categories if c["id"] == category_id), "")}}
-    out = _shape(row)
-    max_cm = photos.sharp_up_to_cm(done.width_px, done.height_px)
-    sizes = cfg.sizes.get(done.ratio, [])
-    out.max_sharp_cm = max_cm
-    out.sizes_total = len(sizes)
-    out.sizes_sharp = sum(1 for w, h in sizes if w <= max_cm[0] + 0.05 and h <= max_cm[1] + 0.05)
-    return out
+    return _shape(row)  # carries the print advice and any warnings, the same as the library will show later
 
 
 class ArtworkChange(BaseModel):

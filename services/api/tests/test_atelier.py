@@ -152,7 +152,34 @@ def test_upload_tidies_up_the_files_if_saving_the_row_fails(fake):
     assert fake.removed == [(f"Uncollos/artworks/{ids[0]}", False), (f"Uncollos/originals/{ids[0]}", True)]
 
 
-@pytest.mark.parametrize("data,words", [(b"nope", "not a picture"), (jpeg((3200, 1800)), "Crop it to"), (jpeg((800, 1000)), "at least")])
+def test_a_shape_we_cannot_print_is_saved_with_a_warning_that_stays(fake):
+    resp = upload(jpeg((2794, 4000)), publish="true")  # the first real folder: 15 of 35 were refused for this
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["ratio"] == [7, 10] and body["sizesTotal"] == 0 and "No print size fits this shape" in body["warnings"][0]
+    assert len(fake.uploads) == 2 and fake.inserted[0][1]["ratio_w"] == 7 and fake.inserted[0][1]["status"] == "live"
+
+
+def test_a_small_picture_is_saved_with_a_warning(fake):
+    resp = upload(jpeg((600, 800)))  # 3:4, but far too few pixels for even the smallest print
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["sizesSharp"] == 0 and "Too small to print sharply" in resp.json()["warnings"][0]
+    assert len(fake.uploads) == 2
+
+
+def test_the_library_repeats_the_warning_later(fake, monkeypatch):
+    row = {"id": ART, "title": "Odd", "tags": [], "ratio_w": 7, "ratio_h": 10, "image_url": "https://x/y.jpg", "creator_name": "[Creator name]", "status": "live", "sort_order": 0,
+           "width_px": 2794, "height_px": 4000, "created_at": "2026-12-05T10:00:00Z", "category_id": CAT_A, "categories": {"name": "Landscape"}}
+    ok = {**row, "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "ratio_w": 3, "ratio_h": 4, "width_px": 3000, "height_px": 4000}
+    sample = {**row, "id": "cccccccc-cccc-cccc-cccc-cccccccccccc", "width_px": None, "height_px": None}
+    monkeypatch.setattr(db, "select", lambda table, params: [row, ok, sample] if table == "artworks" else {**TABLES}[table])
+    got = {a["id"]: a for a in client.get("/v1/atelier/artworks", headers=STAFF).json()}
+    assert "No print size fits this shape" in got[ART]["warnings"][0]
+    assert got["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]["warnings"] == []
+    assert got["cccccccc-cccc-cccc-cccc-cccccccccccc"]["warnings"] == [] and got["cccccccc-cccc-cccc-cccc-cccccccccccc"]["sizesTotal"] is None  # a sample drawing has no photo to judge
+
+
+@pytest.mark.parametrize("data,words", [(b"nope", "not a picture")])
 def test_a_bad_picture_is_refused_and_nothing_is_stored(fake, data, words):
     resp = upload(data)
     assert resp.status_code == 422 and words in resp.json()["detail"]
