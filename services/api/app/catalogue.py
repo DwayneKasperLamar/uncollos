@@ -55,7 +55,7 @@ class Quote(Camel):
 
 @dataclass(frozen=True)
 class Config:
-    categories: list[dict]  # {id, name}
+    categories: list[dict]  # {id, name, is_published}, every category, published or not
     sizes: dict[tuple[int, int], list[tuple[int, int]]]  # ratio -> sizes, smallest first
     styles: dict[str, pricing.Style]
     colours: dict[str, pricing.Colour]
@@ -77,7 +77,9 @@ def _d(value) -> Decimal:
 
 
 def _load_config() -> Config:
-    cats = db.select("categories", {"select": "id,name", "order": "sort_order,name"})
+    # "*" and .get(): a category with no is_published yet (before 0004 is run) counts as published, so nothing breaks in between.
+    cats = [{"id": c["id"], "name": c["name"], "is_published": c.get("is_published", True)}
+            for c in db.select("categories", {"select": "*", "order": "sort_order,name"})]
     size_rows = db.select("print_sizes", {"select": "*", "order": "ratio_w,ratio_h,position"})
     style_rows = db.select("frame_styles", {"select": "*", "active": "eq.true", "order": "sort_order"})
     colour_rows = db.select("frame_colours", {"select": "*", "active": "eq.true", "order": "sort_order"})
@@ -130,10 +132,16 @@ def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
     )
 
 
-def _shelf(extra: dict[str, str], limit: int, offset: int, inner_category: bool = False) -> list[dict]:
+def _unpublished(cfg: Config) -> dict[str, str]:
+    """The filter that leaves out pictures in categories staff have unpublished. Empty when every category is published."""
+    ids = [c["id"] for c in cfg.categories if not c["is_published"]]
+    return {"category_id": f"not.in.({','.join(ids)})"} if ids else {}
+
+
+def _shelf(cfg: Config, extra: dict[str, str], limit: int, offset: int, inner_category: bool = False) -> list[dict]:
     select = ART_COLUMNS.replace("categories(name)", "categories!inner(name)") if inner_category else ART_COLUMNS
     params = {"select": select, "status": "eq.live", "order": "sort_order,created_at.desc,id", "limit": str(limit), "offset": str(offset)}
-    return db.select("artworks", {**params, **extra})
+    return db.select("artworks", {**params, **_unpublished(cfg), **extra})
 
 
 def _shape(rows: list[dict], cfg: Config) -> list[Artwork]:
@@ -141,14 +149,14 @@ def _shape(rows: list[dict], cfg: Config) -> list[Artwork]:
 
 
 def list_categories() -> list[str]:
-    return [c["name"] for c in config().categories]
+    return [c["name"] for c in config().categories if c["is_published"]]
 
 
 def list_artworks(category: str | None, limit: int, offset: int) -> list[Artwork]:
     cfg = config()
     if category and category != "All":
-        return _shape(_shelf({"categories.name": f"eq.{category}"}, limit, offset, inner_category=True), cfg)
-    return _shape(_shelf({}, limit, offset), cfg)
+        return _shape(_shelf(cfg, {"categories.name": f"eq.{category}"}, limit, offset, inner_category=True), cfg)
+    return _shape(_shelf(cfg, {}, limit, offset), cfg)
 
 
 def _clean_words(text: str) -> str:
@@ -162,48 +170,50 @@ def search_artworks(query: str, limit: int, offset: int) -> list[Artwork]:
         return []
     cfg = config()
     match = [f'search_text.ilike."*{words}*"']
-    in_category = [c["id"] for c in cfg.categories if words in c["name"].lower()]
+    in_category = [c["id"] for c in cfg.categories if c["is_published"] and words in c["name"].lower()]
     if in_category:
         match.append(f"category_id.in.({','.join(in_category)})")
-    return _shape(_shelf({"or": f"({','.join(match)})"}, limit, offset), cfg)
+    return _shape(_shelf(cfg, {"or": f"({','.join(match)})"}, limit, offset), cfg)
 
 
 def get_artwork(artwork_id: str) -> Artwork | None:
-    row = _one(artwork_id)
-    return _to_artwork(row, config()) if row else None
+    cfg = config()
+    row = _one(artwork_id, cfg)
+    return _to_artwork(row, cfg) if row else None
 
 
-def _one(artwork_id: str) -> dict | None:
+def _one(artwork_id: str, cfg: Config) -> dict | None:
+    """One live picture, or None. A picture in an unpublished category is None too, even by its direct id."""
     try:
         UUID(artwork_id)
     except ValueError:
         return None  # not even shaped like one of our ids
-    rows = db.select("artworks", {"select": ART_COLUMNS, "id": f"eq.{artwork_id}", "status": "eq.live", "limit": "1"})
+    rows = db.select("artworks", {"select": ART_COLUMNS, "id": f"eq.{artwork_id}", "status": "eq.live", **_unpublished(cfg), "limit": "1"})
     return rows[0] if rows else None
 
 
 def list_similar(artwork_id: str, count: int = 6) -> list[Artwork]:
     """Same category or a shared tag first, then whatever else is on the shelf."""
-    me = _one(artwork_id)
+    cfg = config()
+    me = _one(artwork_id, cfg)
     if not me:
         return []
-    cfg = config()
     tags = [t for t in (me["tags"] or []) if re.fullmatch(r"[\w -]+", t)]
     like = [f"category_id.eq.{me['category_id']}"] + ([f'tags.ov."{{{",".join(tags)}}}"'] if tags else [])
-    close = _shape(_shelf({"or": f"({','.join(like)})", "id": f"neq.{artwork_id}"}, count, 0), cfg)
+    close = _shape(_shelf(cfg, {"or": f"({','.join(like)})", "id": f"neq.{artwork_id}"}, count, 0), cfg)
     if len(close) >= count:
         return close
     seen = {artwork_id, *(a.id for a in close)}
-    rest = _shape(_shelf({"id": f"not.in.({','.join(seen)})"}, count - len(close), 0), cfg)
+    rest = _shape(_shelf(cfg, {"id": f"not.in.({','.join(seen)})"}, count - len(close), 0), cfg)
     return close + rest
 
 
 def make_quote(artwork_id: str, size_index: int, style_key: str, colour_key: str, depth3d: bool) -> Quote | None:
     """None if the piece does not exist. Raises 422 if the choice cannot be made (so a stale cart cannot be priced)."""
-    row = _one(artwork_id)
+    cfg = config()
+    row = _one(artwork_id, cfg)
     if not row:
         return None
-    cfg = config()
     sizes = cfg.sizes.get((row["ratio_w"], row["ratio_h"])) or []
     style, colour = cfg.styles.get(style_key), cfg.colours.get(colour_key)
     if not (0 <= size_index < len(sizes)):

@@ -200,6 +200,58 @@ def test_bad_edits(fake, pid, body, code):
     assert client.patch(f"/v1/atelier/artworks/{pid}", headers=STAFF, json=body).status_code == code
 
 
+def test_the_library_can_be_read_a_page_at_a_time(fake, monkeypatch):
+    seen = []
+    monkeypatch.setattr(db, "select", lambda table, params: seen.append((table, params)) or [])
+    assert client.get("/v1/atelier/artworks", headers=STAFF, params={"limit": 50, "offset": 100}).json() == []
+    assert seen[0][1]["limit"] == "50" and seen[0][1]["offset"] == "100"
+    assert client.get("/v1/atelier/artworks", headers=STAFF, params={"limit": 500}).status_code == 422
+
+
+def test_rename_a_category(fake, monkeypatch):
+    # the fake's update() only knows artworks, so give categories their own for this test
+    monkeypatch.setattr(db, "update", lambda table, params, patch: [{"id": CAT_A, "name": patch["name"], "sort_order": 0}])
+    resp = client.patch(f"/v1/atelier/categories/{CAT_A}", headers=STAFF, json={"name": "  Big  Skies "})
+    assert resp.status_code == 200 and resp.json()["name"] == "Big Skies"
+
+
+@pytest.mark.parametrize("cid,name,code", [(CAT_A, "minimal", 409), (CAT_A, "landscape", None), (CAT_A, "  ", 422), ("33333333-3333-3333-3333-333333333333", "X", 404)])
+def test_rename_rules(fake, monkeypatch, cid, name, code):
+    monkeypatch.setattr(db, "update", lambda table, params, patch: [{"id": cid, "name": patch["name"], "sort_order": 0}])
+    resp = client.patch(f"/v1/atelier/categories/{cid}", headers=STAFF, json={"name": name})
+    assert resp.status_code == (code or 200)  # changing only the capital letters of its own name is allowed
+
+
+def test_a_category_can_be_unpublished_and_published_again(fake, monkeypatch):
+    seen = []
+    cleared = []
+    monkeypatch.setattr(catalogue, "clear_cache", lambda: cleared.append(1))
+    monkeypatch.setattr(db, "update", lambda table, params, patch: seen.append(patch) or [{"id": CAT_A, "name": "Landscape", "sort_order": 0, **patch}])
+    off = client.patch(f"/v1/atelier/categories/{CAT_A}", headers=STAFF, json={"is_published": False})
+    assert off.status_code == 200 and off.json()["isPublished"] is False and seen[-1] == {"is_published": False} and cleared
+    on = client.patch(f"/v1/atelier/categories/{CAT_A}", headers=STAFF, json={"is_published": True})
+    assert on.json()["isPublished"] is True and seen[-1] == {"is_published": True}
+
+
+def test_changing_nothing_about_a_category_is_refused(fake):
+    assert client.patch(f"/v1/atelier/categories/{CAT_A}", headers=STAFF, json={}).status_code == 422
+
+
+def test_a_new_category_can_start_unpublished(fake):
+    resp = client.post("/v1/atelier/categories", headers=STAFF, json={"name": "Portraits", "is_published": False})
+    assert resp.status_code == 201 and fake.inserted[0][1]["is_published"] is False and resp.json()["isPublished"] is False
+
+
+def test_the_category_list_says_which_are_published(fake):
+    fake.category_rows[1]["is_published"] = False
+    got = client.get("/v1/atelier/categories", headers=STAFF).json()
+    assert [c["isPublished"] for c in got] == [True, False]
+
+
+def test_rename_needs_staff(fake):
+    assert client.patch(f"/v1/atelier/categories/{CAT_A}", json={"name": "X"}).status_code == 404
+
+
 # ---- the page ---------------------------------------------------------------------------------------------------
 
 def test_the_atelier_page_is_served_with_the_public_keys_and_safe_headers():

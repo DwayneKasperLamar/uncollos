@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uncollos Atelier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Layout: a decision card, then one section per part of the Atelier (the staff page), each a side-scrolling row of labelled screens.
+     Page tokens (--bg, --card ...) are for this drawing. Screens use their own tokens: --w- for the Atelier page, --a- for the phone app. */
+  :root {
+    color-scheme: light;
+    --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --accent:#111111; --accent-tint:#E9E9E5;
+    --display:"Work Sans","Segoe UI",Arial,sans-serif; --text:"Work Sans","Segoe UI",Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    color-scheme: dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --accent:#F2F2F0; --accent-tint:#222225;
+  } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:400 14px/1.55 var(--text);
+    padding-block:28px 56px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font:800 26px/1.2 var(--display); margin:0 0 6px; text-wrap:balance; }
+  h2 { font:800 19px/1.3 var(--display); margin:0 0 4px; text-wrap:balance; }
+  h3 { font:700 14px var(--display); margin:20px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:74ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .tablebox { overflow-x:auto; }
+  table.plain { border-collapse:collapse; margin-top:6px; width:100%; min-width:640px; }
+  table.plain th, table.plain td { text-align:left; padding:8px 16px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.plain th { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); }
+  table.plain td:first-child { font-weight:700; white-space:nowrap; }
+  .rec { font-weight:800; text-decoration:underline; text-underline-offset:3px; }
+  .asks { background:var(--accent-tint); border-radius:10px; padding:4px 18px 14px; margin-top:18px; }
+  .owned { border-left:4px solid var(--fg); padding:2px 0 2px 14px; margin:14px 0 0; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font:800 13px var(--display); margin-bottom:8px; text-align:center; }
+  .cap { display:block; font:400 11.5px/1.4 var(--text); color:var(--muted); text-align:center; min-height:32px; margin-top:6px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font:700 11.5px var(--text); border:1px solid var(--line); border-radius:999px; padding:4px 11px; background:var(--card); }
+
+  /* ---- an Atelier window: the staff page as drawn on a computer (880 wide) or a phone-size browser (360 wide) ---- */
+  .win { --w-bg:#0B0B0C; --w-side:#101012; --w-card:#161618; --w-soft:#222226; --w-line:#2C2C31; --w-ink:#F5F5F4; --w-muted:#9A9AA2; --w-accent:#FFC107; --w-on:#0B0B0C; --w-bad:#FF6B5E; --w-good:#5FD38D;
+    width:880px; height:560px; background:var(--w-bg); color:var(--w-ink); border:3px solid #2B2B30; border-radius:14px; overflow:hidden; position:relative; font:400 12px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .win[data-look="light"] { --w-bg:#F4F4F1; --w-side:#FFFFFF; --w-card:#FFFFFF; --w-soft:#EDEDEA; --w-line:#DEDEDA; --w-ink:#0B0B0C; --w-muted:#6B6B72; --w-bad:#C2352A; --w-good:#1E8A4C; border-color:#CFCFCB; }
+  .win.narrow { width:360px; height:660px; border-radius:26px; }
+  .win * { box-sizing:border-box; }
+  .win .shell { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; height:100%; }
+  .win .top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 18px 0; }
+  .win.narrow .top { padding:12px 12px 0; }
+  .win .brand { display:flex; align-items:center; gap:8px; font:800 14px system-ui; } .win .brand span { font-weight:500; color:var(--w-muted); }
+  .win .dot { width:11px; height:11px; border-radius:50%; background:var(--w-accent); display:inline-block; flex:none; }
+  .win .who { display:flex; align-items:center; gap:8px; color:var(--w-muted); font-size:10.5px; } .win.narrow .who .em { display:none; }
+  /* The floating bar: a glass pill that hovers over the page near the bottom, like the iOS floating tab bar. Content passes behind it. */
+  .win .float { position:absolute; left:50%; transform:translateX(-50%); bottom:52px; display:flex; gap:2px; padding:5px; border-radius:999px; z-index:2; white-space:nowrap;
+    background:color-mix(in srgb, var(--w-card) 55%, transparent); -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6);
+    border:1px solid rgba(255,255,255,.14); box-shadow:0 10px 28px rgba(0,0,0,.4); }
+  .win[data-look="light"] .float { border-color:rgba(0,0,0,.08); box-shadow:0 10px 28px rgba(0,0,0,.14); }
+  .win .float a { display:flex; align-items:center; gap:6px; padding:7px 14px; border-radius:999px; font-weight:600; font-size:11.5px; color:var(--w-ink); }
+  .win .float a.on { background:color-mix(in srgb, var(--w-ink) 17%, transparent); font-weight:800; }
+  .win .float .count { font-size:9px; font-weight:700; padding:0 6px; border-radius:99px; background:var(--w-soft); color:var(--w-muted); }
+  .win.narrow .float { bottom:50px; padding:4px; } .win.narrow .float a { padding:7px 9px; font-size:10.5px; } .win.narrow .float .count { display:none; }
+  .win .more { position:absolute; left:50%; transform:translateX(18%); bottom:100px; width:190px; padding:6px; border-radius:18px; z-index:2;
+    background:color-mix(in srgb, var(--w-card) 70%, transparent); -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6); border:1px solid rgba(255,255,255,.14); box-shadow:0 10px 28px rgba(0,0,0,.4); }
+  .win .more div { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; color:var(--w-muted); font-weight:600; }
+  .win .more em, .win .badge.soonb { font-style:normal; font-size:9.5px; font-weight:700; padding:1px 7px; border-radius:99px; background:var(--w-soft); color:var(--w-muted); }
+  .win .sw { width:28px; height:16px; border-radius:99px; background:var(--w-soft); border:1px solid var(--w-line); display:inline-block; position:relative; flex:none; }
+  .win .sw i { position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:var(--w-muted); }
+  .win .sw.on { background:var(--w-accent); border-color:var(--w-accent); } .win .sw.on i { left:14px; background:var(--w-on); }
+  .win .swrow { display:flex; align-items:center; gap:8px; font-size:10.5px; font-weight:600; }
+  .win .main { padding:12px 18px 96px; overflow:hidden; min-width:0; position:relative; } .win.narrow .main { padding:10px 12px 96px; }
+  .win h4 { margin:0; font:800 17px system-ui; } .win h5 { margin:0; font:800 12.5px system-ui; }
+  .win .sub { color:var(--w-muted); font-size:11px; }
+  .win .head { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; margin-bottom:12px; }
+  .win .btn { display:inline-block; font-weight:700; padding:6px 12px; border-radius:99px; background:var(--w-soft); color:var(--w-ink); font-size:11px; white-space:nowrap; }
+  .win .btn.pri { background:var(--w-accent); color:var(--w-on); } .win .btn.off { opacity:.45; }
+  .win .card { background:var(--w-card); border-radius:12px; padding:12px; }
+  .win .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } .win.narrow .stats { grid-template-columns:1fr 1fr; }
+  .win .stat { background:var(--w-card); border-radius:12px; padding:12px; } .win .stat b { display:block; font-size:24px; line-height:1.1; }
+  .win .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; } .win .grid.big { grid-template-columns:repeat(4,minmax(0,1fr)); } .win.narrow .grid, .win.narrow .grid.big { grid-template-columns:1fr 1fr; }
+  .win .tile { background:var(--w-bg); border-radius:10px; padding:6px; display:flex; flex-direction:column; gap:5px; position:relative; min-width:0; }
+  .win .tile.pick { outline:2px solid var(--w-accent); }
+  .win .th { height:60px; border-radius:7px; background:var(--w-soft); position:relative; overflow:hidden; } .win .grid.big .th { height:74px; }
+  .win .th i { position:absolute; display:block; } .win .th .art { left:50%; top:6px; bottom:6px; width:34px; transform:translateX(-50%); border-radius:2px; }
+  .win .th .art.wide { width:76%; top:12px; bottom:12px; }
+  .win .field { background:var(--w-bg); border:1px solid var(--w-line); border-radius:8px; padding:5px 8px; font-size:10.5px; min-height:25px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .win .field.ph { color:var(--w-muted); }
+  .win .badge { font-size:9px; font-weight:800; padding:1px 7px; border-radius:99px; background:var(--w-soft); display:inline-block; } .win .badge.live, .win .badge.new { background:var(--w-accent); color:var(--w-on); }
+  .win .pickbox { position:absolute; top:10px; left:10px; width:14px; height:14px; border-radius:3px; border:2px solid var(--w-muted); background:var(--w-bg); } .win .pickbox.on { background:var(--w-accent); border-color:var(--w-accent); }
+  .win .drop { border:2px dashed var(--w-line); border-radius:12px; padding:20px 10px; text-align:center; color:var(--w-muted); } .win .drop .btns { display:flex; gap:8px; justify-content:center; margin-top:10px; }
+  .win .bad { color:var(--w-bad); } .win .good { color:var(--w-good); } .win .st { font-size:9.5px; line-height:1.3; min-height:12px; color:var(--w-muted); }
+  .win .gh { display:flex; align-items:center; gap:8px; margin:10px 0 5px; } .win .gh:first-child { margin-top:0; }
+  .win progress { width:100%; height:8px; accent-color:var(--w-accent); }
+  .win .bulk { display:flex; gap:6px; align-items:center; border:1px solid var(--w-accent); background:var(--w-card); border-radius:11px; padding:7px 10px; margin-bottom:8px; flex-wrap:wrap; }
+  .win .tool { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; margin-bottom:8px; } .win.narrow .tool { grid-template-columns:1fr; }
+  .win .panelc { width:100%; max-width:290px; background:var(--w-card); border-radius:16px; padding:18px; margin:auto; }
+  .win .center { display:flex; align-items:center; justify-content:center; height:100%; padding:14px; }
+  .win .check { display:flex; align-items:center; gap:6px; color:var(--w-muted); font-size:10.5px; } .win .cbox { width:12px; height:12px; border-radius:3px; background:var(--w-accent); display:inline-block; flex:none; }
+  .win .empty { text-align:center; color:var(--w-muted); padding:26px 10px; }
+  .win .explain { position:absolute; left:10px; right:10px; bottom:8px; border:1.5px dashed var(--w-muted); border-radius:10px; padding:5px 9px; font-size:10px; line-height:1.35; color:var(--w-muted); background:var(--w-bg); z-index:3; }
+
+  /* ---- the phone app (for the two You-screen pages that were also built before being drawn) ---- */
+  .phone { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-accent:#FFC107; --a-on:#0B0B0C; --a-off:#5A5A60; --a-frame:#2B2B30;
+    width:320px; height:660px; background:var(--a-bg); color:var(--a-ink); border:3px solid var(--a-frame); border-radius:40px; overflow:hidden; display:flex; flex-direction:column; position:relative; font:500 12px/1.4 var(--text); }
+  .phone[data-look="light"] { --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#B5B5B0; --a-frame:#CFCFCB; }
+  .phone * { box-sizing:border-box; }
+  .phone .bar { display:flex; align-items:center; justify-content:space-between; padding:46px 16px 12px; }
+  .phone .rb { width:38px; height:38px; border-radius:50%; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .phone .ttl { font:800 17px var(--display); }
+  .phone .pad { padding:0 16px; display:flex; flex-direction:column; gap:14px; }
+  .phone .grp { background:var(--a-card); border-radius:18px; overflow:hidden; }
+  .phone .r { display:flex; align-items:center; gap:12px; padding:14px; border-bottom:1px solid var(--a-line); font-weight:700; font-size:13px; } .phone .r:last-child { border-bottom:0; }
+  .phone .r .h { margin-left:auto; color:var(--a-muted); font-size:11px; font-weight:500; }
+  .phone .note { border:1.5px dashed var(--a-off); border-radius:12px; padding:8px 10px; color:var(--a-muted); font-size:11px; }
+  .phone .card { background:var(--a-card); border-radius:18px; padding:18px; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; }
+  .phone .circle { width:64px; height:64px; border-radius:50%; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-size:26px; }
+  .phone .b { align-self:stretch; border-radius:999px; padding:12px; font-weight:800; text-align:center; background:var(--a-ink); color:var(--a-bg); }
+  .phone .b.soft { background:var(--a-soft); color:var(--a-ink); padding:10px; }
+  .phone .ck { margin-left:auto; font-weight:900; }
+  .phone .tabs { display:flex; gap:6px; padding:0 16px 10px; flex-wrap:wrap; } .phone .tabs .on { background:var(--a-ink); color:var(--a-bg); }
+  .phone .g { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 16px; } .phone .g i { display:block; border-radius:8px; height:96px; }
+  .phone .chip2 { font:700 10.5px var(--text); border-radius:99px; padding:3px 10px; background:var(--a-soft); color:var(--a-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="panel">
+    <div class="topbar">
+      <div>
+        <h1>The Atelier: Uncollos's staff page</h1>
+        <p class="lead">Where staff upload product photos, sort them into categories, and choose what the shop shows. Drawn for approval.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Screens look">
+        <button type="button" data-look="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-look="light" aria-pressed="false">Light</button>
+      </div>
+    </div>
+
+    <p class="owned"><b>Redrawn before any new code, as the rule says.</b> The first Atelier was built before it was drawn, which broke our rule; this is that drawing, now changed for what you asked: the sidebar is gone (a floating glass bar instead) and every category gets a Published switch. The code on Dwayne's computer still has the old sidebar and is not pushed. It changes only after this is approved. The two You pages (Appearance, Notifications) were also built before drawn; they are at the bottom.</p>
+
+    <h3>What is decided</h3>
+    <div class="tablebox"><table class="plain">
+      <tr><th>Part</th><th>What it does</th><th>Why</th></tr>
+      <tr><td>Name and address</td><td>"Atelier", at <b>/atelier</b>. The staff list is the Railway setting <b>STAFF_EMAILS</b>.</td><td>"Admin" is the word every bot tries first, so it is not used anywhere.</td></tr>
+      <tr><td>Who gets in</td><td>Only a signed-in person whose email is on the staff list and confirmed in Supabase. Everyone else is told "Not found".</td><td>A stranger cannot even learn the page exists.</td></tr>
+      <tr><td>Moving around</td><td>No sidebar. A floating glass bar near the bottom (Overview, Upload, Library, Categories, More), like the iOS floating tab bar. The logo and Sign out sit at the top. Pages that are not built live under More, greyed, marked Soon.</td><td>Dwayne asked for a floating iOS-style bar, not a sidebar. It is the same on a computer and a phone.</td></tr>
+      <tr><td>A folder is a category</td><td>Upload a folder, or a folder of folders. The folder a picture sits in names its category. It matches an existing category in any capitals, and creates it if it is new.</td><td>Dwayne's folders already are the categories.</td></tr>
+      <tr><td>Publish or unpublish a category</td><td>Every category has a Published switch. A new folder's category can be published at upload or left unpublished; until it is published, it and its pictures are not in the app. Unpublish later and they leave the app again (shelves, All, search, a direct link). Publish again and they return. Nothing is deleted. The server does it, with one new column on the categories table (<b>is_published</b>; a small SQL file to run in Supabase, safe to run twice).</td><td>You decide what the public sees, per category, without touching the pictures.</td></tr>
+      <tr><td>Review before sending</td><td>Everything is shown grouped by category, with a "New category" tag, before anything is uploaded.</td><td>A wrong folder name is caught before it makes a wrong category.</td></tr>
+      <tr><td>Shapes and sizes</td><td>Each picture is matched to a print shape (1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4). The sizes come from the price tables. A shape we cannot print is refused with the shapes to crop to.</td><td>The server decides what can be made, not the page.</td></tr>
+      <tr><td>Two copies</td><td>A 1600 px copy for the app. The untouched original stays in a private store for printing.</td><td>Fast grids in the app; full quality kept for the workshop.</td></tr>
+      <tr><td>No delete button</td><td>A piece is hidden, not deleted.</td><td>A delete cannot be undone.</td></tr>
+    </table></div>
+
+    <div class="asks">
+      <h3>Decided from your message</h3>
+      <ul>
+        <li>A folder's name is its category, and the category and its pictures show in the app.</li>
+        <li>Every category has a Published switch in the Atelier. A new folder can be published at upload or held back; unpublish later and the public no longer sees it.</li>
+        <li>The sidebar is replaced by a floating, transparent bar.</li>
+        <li>I took my earlier recommendations as your answers: loose pictures in the chosen folder take that folder's name; "Show in the app straight away" and "Skip a picture already in the library" both start ticked; the name stays Atelier. Tell me if any is wrong.</li>
+      </ul>
+      <h3>Settled in your last message</h3>
+      <ul>
+        <li>A new folder's category can be published at upload or held back; it is not in the app until published. Unpublishing takes it out again. The switch starts on.</li>
+        <li>The bar sits below, floating. Orders, Creators and Prices and sizes stay greyed under More.</li>
+        <li>Nothing is left open. If anything below looks wrong, say so before it is used for real.</li>
+      </ul>
+    </div>
+    <h3>States to look for</h3>
+    <div class="chips"><span class="chip">Signed out</span><span class="chip">Empty</span><span class="chip">Content</span><span class="chip">Uploading</span><span class="chip">Some failed</span><span class="chip">Nothing matches</span><span class="chip">Phone size</span><span class="chip">More opened</span><span class="chip">Category off</span></div>
+  </div>
+
+  <!-- 1 -->
+  <section>
+    <h2>1. Getting in</h2>
+    <p class="lead">One sign-in page. Staff use the email and password made for them in Supabase.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Signed out</div>
+        <div class="win" data-look="dark"><div class="center"><div class="panelc">
+          <div style="display:flex;align-items:center;gap:8px;font:800 16px system-ui;margin-bottom:4px"><i class="dot"></i>Uncollos Atelier</div>
+          <div class="sub" style="margin-bottom:12px">Staff only. Sign in with your Uncollos staff account.</div>
+          <div class="sub">Email</div><div class="field" style="margin:3px 0 8px">you@example.com</div>
+          <div class="sub">Password</div><div class="field" style="margin:3px 0 8px">••••••••</div>
+          <div class="check" style="margin-bottom:10px"><span class="cbox" style="background:var(--w-soft)"></span> Show password</div>
+          <div class="btn pri" style="display:block;text-align:center;padding:9px">Sign in</div>
+        </div></div>
+        <div class="explain">Dashed note: the same page for every member of staff. "Show password" is there so a typo is easy to find.</div></div>
+        <span class="cap">Nothing typed yet</span></div>
+      <div class="unit"><div class="label">Could not sign in</div>
+        <div class="win" data-look="dark"><div class="center"><div class="panelc">
+          <div style="display:flex;align-items:center;gap:8px;font:800 16px system-ui;margin-bottom:4px"><i class="dot"></i>Uncollos Atelier</div>
+          <div class="sub" style="margin-bottom:12px">Staff only. Sign in with your Uncollos staff account.</div>
+          <div class="sub">Email</div><div class="field" style="margin:3px 0 8px">you@example.com</div>
+          <div class="sub">Password</div><div class="field" style="margin:3px 0 8px">••••••••</div>
+          <div class="btn pri" style="display:block;text-align:center;padding:9px;margin-top:14px">Sign in</div>
+          <p class="bad" style="margin:10px 0 0;font-size:10.5px">Signed in, but this account is not on the staff list, or the session ended. If it is new, check STAFF_EMAILS in Railway and that the email is confirmed in Supabase.</p>
+        </div></div>
+        <div class="explain">Dashed note: a wrong password says "Invalid login credentials". This message is for a real account that is not staff. It clears as soon as you type.</div></div>
+        <span class="cap">Account exists but is not staff</span></div>
+    </div></div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <h2>2. Overview</h2>
+    <p class="lead">The first thing after signing in: what is in the shop, and the latest uploads.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Content</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a class="on">Overview</a><a>Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Overview</h4><span class="sub">What is in the shop right now.</span></div><span class="btn pri">Upload pictures</span></div>
+            <div class="stats"><div class="stat"><b>22</b><span class="sub">Pictures</span></div><div class="stat"><b>20</b><span class="sub">Live in the app</span></div><div class="stat"><b>2</b><span class="sub">Drafts</span></div><div class="stat"><b>9</b><span class="sub">Categories published · 1 not published</span></div></div>
+            <div class="card" style="margin-top:12px"><h5 style="margin-bottom:8px">Latest uploads</h5><div class="grid">
+              <div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><b>Red Squares</b><span class="sub">Abstract</span></div>
+              <div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><b>Two Moons</b><span class="sub">Night Skies</span></div>
+              <div class="tile"><div class="th"><i class="art wide" style="background:#3F7F86"></i></div><b>Low Tide Morning</b><span class="sub">Seascapes</span></div>
+              <div class="tile"><div class="th"><i class="art" style="background:#F2B134"></i></div><b>Harbour Lights</b><span class="sub">Seascapes</span></div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: the counts come from the library. The bar floats over the page; it is the same on every screen.</div></div>
+        <span class="cap">Pictures in the shop</span></div>
+      <div class="unit"><div class="label">Empty</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a class="on">Overview</a><a>Upload</a><a>Library</a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Overview</h4><span class="sub">What is in the shop right now.</span></div><span class="btn pri">Upload pictures</span></div>
+            <div class="stats"><div class="stat"><b>0</b><span class="sub">Pictures</span></div><div class="stat"><b>0</b><span class="sub">Live in the app</span></div><div class="stat"><b>0</b><span class="sub">Drafts</span></div><div class="stat"><b>0</b><span class="sub">Categories</span></div></div>
+            <div class="card" style="margin-top:12px"><h5>Latest uploads</h5><div class="empty">Nothing uploaded yet. Start with the Upload section.</div></div>
+          </div></div>
+        <div class="explain">Dashed note: a brand-new shop. The big yellow button goes straight to Upload.</div></div>
+        <span class="cap">Nothing uploaded yet</span></div>
+      <div class="unit"><div class="label">"More" opened</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a class="on">Overview</a><a>Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Overview</h4><span class="sub">What is in the shop right now.</span></div><span class="btn pri">Upload pictures</span></div>
+            <div class="stats"><div class="stat"><b>22</b><span class="sub">Pictures</span></div><div class="stat"><b>20</b><span class="sub">Live in the app</span></div><div class="stat"><b>2</b><span class="sub">Drafts</span></div><div class="stat"><b>9</b><span class="sub">Categories published · 1 not published</span></div></div>
+            <div class="card" style="margin-top:12px"><h5 style="margin-bottom:8px">Latest uploads</h5><div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><b>Red Squares</b></div><div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><b>Two Moons</b></div></div></div>
+            <div class="more"><div>Orders <em>Soon</em></div><div>Creators <em>Soon</em></div><div>Prices and sizes <em>Soon</em></div></div>
+          </div></div>
+        <div class="explain">Dashed note: the pages that are not built yet live under More, greyed out and marked Soon. They do nothing when pressed.</div></div>
+        <span class="cap">Soon items are kept out of the main bar</span></div>
+    </div></div>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <h2>3. Upload: pictures or whole folders</h2>
+    <p class="lead">The main job. Choose or drop pictures or folders, check the grouping, then send.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Nothing chosen</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Upload</h4><span class="sub">Pictures or whole folders. Each folder becomes a category.</span></div></div>
+            <div class="card"><div class="drop"><b style="color:var(--w-ink)">Drop pictures or folders here</b><br>JPEG, PNG or WebP, up to 15 MB each, at least 1200 px on the long side.<br>A folder of folders works too: every folder with pictures in it becomes one category.<div class="btns"><span class="btn">Choose pictures</span><span class="btn pri">Choose a folder</span></div></div></div>
+            <div class="card" style="margin-top:10px"><h5 style="margin-bottom:8px">Settings for this upload</h5>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div><div class="sub">Category for loose pictures</div><div class="field">Abstract</div></div><div><div class="sub">Creator name (optional)</div><div class="field ph">[Creator name]</div></div><div><div class="sub">Tags for every picture</div><div class="field ph">warm, bold</div></div></div>
+              <div style="display:flex;gap:18px;margin-top:8px"><div class="check"><span class="cbox"></span> Show in the app straight away</div><div class="check"><span class="cbox"></span> Skip a picture already in the library</div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: "Choose a folder" is the main button. A picture not inside any folder goes in the category picked here.</div></div>
+        <span class="cap">Empty</span></div>
+
+      <div class="unit"><div class="label">Review, before anything is sent</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub">3 new categories will be created. 1 file ignored (not JPEG, PNG or WebP).</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn pri">Upload 8</span></div></div>
+            <div class="gh"><h5>Seascapes</h5><span class="sub">3 pictures</span><span class="badge new">New category</span><span class="swrow" style="margin-left:auto"><span class="sw on"><i></i></span>Publish this category</span></div>
+            <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">Calm Bay</div><div class="st">1800×2400px</div></div><div class="tile"><div class="th"><i class="art" style="background:#F2B134"></i></div><div class="field">Harbour Lights</div><div class="st">1800×2400px</div></div><div class="tile"><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div class="field">Low Tide Morning</div><div class="st">2400×1600px</div></div></div>
+            <div class="gh"><h5>Night Skies</h5><span class="sub">2 pictures</span><span class="badge new">New category</span><span class="swrow" style="margin-left:auto"><span class="sw on"><i></i></span>Publish this category</span></div>
+            <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><div class="field">Two Moons</div><div class="st">1600×2400px</div></div><div class="tile"><div class="th"><i class="art" style="background:#3A2A2E"></i></div><div class="field">Tiny</div><div class="st bad">Under 1200 px on the long side; too small to print.</div></div></div>
+            <div class="gh"><h5>Abstract</h5><span class="sub">1 picture</span><span class="sub" style="margin-left:auto">Already in the app</span></div>
+          </div></div>
+        <div class="explain">Dashed note: each new category has its own Publish switch, on to start. Switch it off to upload the pictures but keep that category out of the app until you publish it. A folder named "abstract" matches the existing Abstract (no new tag).</div></div>
+        <span class="cap">Grouped by folder, with new categories tagged</span></div>
+
+      <div class="unit"><div class="label">Uploading</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library</a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub">Uploading 4 of 8…</span></div><div style="display:flex;gap:6px"><span class="btn">Stop</span><span class="btn pri off">Upload</span></div></div>
+            <progress value="3" max="8"></progress>
+            <div class="gh" style="margin-top:10px"><h5>Seascapes</h5><span class="sub">3 pictures</span></div>
+            <div class="grid"><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">Calm Bay</div><div class="st good">Saved as live, 3:4. Sharp at 1 of 3 sizes.</div></div><div class="tile"><div class="th"><i class="art" style="background:#F2B134"></i></div><div class="field">Harbour Lights</div><div class="st">Uploading…</div></div><div class="tile"><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div class="field">Low Tide Morning</div><div class="st"></div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: one picture at a time. Stop ends it after the current picture. Remove and Upload are locked while it runs.</div></div>
+        <span class="cap">Progress, one picture at a time</span></div>
+
+      <div class="unit"><div class="label">Done, one needs attention</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library <span class="count">29</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub good">7 uploaded, 1 skipped, 1 need attention (red notes).</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn">Retry the 1 that failed</span></div></div>
+            <div class="grid big"><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">Calm Bay</div><div class="st good">Saved as live, 3:4.</div></div><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#F2B134"></i></div><div class="field">Harbour Lights</div><div class="st">Already in the library, skipped.</div></div><div class="tile"><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div class="field">Wide Bay</div><div class="st bad">This picture is 3200 x 1800 px, a shape we cannot print. Crop it to one of: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4.</div></div><div class="tile" style="opacity:.6"><div class="th"><i class="art" style="background:#1D2A44"></i></div><div class="field">Two Moons</div><div class="st good">Saved as live, 2:3.</div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: a picture the server refuses stays here in red with the reason. Crop it, then Retry. Retry only appears after a real failed upload.</div></div>
+        <span class="cap">Result, with the failures kept</span></div>
+    </div></div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <h2>4. Library</h2>
+    <p class="lead">Every picture in a grid. Search, filter, edit one, or tick several to change together.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Content, two ticked</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a>Upload</a><a class="on">Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Library</h4><span class="sub">22 pictures</span></div></div>
+            <div class="tool"><div class="field ph">Search by name or tag</div><div class="field">All categories</div><div class="field">Live and draft</div></div>
+            <div class="bulk"><b>2 selected</b><span class="btn pri">Show in app</span><span class="btn">Hide from app</span><span class="field" style="min-width:90px">Seascapes</span><span class="btn">Move</span><span class="btn">Clear selection</span></div>
+            <div class="grid big">
+              <div class="tile pick"><span class="pickbox on"></span><div class="th"><i class="art" style="background:#3F7F86"></i></div><div><span class="badge live">Live</span> <span class="sub">3:4 · 1800×2400px</span></div><div class="field">Calm Bay</div><div class="field">Seascapes</div></div>
+              <div class="tile pick"><span class="pickbox on"></span><div class="th"><i class="art" style="background:#F2B134"></i></div><div><span class="badge">Draft</span> <span class="sub">3:4 · 1800×2400px</span></div><div class="field">Harbour Lights</div><div class="field">Seascapes</div></div>
+              <div class="tile"><span class="pickbox"></span><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div><span class="badge live">Live</span> <span class="sub">3:2 · 2400×1600px</span></div><div class="field">Low Tide Morning</div><div class="field">Seascapes</div></div>
+              <div class="tile"><span class="pickbox"></span><div class="th"><i class="art" style="background:#1D2A44"></i></div><div><span class="badge live">Live</span> <span class="badge">Category not published</span></div><div class="field">Two Moons</div><div class="field">Night Skies</div></div>
+            </div>
+          </div></div>
+        <div class="explain">Dashed note: a Live picture inside an unpublished category is still not in the app; the tile says so. Each tile also has tags, Save, and Hide or Show. The bar stays at the top while you scroll. 120 pictures show at a time, then "Show more".</div></div>
+        <span class="cap">Bulk bar appears when something is ticked</span></div>
+      <div class="unit"><div class="label">Nothing matches</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a>Upload</a><a class="on">Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Library</h4><span class="sub">0 pictures of 22</span></div></div>
+            <div class="tool"><div class="field">zebra</div><div class="field">All categories</div><div class="field">Live and draft</div></div>
+            <div class="empty">Nothing matches.</div>
+          </div></div>
+        <div class="explain">Dashed note: clear the search to see everything again.</div></div>
+        <span class="cap">Empty search</span></div>
+    </div></div>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <h2>5. Categories</h2>
+    <p class="lead">The shelves the app shows. Folders you upload add to these by themselves. Each has a Published switch.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Content, one switched off</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a>Upload</a><a>Library <span class="count">22</span></a><a class="on">Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Categories</h4><span class="sub">The shelves the app shows. Unpublish one and it leaves the app.</span></div></div>
+            <div class="card" style="margin-bottom:10px;display:flex;gap:8px;align-items:flex-end"><div style="flex:1"><div class="sub">Add a category</div><div class="field ph">e.g. Portraits</div></div><span class="btn pri">Add</span></div>
+            <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+              <div class="card"><div class="field">Seascapes</div><div class="sub" style="margin:6px 0">3 pictures · 2 live · 1 draft</div><div class="swrow"><span class="sw on"><i></i></span>Published</div><div style="display:flex;gap:6px;margin-top:8px"><span class="btn">Rename</span><span class="btn">View pictures</span></div></div>
+              <div class="card" style="background:var(--w-bg);border:1px dashed var(--w-line)"><div class="field">Night Skies</div><div class="sub" style="margin:6px 0">1 picture · 1 live · 0 draft</div><div class="swrow"><span class="sw"><i></i></span>Not published</div><div class="st" style="margin-top:4px">Its 1 picture is not in the app while this is off.</div><div style="display:flex;gap:6px;margin-top:6px"><span class="btn">Rename</span><span class="btn">View pictures</span></div></div>
+              <div class="card"><div class="field">Abstract</div><div class="sub" style="margin:6px 0">3 pictures · 3 live · 0 draft</div><div class="swrow"><span class="sw on"><i></i></span>Published</div><div style="display:flex;gap:6px;margin-top:8px"><span class="btn">Rename</span><span class="btn">View pictures</span></div></div>
+            </div>
+          </div></div>
+        <div class="explain">Dashed note: the switch works at once and can be flipped back any time. Nothing is deleted. An empty category can be unpublished too, so it does not show as an empty chip.</div></div>
+        <span class="cap">One card per category, each with its switch</span></div>
+      <div class="unit"><div class="label">What the app then shows</div>
+        <div class="phone" data-look="dark"><div class="bar"><span class="ttl">Uncollos</span><span></span></div>
+          <div class="tabs"><span class="chip2 on">All</span><span class="chip2">Seascapes</span><span class="chip2">Abstract</span></div>
+          <div class="g"><i style="background:#3F7F86"></i><i style="background:#E4572E"></i><i style="background:#F2B134"></i><i style="background:#2F5D8A"></i></div>
+          <div class="pad" style="margin-top:12px"><div class="note">Night Skies is not published, so its chip and its pictures are gone from All, search and the shelves. The server leaves them out; the app never knows they exist.</div></div></div>
+        <span class="cap">Same app, one category off</span></div>
+    </div></div>
+  </section>
+
+  <!-- 6 -->
+  <section>
+    <h2>6. On a phone-size screen</h2>
+    <p class="lead">The same floating bar, smaller. Grids drop to two columns.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Overview</div>
+        <div class="win narrow" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a class="on">Overview</a><a>Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Overview</h4><span class="sub">What is in the shop right now.</span></div></div>
+            <div class="stats"><div class="stat"><b>22</b><span class="sub">Pictures</span></div><div class="stat"><b>20</b><span class="sub">Live in the app</span></div></div>
+            <div class="card" style="margin-top:10px"><h5 style="margin-bottom:8px">Latest uploads</h5><div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><b>Red Squares</b></div><div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><b>Two Moons</b></div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: staff can approve or hide pictures from a phone browser. Folder upload is meant for a computer.</div></div>
+        <span class="cap">Dark</span></div>
+      <div class="unit"><div class="label">Library</div>
+        <div class="win narrow" data-look="light"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a>Upload</a><a class="on">Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Library</h4><span class="sub">22 pictures</span></div></div>
+            <div class="tool"><div class="field ph">Search by name or tag</div><div class="field">All categories</div></div>
+            <div class="grid"><div class="tile"><span class="pickbox"></span><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">Calm Bay</div><div class="field">Seascapes</div></div><div class="tile"><span class="pickbox"></span><div class="th"><i class="art" style="background:#F2B134"></i></div><div class="field">Harbour Lights</div><div class="field">Seascapes</div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: the page follows the phone's light or dark setting.</div></div>
+        <span class="cap">Light</span></div>
+    </div></div>
+  </section>
+
+  <!-- 7 -->
+  <section>
+    <h2>7. Also built before it was drawn: the phone app's You screen</h2>
+    <p class="lead">Two rows that said "Soon" are now real pages. Both only read or change this phone; nothing goes to the server.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">You (updated)</div>
+        <div class="phone" data-look="dark"><div class="bar"><span class="ttl">You</span><span></span></div>
+          <div class="pad">
+            <div class="grp"><div class="r">Orders <span class="h">Soon</span></div><div class="r">Delivery addresses <span class="h">Soon</span></div><div class="r">Notifications <span class="h">›</span></div><div class="r">Appearance <span class="h">Follows your phone ›</span></div></div>
+            <div class="grp"><div class="r">Sell your art <span class="h">Soon</span></div><div class="r">Help <span class="h">Soon</span></div><div class="r">Log out</div></div>
+            <div class="note">Rows marked Soon are not built yet, so they do nothing. The app never promises what is not there.</div>
+          </div></div><span class="cap">Notifications and Appearance now open pages. Log out has no arrow because it acts at once.</span></div>
+      <div class="unit"><div class="label">Appearance</div>
+        <div class="phone" data-look="dark"><div class="bar"><span class="rb">←</span><span class="ttl">Appearance</span><span style="width:38px"></span></div>
+          <div class="pad"><div class="grp"><div class="r">Follow my phone <span class="ck">✓</span></div><div class="r">Light</div><div class="r">Dark</div></div>
+            <div class="note">Your choice is kept on this phone. The yellow stays the same in both.</div></div></div>
+        <span class="cap">Three choices; the tick shows the current one</span></div>
+      <div class="unit"><div class="label">Notifications: off, can ask</div>
+        <div class="phone" data-look="dark"><div class="bar"><span class="rb">←</span><span class="ttl">Notifications</span><span style="width:38px"></span></div>
+          <div class="pad"><div class="card"><div class="circle">🔔</div><b style="font:800 16px var(--display)">Notifications are off</b><span style="color:var(--a-muted)">Turn them on to hear when your frame is made and when it is on its way.</span><div class="b">Turn on notifications</div></div>
+            <div class="note">No notifications are sent yet. They start with orders, which are Soon. This only keeps your phone's permission ready.</div></div></div>
+        <span class="cap">Shows the phone's own setting, not a switch of ours</span></div>
+      <div class="unit"><div class="label">Notifications: on</div>
+        <div class="phone" data-look="light"><div class="bar"><span class="rb">←</span><span class="ttl">Notifications</span><span style="width:38px"></span></div>
+          <div class="pad"><div class="card"><div class="circle" style="background:var(--a-accent)">🔔</div><b style="font:800 16px var(--display)">Notifications are on</b><span style="color:var(--a-muted)">To turn them off, use your phone's settings.</span><div class="b soft">Open phone settings</div></div>
+            <div class="note">No notifications are sent yet. They start with orders, which are Soon. This only keeps your phone's permission ready.</div></div></div>
+        <span class="cap">Also: "off in phone settings" opens settings; "not available here" on a web preview</span></div>
+    </div></div>
+  </section>
+
+  <div class="panel">
+    <h2>Not in this drawing</h2>
+    <ul>
+      <li>Deleting a picture or a category, reordering pictures or categories, bulk tag editing. Hiding a picture or a category is the safe alternative.</li>
+      <li>Orders, Creators, and editing the price tables and sizes (they stay greyed out as Soon).</li>
+      <li>More than one staff role. Everyone on the staff list can do everything.</li>
+      <li>Dragging a folder from the desktop onto the page is built but not yet tried. "Choose a folder" is tried.</li>
+      <li>Not yet tried: a real upload on the live site (it has only run against a stand-in on Dwayne's computer).</li>
+    </ul>
+  </div>
+</div>
+<script>
+  // Dark and light for the drawn screens only. The page itself follows the viewer's theme.
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var look = b.dataset.look;
+      document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      document.querySelectorAll('.win, .phone').forEach(function (w) { if (!w.dataset.fixed) w.dataset.look = look; });
+    });
+  });
+  // Screens that are meant to show one look whatever the switch says.
+  document.querySelectorAll('.win.narrow[data-look="light"], .phone[data-look="light"]').forEach(function (w) { w.dataset.fixed = '1'; });
+</script>
+</body>
+</html>

@@ -56,6 +56,7 @@ The store's data lives in Supabase tables made by the SQL files in `migrations/`
 Each has a `.down.sql` that undoes it. Real rates are changed in place, for example `update price_settings set print_per_m2 = 28000, ready_in_days = 7;`. Settings are kept for a minute by the server, so a change shows within about a minute.
 
 3. `0003_photo_storage.sql` makes the two photo stores (a public one for the pictures the app shows, a private one for the full-size originals), the photo columns on artworks, and the landscape print sizes (3:2 and 5:4).
+4. `0004_category_published.sql` adds the Published switch to categories. Until it is run the server treats every category as published, and the switch in the Atelier cannot save (it says so).
 
 Public endpoints (no sign-in needed to browse): `GET /v1/categories`, `GET /v1/artworks?category=&limit=&offset=`, `GET /v1/artworks/search?q=`, `GET /v1/artworks/{id}`, `GET /v1/artworks/{id}/similar`, `POST /v1/quote`. All prices come from `app/pricing.py`; the phone never works one out.
 
@@ -71,6 +72,13 @@ To switch it on:
 3. In Railway Variables add `STAFF_EMAILS` = that same email (several allowed, comma-separated). Redeploy.
 
 Everyone else, including a signed-in buyer, gets "Not found" from every `/v1/atelier` address. A staff email only counts if Supabase has confirmed it.
+
+The page has a floating glass bar near the bottom with four sections and More (Orders, Creators and Prices and sizes sit greyed under More, marked Soon):
+
+- **Overview:** counts of pictures, live, drafts and categories, and the latest uploads.
+- **Upload:** pictures or whole folders. **Each folder becomes a category.** Choose or drop a folder, or a folder of folders: the folder a picture sits in names its category (a folder called `night_skies` becomes "Night Skies"), matched to an existing category without regard to capital letters and created if it is new. Pictures not in any folder go in the category chosen on the page. You see everything grouped by category (with a "New category" tag) before anything is sent, can rename or remove pictures, then upload. A picture already in the library (same name, same category) is skipped, so running the same folder twice does not duplicate it. Uploads can be stopped and the failed ones retried.
+- **Library:** every picture in a grid, with search, category and live/draft filters, editing, and ticking several to show, hide or move them together.
+- **Categories:** each shelf with its counts, rename, add, a shortcut to its pictures, and a **Published** switch. Unpublished means the category and all its pictures are out of the app (shelves, All, search, a direct link, quotes) until it is published again; nothing is deleted. A category made by a new folder has its own Publish switch in the upload review (on to start), so a folder can be uploaded now and published later. The server does the hiding (`app/catalogue.py`); the app never sees an unpublished picture. Staff keep seeing everything in the Atelier. The server remembers categories for a minute, but a switch clears that at once on the same server.
 
 What an upload does: checks the file is really a JPEG, PNG or WebP (at least 1200 px on its long side, up to 15 MB), turns it the right way up, finds the print shape it matches (1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, within 4%; anything else is refused with the shapes to crop to), keeps the untouched original in the private store, makes a 1600 px JPEG for the app in the public store, and saves the row as a draft or live. If saving the row fails, both files are removed again. There is no delete button on purpose: hide a piece instead (SQL for a real delete).
 

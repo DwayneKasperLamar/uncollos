@@ -127,6 +127,32 @@ def test_search_text_cannot_change_the_database_filter(fake_database):
     assert sent["status"] == "eq.live"
 
 
+def test_an_unpublished_category_is_left_out_of_everything(fake_database, monkeypatch):
+    rows = [{"id": CAT_LAND, "name": "Landscape", "is_published": True}, {"id": CAT_MIN, "name": "Minimal", "is_published": False}]
+    monkeypatch.setitem(TABLES, "categories", rows)
+    assert client.get("/v1/categories").json() == ["Landscape"]
+    client.get("/v1/artworks")
+    client.get("/v1/artworks", params={"category": "Minimal"})
+    client.get("/v1/artworks/search", params={"q": "Mini"})
+    client.get(f"/v1/artworks/{ART_A}/similar")
+    sent = [p for t, p in fake_database if t == "artworks"]
+    assert sent and all(p["category_id"] == f"not.in.({CAT_MIN})" for p in sent)
+    assert "category_id.in" not in sent[2]["or"]  # an unpublished category's name no longer matches a search
+
+
+def test_a_picture_is_looked_up_with_unpublished_categories_left_out(fake_database, monkeypatch):
+    monkeypatch.setitem(TABLES, "categories", [{"id": CAT_LAND, "name": "Landscape", "is_published": False}, {"id": CAT_MIN, "name": "Minimal"}])
+    client.get(f"/v1/artworks/{ART_A}")
+    sent = [p for t, p in fake_database if t == "artworks"][0]
+    assert sent["category_id"] == f"not.in.({CAT_LAND})"  # the database is told to leave it out, so the real database answers 404 for it
+
+
+def test_before_the_published_column_exists_every_category_counts_as_published(fake_database):
+    assert client.get("/v1/categories").json() == ["Landscape", "Minimal"]
+    client.get("/v1/artworks")
+    assert "category_id" not in [p for t, p in fake_database if t == "artworks"][0]
+
+
 def test_one_artwork():
     resp = client.get(f"/v1/artworks/{ART_B}")
     assert resp.status_code == 200 and resp.json()["title"] == "Red Horizon"

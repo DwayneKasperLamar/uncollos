@@ -6,7 +6,7 @@ import re
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from app import catalogue, db, photos
@@ -44,6 +44,12 @@ class AtelierCategory(Camel):
     id: str
     name: str
     sort_order: int
+    is_published: bool = True  # False: the category and its pictures are not in the app
+
+
+def _cat(row: dict) -> AtelierCategory:
+    # .get(): before migration 0004 is run there is no such column, and every category counts as published
+    return AtelierCategory(id=row["id"], name=row["name"], sort_order=row["sort_order"], is_published=row.get("is_published", True))
 
 
 def _shape(row: dict) -> AtelierArtwork:
@@ -86,20 +92,21 @@ def _category_exists(category_id: str) -> None:
 
 
 @router.get("/artworks")
-def list_artworks() -> list[AtelierArtwork]:
-    """Everything, drafts included, newest first."""
-    rows = db.select("artworks", {"select": ATELIER_COLUMNS, "order": "created_at.desc,id", "limit": "200"})
+def list_artworks(limit: int = Query(200, ge=1, le=200), offset: int = Query(0, ge=0)) -> list[AtelierArtwork]:
+    """Everything, drafts included, newest first. Ask again with a higher offset until fewer than `limit` come back."""
+    rows = db.select("artworks", {"select": ATELIER_COLUMNS, "order": "created_at.desc,id", "limit": str(limit), "offset": str(offset)})
     return [_shape(r) for r in rows]
 
 
 @router.get("/categories")
 def list_categories() -> list[AtelierCategory]:
-    rows = db.select("categories", {"select": "id,name,sort_order", "order": "sort_order,name"})
-    return [AtelierCategory(id=r["id"], name=r["name"], sort_order=r["sort_order"]) for r in rows]
+    rows = db.select("categories", {"select": "*", "order": "sort_order,name"})
+    return [_cat(r) for r in rows]
 
 
 class NewCategory(BaseModel):
     name: str
+    is_published: bool = True  # a category made by a new folder can start unpublished
 
 
 @router.post("/categories", status_code=201)
@@ -108,9 +115,38 @@ def add_category(body: NewCategory) -> AtelierCategory:
     existing = db.select("categories", {"select": "id,name,sort_order", "order": "sort_order,name"})
     if any(r["name"].lower() == name.lower() for r in existing):
         raise HTTPException(status_code=409, detail="That category already exists.")
-    row = db.insert("categories", {"name": name, "sort_order": max((r["sort_order"] for r in existing), default=-1) + 1})
+    new = {"name": name, "sort_order": max((r["sort_order"] for r in existing), default=-1) + 1}
+    if not body.is_published:
+        new["is_published"] = False  # only sent when needed, so a published one works even before 0004 is run
+    row = db.insert("categories", new)
     catalogue.clear_cache()  # so the app sees it straight away
-    return AtelierCategory(id=row["id"], name=row["name"], sort_order=row["sort_order"])
+    return _cat(row)
+
+
+class CategoryChange(BaseModel):
+    name: str | None = None
+    is_published: bool | None = None
+
+
+@router.patch("/categories/{category_id}")
+def change_category(category_id: str, body: CategoryChange) -> AtelierCategory:
+    """Rename a category, and/or publish or unpublish it. Unpublished: it and all its pictures leave the app at once."""
+    if body.name is None and body.is_published is None:
+        raise HTTPException(status_code=422, detail="Nothing to change.")
+    patch: dict = {}
+    if body.name is not None:
+        patch["name"] = _clean_title(body.name, "Category name")
+    if body.is_published is not None:
+        patch["is_published"] = body.is_published
+    existing = db.select("categories", {"select": "id,name,sort_order", "order": "sort_order,name"})
+    mine = next((r for r in existing if r["id"] == category_id), None)
+    if not mine:
+        raise HTTPException(status_code=404, detail="Not found")
+    if "name" in patch and any(r["id"] != category_id and r["name"].lower() == patch["name"].lower() for r in existing):
+        raise HTTPException(status_code=409, detail="That category already exists.")
+    row = db.update("categories", {"id": f"eq.{category_id}"}, patch)[0]
+    catalogue.clear_cache()
+    return _cat(row)
 
 
 @router.post("/artworks", status_code=201)
