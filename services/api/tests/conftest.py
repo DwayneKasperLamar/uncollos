@@ -8,3 +8,6 @@ os.environ.setdefault("SUPABASE_SERVICE_KEY", "test-service-key")
 # Tests must not depend on a developer's local .env, which may enable the docs page.
 os.environ.setdefault("ENABLE_DOCS", "false")
 os.environ.setdefault("CORS_ORIGINS", "https://staff.test")
+
+# The one staff account the Atelier tests sign in as.
+os.environ.setdefault("STAFF_EMAILS", "boss@uncollos.test, Second@Uncollos.test")

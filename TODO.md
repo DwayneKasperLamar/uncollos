@@ -10,8 +10,8 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [~] UN-002 Build the store screens against the mock server (added 2026-12-04) !high
   Done: welcome, sign up, log in, notifications, Home, Search, Saved, You, Artwork, Cart, Pay, Order placed. Checked in a browser (light and dark) with no console errors. Not yet checked on a phone.
 - [ ] UN-003 Replace the Welcome screen with Dwayne's onboarding design (added 2026-12-04) !high
-- [ ] UN-004 Run the first Android preview build with EAS and test on a real phone (added 2026-12-04) !high
-  Needs Dwayne's Expo account, then eas init, then eas build --profile preview --platform android.
+- [~] UN-004 Run the first Android preview build with EAS and test on a real phone (added 2026-12-04) !high
+  2026-12-04: first dev and preview builds installed on Dwayne's phone; they had Expo's template icon and shared one app id. 2026-12-05: fixed with real icons and per-build ids (app.config.ts, APP_VARIANT in eas.json: Uncollos, Uncollos Preview, Uncollos Dev; com.blaxksheep.uncollos[.preview|.dev]); new builds queued. Uninstall the two older installs first.
 - [ ] UN-005 Make the floating tab bar blur on Android (BlurTargetView) (added 2026-12-04) !med
 - [~] UN-006 Add the You screen's Orders, Addresses, Notifications switch and Appearance (added 2026-12-04) !med
   Done 2026-12-04: Appearance (System, Light, Dark; kept on the phone) and Notifications (shows the phone's real permission, turn on, open phone settings). Checked in a browser; the real permission prompt is not checked on a phone. Left: Orders (needs plan step 5) and Delivery addresses (belong on the server, plan step 4).
@@ -24,6 +24,8 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [~] UN-011 Catalogue tables and endpoints, then switch the app off the mock (added 2026-12-04) !high
   Written 2026-12-04, not yet live: migrations 0001 and 0002 in services/api/migrations (checked on a throwaway Postgres: run twice, bad data rejected, undo works); endpoints /v1/categories, /v1/artworks, /v1/artworks/search, /v1/artworks/{id}, /v1/artworks/{id}/similar, POST /v1/quote; price rules in app/pricing.py with hand-worked tests (62 tests pass); the app's api.ts uses the server when EXPO_PUBLIC_API_BASE_URL is set (checked in a browser against a local copy of the server fed with the real sample rows).
   Live 2026-12-04 (commit db4a565): migrations run in Supabase; every endpoint checked on the Railway address (14 artworks, category filter, search by word and by category, similar, quote 66400 for 45x60 classic oak, bad size 422, bad id 404, injection-style search harmless). Left: delete src/lib/mock/server.ts once the app is checked on a phone. Also: a staff way to add art (SQL first), real rates and delivery days (UN-030).
+- [~] UN-038 Atelier page: upload product photos, categories, publish or hide (added 2026-12-05) !high
+  Built 2026-12-05 (services/api: /v1/atelier endpoints, app/static/atelier.html and atelier.js, migration 0003; 108 tests pass; tried end to end in a browser against a stand-in Supabase). Not live: Dwayne runs 0003, makes his Supabase user, sets STAFF_EMAILS in Railway; then push and try /atelier on the real address. Not built: delete a piece, reorder, edit creator, bulk edit, own-photo uploads by buyers.
 - [ ] UN-012 Saved items, cart, push tokens, delete account (added 2026-12-04) !med
 - [ ] UN-013 Orders, payment claim-by-reference, Paystack or Flutterwave, Silkroad (added 2026-12-04) !high
 

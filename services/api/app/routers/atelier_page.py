@@ -1,0 +1,36 @@
+"""The staff web page (a single HTML file and one script). It holds no secrets: it signs staff in with Supabase's
+public address and public key (the same ones any web app shows its visitors), then calls /v1/atelier with the token."""
+
+from pathlib import Path
+
+from fastapi import APIRouter
+from fastapi.responses import FileResponse, HTMLResponse
+
+from app.config import settings
+
+router = APIRouter(include_in_schema=False)
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+# Only this page's own script runs; it may talk to this server and to Supabase (sign-in only), and show pictures stored in Supabase.
+SECURITY = {
+    "Content-Security-Policy": (
+        f"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' {settings.supabase_url} data: blob:; "
+        f"connect-src 'self' {settings.supabase_url}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    ),
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+}
+
+
+@router.get("/atelier")
+def atelier_page() -> HTMLResponse:
+    html = (STATIC / "atelier.html").read_text(encoding="utf-8")
+    html = html.replace("__SUPABASE_URL__", settings.supabase_url).replace("__SUPABASE_ANON_KEY__", settings.supabase_anon_key)
+    return HTMLResponse(html, headers=SECURITY)
+
+
+@router.get("/atelier/atelier.js")
+def atelier_script() -> FileResponse:
+    return FileResponse(STATIC / "atelier.js", media_type="text/javascript", headers=SECURITY)

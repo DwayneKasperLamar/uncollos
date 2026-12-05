@@ -1,0 +1,214 @@
+"""The Atelier (staff) endpoints, with Supabase (sign-in, database, storage) faked."""
+
+import io
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app import catalogue, db
+from app.deps import auth
+from app.main import app
+from tests.test_catalogue import TABLES
+
+client = TestClient(app)
+STAFF = {"Authorization": "Bearer staff-token"}
+CAT_A, CAT_B = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
+ART = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+
+
+def jpeg(size=(1800, 2400)):
+    buf = io.BytesIO()
+    Image.new("RGB", size, (200, 110, 60)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+class Fake:
+    def __init__(self):
+        self.uploads, self.removed, self.inserted, self.updated = [], [], [], []
+        self.fail_insert = False
+        self.category_rows = [{"id": CAT_A, "name": "Landscape", "sort_order": 0}, {"id": CAT_B, "name": "Minimal", "sort_order": 1}]
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    f = Fake()
+    users = {"staff-token": {"id": "u1", "email": "Boss@Uncollos.test", "email_confirmed_at": "2026-12-01T00:00:00Z"}}
+    monkeypatch.setattr(auth, "_get_user", lambda t: users[t] if t in users else (_ for _ in ()).throw(auth.HTTPException(status_code=401, detail="Sign in required")))
+
+    def select(table, params):
+        if table == "categories":
+            if "id" in params:
+                return [r for r in f.category_rows if r["id"] == params["id"][3:]]
+            return f.category_rows
+        if table == "artworks":
+            return []
+        return {**TABLES}[table]
+
+    def insert(table, row):
+        if f.fail_insert:
+            raise auth.HTTPException(status_code=503, detail="Could not save. Try again.")
+        f.inserted.append((table, row))
+        return {**row, "id": row.get("id", "new-id"), "sort_order": row.get("sort_order", 0), "created_at": "2026-12-05T10:00:00Z", "tags": row.get("tags", []),
+                "image_url": row.get("image_url"), "creator_name": row.get("creator_name", ""), "status": row.get("status", "draft"),
+                "ratio_w": row.get("ratio_w", 1), "ratio_h": row.get("ratio_h", 1), "category_id": row.get("category_id", CAT_A), "title": row.get("title", "")}
+
+    def update(table, params, patch):
+        f.updated.append((table, params, patch))
+        if params["id"] != f"eq.{ART}":
+            return []
+        return [{"id": ART, "title": patch.get("title", "Old"), "tags": patch.get("tags", []), "ratio_w": 3, "ratio_h": 4, "image_url": "https://x/y.jpg", "creator_name": "[Creator name]",
+                 "status": patch.get("status", "draft"), "sort_order": 0, "width_px": 1800, "height_px": 2400, "created_at": "2026-12-05T10:00:00Z",
+                 "category_id": patch.get("category_id", CAT_A), "categories": {"name": "Landscape"}}]
+
+    monkeypatch.setattr(db, "select", select)
+    monkeypatch.setattr(db, "insert", insert)
+    monkeypatch.setattr(db, "update", update)
+    monkeypatch.setattr(db, "storage_upload", lambda bucket, path, data, ctype: f.uploads.append((bucket, path, ctype, len(data))))
+    monkeypatch.setattr(db, "storage_remove", lambda bucket, paths: f.removed.append((bucket, paths)))
+    catalogue.clear_cache()
+    yield f
+    catalogue.clear_cache()
+
+
+def upload(data=None, **over):
+    form = {"title": "Harmattan Sun", "category_id": CAT_A, "tags": "Sunset, warm", "creator_name": "", "publish": "false", **over}
+    return client.post("/v1/atelier/artworks", headers=STAFF, data=form, files={"file": ("sun.jpg", data if data is not None else jpeg(), "image/jpeg")})
+
+
+# ---- who gets in ---------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("path", ["/v1/atelier/artworks", "/v1/atelier/categories"])
+def test_no_token_is_not_found(fake, path):
+    assert client.get(path).status_code == 404
+
+
+def test_a_token_supabase_refuses_is_not_found(fake):
+    assert client.get("/v1/atelier/artworks", headers={"Authorization": "Bearer nonsense"}).status_code == 404
+
+
+def test_a_signed_in_stranger_is_not_found(fake, monkeypatch):
+    monkeypatch.setattr(auth, "_get_user", lambda t: {"id": "u9", "email": "buyer@example.com", "email_confirmed_at": "2026-12-01T00:00:00Z"})
+    assert client.get("/v1/atelier/artworks", headers=STAFF).status_code == 404
+
+
+def test_a_staff_email_that_is_not_confirmed_is_not_found(fake, monkeypatch):
+    monkeypatch.setattr(auth, "_get_user", lambda t: {"id": "u1", "email": "boss@uncollos.test", "email_confirmed_at": None})
+    assert client.get("/v1/atelier/artworks", headers=STAFF).status_code == 404
+
+
+def test_staff_email_matching_ignores_capital_letters_and_spaces_in_the_list(fake, monkeypatch):
+    monkeypatch.setattr(auth, "_get_user", lambda t: {"id": "u2", "email": "second@uncollos.test", "email_confirmed_at": "x"})
+    assert client.get("/v1/atelier/categories", headers=STAFF).status_code == 200
+
+
+def test_supabase_being_down_is_503_not_not_found(fake, monkeypatch):
+    def boom(*a, **k):
+        raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(auth.httpx, "get", boom)
+    monkeypatch.undo()  # _get_user is the real one again for this test, only httpx is broken
+    monkeypatch.setattr(auth.httpx, "get", boom)
+    assert client.get("/v1/atelier/categories", headers=STAFF).status_code == 503
+
+
+def test_the_atelier_endpoints_are_not_in_the_public_api_map():
+    assert not any(p.startswith("/v1/atelier") for p in app.openapi()["paths"])
+
+
+# ---- uploading ------------------------------------------------------------------------------------------
+
+def test_an_upload_is_stored_twice_then_saved_as_a_draft(fake):
+    resp = upload()
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert [(b, c) for b, _, c, _ in fake.uploads] == [("artworks", "image/jpeg"), ("artwork-originals", "image/jpeg")]
+    (table, row), = fake.inserted
+    assert table == "artworks" and row["status"] == "draft" and (row["ratio_w"], row["ratio_h"]) == (3, 4)
+    assert row["tags"] == ["sunset", "warm"] and row["creator_name"] == "[Creator name]" and (row["width_px"], row["height_px"]) == (1800, 2400)
+    assert row["image_url"] == f"http://supabase.test/storage/v1/object/public/artworks/{row['id']}.jpg"
+    assert row["original_path"] == f"{row['id']}.jpg"
+    assert body["ratio"] == [3, 4] and body["status"] == "draft" and body["category"] == "Landscape"
+    # 1800 x 2400 px is 30.5 x 40.6 cm at 150 dpi: only the smallest (30 x 40) size is sharp
+    assert (body["sizesSharp"], body["sizesTotal"], body["maxSharpCm"]) == (1, 2, [30.5, 40.6])
+
+
+def test_publish_makes_it_live(fake):
+    assert upload(publish="true").json()["status"] == "live"
+
+
+def test_upload_tidies_up_the_files_if_saving_the_row_fails(fake):
+    fake.fail_insert = True
+    assert upload().status_code == 503
+    assert [b for b, _ in fake.removed] == ["artworks", "artwork-originals"]
+
+
+@pytest.mark.parametrize("data,words", [(b"nope", "not a picture"), (jpeg((3200, 1800)), "Crop it to"), (jpeg((800, 1000)), "at least")])
+def test_a_bad_picture_is_refused_and_nothing_is_stored(fake, data, words):
+    resp = upload(data)
+    assert resp.status_code == 422 and words in resp.json()["detail"]
+    assert fake.uploads == [] and fake.inserted == []
+
+
+@pytest.mark.parametrize("over,words", [({"title": "   "}, "Title"), ({"category_id": "nope"}, "category"),
+                                        ({"category_id": "33333333-3333-3333-3333-333333333333"}, "does not exist")])
+def test_bad_details_are_refused_before_anything_is_stored(fake, over, words):
+    resp = upload(**over)
+    assert resp.status_code == 422 and words.lower() in resp.json()["detail"].lower()
+    assert fake.uploads == []
+
+
+def test_tags_are_cleaned_to_plain_words(fake):
+    upload(tags='Sun"),status.eq.draft, (x) ,sun,, ' + ",".join(f"t{i}" for i in range(20)))
+    tags = fake.inserted[0][1]["tags"]
+    assert "sun" in tags and len(tags) <= 12 and all(t.replace(" ", "").isalnum() for t in tags)
+
+
+def test_uploading_without_signing_in_is_not_found(fake):
+    resp = client.post("/v1/atelier/artworks", data={"title": "x", "category_id": CAT_A}, files={"file": ("a.jpg", jpeg(), "image/jpeg")})
+    assert resp.status_code == 404 and fake.uploads == []
+
+
+# ---- categories and editing ---------------------------------------------------------------------------------
+
+def test_a_new_category_goes_to_the_end_and_the_app_hears_of_it(fake, monkeypatch):
+    cleared = []
+    monkeypatch.setattr(catalogue, "clear_cache", lambda: cleared.append(1))
+    resp = client.post("/v1/atelier/categories", headers=STAFF, json={"name": "  Portraits "})
+    assert resp.status_code == 201 and resp.json()["name"] == "Portraits"
+    assert fake.inserted[0] == ("categories", {"name": "Portraits", "sort_order": 2}) and cleared
+
+
+def test_a_category_that_exists_in_other_capitals_is_a_conflict(fake):
+    assert client.post("/v1/atelier/categories", headers=STAFF, json={"name": "minimal"}).status_code == 409
+
+
+def test_publish_and_hide(fake):
+    assert client.patch(f"/v1/atelier/artworks/{ART}", headers=STAFF, json={"status": "live"}).json()["status"] == "live"
+    assert fake.updated[-1][2] == {"status": "live"}
+
+
+def test_edit_details(fake):
+    resp = client.patch(f"/v1/atelier/artworks/{ART}", headers=STAFF, json={"title": " New  name ", "tags": ["Bold", "bold", "Red!"], "category_id": CAT_B})
+    assert resp.status_code == 200
+    assert fake.updated[-1][2] == {"title": "New name", "tags": ["bold", "red"], "category_id": CAT_B}
+
+
+@pytest.mark.parametrize("pid,body,code", [(ART, {}, 422), (ART, {"status": "gone"}, 422), ("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", {"status": "live"}, 404), ("1", {"status": "live"}, 404)])
+def test_bad_edits(fake, pid, body, code):
+    assert client.patch(f"/v1/atelier/artworks/{pid}", headers=STAFF, json=body).status_code == code
+
+
+# ---- the page ---------------------------------------------------------------------------------------------------
+
+def test_the_atelier_page_is_served_with_the_public_keys_and_safe_headers():
+    resp = client.get("/atelier")
+    assert resp.status_code == 200
+    assert 'data-supabase-url="http://supabase.test"' in resp.text and 'data-supabase-key="test-anon-key"' in resp.text
+    assert "test-service-key" not in resp.text  # the secret key must never reach a browser
+    csp = resp.headers["content-security-policy"]
+    assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp and "connect-src 'self' http://supabase.test" in csp
+    assert "img-src 'self' http://supabase.test data: blob:" in csp  # pictures only from our own Supabase, not any website
+    assert resp.headers["cache-control"] == "no-store"
+    assert client.get("/atelier/atelier.js").status_code == 200

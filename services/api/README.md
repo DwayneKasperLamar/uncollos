@@ -55,4 +55,23 @@ The store's data lives in Supabase tables made by the SQL files in `migrations/`
 
 Each has a `.down.sql` that undoes it. Real rates are changed in place, for example `update price_settings set print_per_m2 = 28000, ready_in_days = 7;`. Settings are kept for a minute by the server, so a change shows within about a minute.
 
+3. `0003_photo_storage.sql` makes the two photo stores (a public one for the pictures the app shows, a private one for the full-size originals), the photo columns on artworks, and the landscape print sizes (3:2 and 5:4).
+
 Public endpoints (no sign-in needed to browse): `GET /v1/categories`, `GET /v1/artworks?category=&limit=&offset=`, `GET /v1/artworks/search?q=`, `GET /v1/artworks/{id}`, `GET /v1/artworks/{id}/similar`, `POST /v1/quote`. All prices come from `app/pricing.py`; the phone never works one out.
+
+
+## The Atelier page (upload product photos)
+
+Open `<your Railway address>/atelier`. It is a plain web page served by this same service: staff sign in with their Supabase email and password, then upload photos, add categories, edit titles and tags, and show or hide a piece in the app.
+
+To switch it on:
+
+1. Run `migrations/0003_photo_storage.sql` in Supabase (the photo stores).
+2. In Supabase, **Authentication > Users > Add user > Create new user**, with your email and a password, and tick **Auto Confirm User**. Do not use "Send invitation": an invited person has no password and an unconfirmed email, so the Atelier will not let them in. (If the email was already invited, delete that user first.)
+3. In Railway Variables add `STAFF_EMAILS` = that same email (several allowed, comma-separated). Redeploy.
+
+Everyone else, including a signed-in buyer, gets "Not found" from every `/v1/atelier` address. A staff email only counts if Supabase has confirmed it.
+
+What an upload does: checks the file is really a JPEG, PNG or WebP (at least 1200 px on its long side, up to 15 MB), turns it the right way up, finds the print shape it matches (1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, within 4%; anything else is refused with the shapes to crop to), keeps the untouched original in the private store, makes a 1600 px JPEG for the app in the public store, and saves the row as a draft or live. If saving the row fails, both files are removed again. There is no delete button on purpose: hide a piece instead (SQL for a real delete).
+
+The page holds no secrets. It carries Supabase's public address and public key (the same ones any web app shows), and the browser only lets it talk to this service and to Supabase.

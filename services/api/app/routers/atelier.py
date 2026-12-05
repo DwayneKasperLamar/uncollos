@@ -1,0 +1,196 @@
+"""Staff-only endpoints (the Atelier): upload product photos, manage categories, publish or hide a piece.
+Every route needs a signed-in staff account (see deps.auth.require_staff); everyone else gets "Not found"."""
+
+import logging
+import re
+import uuid
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel, Field
+
+from app import catalogue, db, photos
+from app.catalogue import Camel
+from app.deps.auth import CurrentUser, require_staff
+
+log = logging.getLogger("uncollos.atelier")
+router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
+
+PLACEHOLDER_CREATOR = "[Creator name]"
+ATELIER_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,creator_name,status,sort_order,width_px,height_px,created_at,category_id,categories(name)"
+
+
+class AtelierArtwork(Camel):
+    id: str
+    title: str
+    category: str
+    category_id: str
+    tags: list[str]
+    ratio: tuple[int, int]
+    image_url: str | None = None
+    creator_name: str
+    status: Literal["draft", "live"]
+    sort_order: int
+    width_px: int | None = None
+    height_px: int | None = None
+    created_at: str
+    # Only on an upload's answer: how big the picture can be printed sharply.
+    sizes_sharp: int | None = None
+    sizes_total: int | None = None
+    max_sharp_cm: tuple[float, float] | None = None
+
+
+class AtelierCategory(Camel):
+    id: str
+    name: str
+    sort_order: int
+
+
+def _shape(row: dict) -> AtelierArtwork:
+    return AtelierArtwork(
+        id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), category_id=row["category_id"],
+        tags=row["tags"] or [], ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], creator_name=row["creator_name"],
+        status=row["status"], sort_order=row["sort_order"], width_px=row.get("width_px"), height_px=row.get("height_px"), created_at=row["created_at"],
+    )
+
+
+def _clean_title(value: str, what: str = "Title") -> str:
+    cleaned = " ".join(value.split())
+    if not 1 <= len(cleaned) <= 80:
+        raise HTTPException(status_code=422, detail=f"{what} must be 1 to 80 characters.")
+    return cleaned
+
+
+def _clean_tags(tags: list[str]) -> list[str]:
+    """Plain lower-case words, at most 12. Anything else could change what a database filter means later."""
+    out: list[str] = []
+    for t in tags:
+        t = " ".join(re.sub(r"[^\w\s-]|_", " ", t).split()).lower()[:30]
+        if t and t not in out:
+            out.append(t)
+    return out[:12]
+
+
+def _creator(value: str) -> str:
+    cleaned = " ".join(value.split())[:60]
+    return cleaned or PLACEHOLDER_CREATOR
+
+
+def _category_exists(category_id: str) -> None:
+    try:
+        uuid.UUID(category_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Choose a category.")
+    if not db.select("categories", {"select": "id", "id": f"eq.{category_id}", "limit": "1"}):
+        raise HTTPException(status_code=422, detail="That category does not exist.")
+
+
+@router.get("/artworks")
+def list_artworks() -> list[AtelierArtwork]:
+    """Everything, drafts included, newest first."""
+    rows = db.select("artworks", {"select": ATELIER_COLUMNS, "order": "created_at.desc,id", "limit": "200"})
+    return [_shape(r) for r in rows]
+
+
+@router.get("/categories")
+def list_categories() -> list[AtelierCategory]:
+    rows = db.select("categories", {"select": "id,name,sort_order", "order": "sort_order,name"})
+    return [AtelierCategory(id=r["id"], name=r["name"], sort_order=r["sort_order"]) for r in rows]
+
+
+class NewCategory(BaseModel):
+    name: str
+
+
+@router.post("/categories", status_code=201)
+def add_category(body: NewCategory) -> AtelierCategory:
+    name = _clean_title(body.name, "Category name")
+    existing = db.select("categories", {"select": "id,name,sort_order", "order": "sort_order,name"})
+    if any(r["name"].lower() == name.lower() for r in existing):
+        raise HTTPException(status_code=409, detail="That category already exists.")
+    row = db.insert("categories", {"name": name, "sort_order": max((r["sort_order"] for r in existing), default=-1) + 1})
+    catalogue.clear_cache()  # so the app sees it straight away
+    return AtelierCategory(id=row["id"], name=row["name"], sort_order=row["sort_order"])
+
+
+@router.post("/artworks", status_code=201)
+def upload_artwork(
+    file: UploadFile = File(...),
+    title: str = Form(...),
+    category_id: str = Form(...),
+    tags: str = Form(""),
+    creator_name: str = Form(""),
+    publish: bool = Form(False),
+    user: CurrentUser = Depends(require_staff),
+) -> AtelierArtwork:
+    clean_title = _clean_title(title)
+    _category_exists(category_id)
+    data = file.file.read(photos.MAX_UPLOAD_BYTES + 1)
+
+    cfg = catalogue.config()
+    try:
+        done = photos.process(data, list(cfg.sizes.keys()))
+    except photos.PhotoError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    art_id = str(uuid.uuid4())
+    display_path, original_path = f"{art_id}.jpg", f"{art_id}.{done.original_ext}"
+    # Files first, then the row that points at them; if the row fails the files are tidied away, so no orphans.
+    db.storage_upload("artworks", display_path, done.display, "image/jpeg")
+    try:
+        db.storage_upload("artwork-originals", original_path, done.original, done.original_type)
+        row = db.insert("artworks", {
+            "id": art_id, "title": clean_title, "category_id": category_id,
+            "tags": _clean_tags(tags.split(",")), "ratio_w": done.ratio[0], "ratio_h": done.ratio[1],
+            "image_url": db.public_url("artworks", display_path), "original_path": original_path,
+            "width_px": done.width_px, "height_px": done.height_px,
+            "creator_name": _creator(creator_name), "status": "live" if publish else "draft",
+        })
+    except HTTPException:
+        db.storage_remove("artworks", [display_path])
+        db.storage_remove("artwork-originals", [original_path])
+        raise
+    log.info("artwork %s uploaded by %s", art_id, user.email)
+
+    row = {**row, "categories": {"name": next((c["name"] for c in cfg.categories if c["id"] == category_id), "")}}
+    out = _shape(row)
+    max_cm = photos.sharp_up_to_cm(done.width_px, done.height_px)
+    sizes = cfg.sizes.get(done.ratio, [])
+    out.max_sharp_cm = max_cm
+    out.sizes_total = len(sizes)
+    out.sizes_sharp = sum(1 for w, h in sizes if w <= max_cm[0] + 0.05 and h <= max_cm[1] + 0.05)
+    return out
+
+
+class ArtworkChange(BaseModel):
+    status: Literal["draft", "live"] | None = None
+    title: str | None = None
+    category_id: str | None = None
+    tags: list[str] | None = Field(default=None, max_length=30)
+    creator_name: str | None = None
+
+
+@router.patch("/artworks/{artwork_id}")
+def change_artwork(artwork_id: str, body: ArtworkChange) -> AtelierArtwork:
+    try:
+        uuid.UUID(artwork_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Not found")
+    patch: dict = {}
+    if body.status is not None:
+        patch["status"] = body.status
+    if body.title is not None:
+        patch["title"] = _clean_title(body.title)
+    if body.category_id is not None:
+        _category_exists(body.category_id)
+        patch["category_id"] = body.category_id
+    if body.tags is not None:
+        patch["tags"] = _clean_tags(body.tags)
+    if body.creator_name is not None:
+        patch["creator_name"] = _creator(body.creator_name)
+    if not patch:
+        raise HTTPException(status_code=422, detail="Nothing to change.")
+    rows = db.update("artworks", {"id": f"eq.{artwork_id}", "select": ATELIER_COLUMNS}, patch)
+    if not rows:
+        raise HTTPException(status_code=404, detail="Not found")
+    return _shape(rows[0])

@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     # browser, so it is not affected. Comma-separated: CORS_ORIGINS=http://localhost:3000,https://staff.example.com
     cors_origins: str = "http://localhost:3000"
 
+    # Who counts as staff: a comma-separated list of email addresses (STAFF_EMAILS=a@x.com,b@y.com). Empty means
+    # nobody, and every Atelier address then answers "not found". Staff must also have confirmed their email.
+    staff_emails: str = ""
+
     # The interactive /docs page lists every endpoint. Off unless asked for, so a public
     # deployment does not publish a map of the API.
     enable_docs: bool = False
@@ -32,6 +36,10 @@ class Settings(BaseSettings):
         if not cleaned:
             raise ValueError("must not be empty")
         return cleaned
+
+    @property
+    def staff_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.staff_emails.split(",") if e.strip()}
 
     @property
     def cors_origin_list(self) -> list[str]:
