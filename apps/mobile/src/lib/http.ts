@@ -1,7 +1,7 @@
 // Asks the Uncollos server (services/api) the same questions the mock answers. The server decides what art
 // exists and what it costs; this file only carries the question there and the answer back.
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
-import type { Artwork, Quote, Recipe } from './types';
+import type { Artwork, Example, Quote, Recipe } from './types';
 
 // Read exactly like this: Expo only swaps in values written as process.env.EXPO_PUBLIC_NAME.
 export const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
@@ -40,6 +40,21 @@ export async function getArtwork(id: string): Promise<Artwork | null> {
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Server answered ${res.status}`);
   return (await res.json()) as Artwork;
+}
+
+/** Mock-up pictures for the "In a room" collection. An old server without them answers 404, which means none. */
+export async function listExamples(): Promise<Example[]> {
+  const res = await call('/v1/examples');
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  return (await res.json()) as Example[];
+}
+
+export async function getExample(id: string): Promise<Example | null> {
+  const res = await call(`/v1/examples/${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  return (await res.json()) as Example;
 }
 
 export const listSimilar = (id: string) => getJson<Artwork[]>(`/v1/artworks/${encodeURIComponent(id)}/similar`);

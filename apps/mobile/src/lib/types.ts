@@ -18,6 +18,15 @@ export type Artwork = {
   sizes: [number, number][];
 };
 
+/** A mock-up picture (art in a room). Shown as an example only: it has no price and nothing to buy. */
+export type Example = {
+  id: string;
+  title: string;
+  imageUrl: string;
+  /** Width and height ratio, e.g. [7, 10]. */
+  ratio: [number, number];
+};
+
 export type FrameColour = 'oak' | 'walnut' | 'black' | 'white';
 export type FrameStyle = 'slim' | 'classic' | 'gallery';
 

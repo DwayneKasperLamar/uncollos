@@ -230,3 +230,69 @@ def test_database_down_is_503(monkeypatch):
 
     monkeypatch.setattr(db, "select", down)
     assert client.get("/v1/categories").status_code == 503
+
+
+# ---- examples (mock-ups: art in a room) ---------------------------------------------------------------------
+
+EX_A = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+EXAMPLE_ROW = {"id": EX_A, "title": "Room Scene One", "ratio_w": 7, "ratio_h": 10, "image_url": "https://res.cloudinary.com/demo/image/upload/v1/Uncollos/artworks/x.jpg"}
+
+
+def test_shelves_and_search_leave_examples_out(fake_database):
+    client.get("/v1/artworks")
+    client.get("/v1/artworks/search", params={"q": "sun"})
+    client.get(f"/v1/artworks/{ART_A}")
+    client.get(f"/v1/artworks/{ART_A}/similar")
+    sent = [p for t, p in fake_database if t == "artworks"]
+    assert sent and all(p["kind"] == "eq.print" for p in sent)  # an example can never be listed, found, opened or priced
+
+
+def test_examples_are_listed_with_no_price(fake_database, monkeypatch):
+    monkeypatch.setattr(db, "select", lambda table, params: (fake_database.append((table, params)) or [EXAMPLE_ROW]) if table == "artworks" else TABLES[table])
+    body = client.get("/v1/examples").json()
+    assert body == [{"id": EX_A, "title": "Room Scene One", "imageUrl": EXAMPLE_ROW["image_url"], "ratio": [7, 10]}]
+    assert "fromPrice" not in body[0] and "sizes" not in body[0]
+    sent = [p for t, p in fake_database if t == "artworks"][0]
+    assert sent["kind"] == "eq.example" and sent["status"] == "eq.live"
+
+
+def test_one_example_and_a_missing_one(monkeypatch):
+    monkeypatch.setattr(db, "select", lambda table, params: [EXAMPLE_ROW] if table == "artworks" and params["id"] == f"eq.{EX_A}" else ([] if table == "artworks" else TABLES[table]))
+    assert client.get(f"/v1/examples/{EX_A}").json()["title"] == "Room Scene One"
+    assert client.get("/v1/examples/eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee").status_code == 404
+    assert client.get("/v1/examples/not-an-id").status_code == 404
+
+
+def test_examples_in_an_unpublished_category_are_left_out(fake_database, monkeypatch):
+    monkeypatch.setitem(TABLES, "categories", [{"id": CAT_LAND, "name": "Landscape", "is_published": False}, {"id": CAT_MIN, "name": "Minimal"}])
+    client.get("/v1/examples")
+    sent = [p for t, p in fake_database if t == "artworks"][0]
+    assert sent["category_id"] == f"not.in.({CAT_LAND})"
+
+
+def test_before_migration_0005_there_are_no_examples_and_the_shelves_still_work(fake_database, monkeypatch):
+    monkeypatch.setattr(db, "column_exists", lambda table, column: False)
+    catalogue.clear_cache()
+    assert client.get("/v1/examples").json() == []
+    assert client.get(f"/v1/examples/{EX_A}").status_code == 404
+    assert [a["id"] for a in client.get("/v1/artworks").json()] == [ART_A, ART_B]
+    assert "kind" not in [p for t, p in fake_database if t == "artworks"][0]  # no filter on a column that does not exist
+
+
+@pytest.mark.parametrize("status,expected", [(200, True), (400, False)])
+def test_the_column_check_reads_the_databases_answer(monkeypatch, status, expected):
+    class R:
+        status_code, text = status, ""
+    monkeypatch.undo()  # the autouse stand-in is not wanted here
+    monkeypatch.setattr(db._client, "get", lambda url, params=None: R())
+    assert db.column_exists("artworks", "kind") is expected
+
+
+def test_the_column_check_does_not_guess_when_the_database_is_down(monkeypatch):
+    class R:
+        status_code, text = 500, "boom"
+    monkeypatch.undo()
+    monkeypatch.setattr(db._client, "get", lambda url, params=None: R())
+    with pytest.raises(Exception) as err:
+        db.column_exists("artworks", "kind")
+    assert getattr(err.value, "status_code", None) == 503

@@ -40,6 +40,15 @@ class Artwork(Camel):
     sizes: list[tuple[int, int]]
 
 
+class Example(Camel):
+    """A mock-up picture: art in a room. Shown as an example only, with no price and nothing to buy."""
+
+    id: str
+    title: str
+    image_url: str
+    ratio: tuple[int, int]
+
+
 class QuoteLine(Camel):
     label: str
     amount: int
@@ -60,6 +69,7 @@ class Config:
     styles: dict[str, pricing.Style]
     colours: dict[str, pricing.Colour]
     rates: pricing.Rates
+    has_kind: bool  # False until migration 0005 is run: then every picture counts as a print and there are no examples
 
 
 _lock = threading.Lock()
@@ -88,6 +98,7 @@ def _load_config() -> Config:
         # Prices cannot be worked out. Better to say so than to guess a price.
         raise HTTPException(status_code=503, detail="Prices are not set up yet.")
     r = rate_rows[0]
+    has_kind = db.column_exists("artworks", "kind")
     sizes: dict[tuple[int, int], list[tuple[int, int]]] = {}
     for s in size_rows:
         sizes.setdefault((s["ratio_w"], s["ratio_h"]), []).append((s["width_cm"], s["height_cm"]))
@@ -101,6 +112,7 @@ def _load_config() -> Config:
             depth3d_per_m2=_d(r["depth3d_per_m2"]), mat_cm=_d(r["mat_cm"]), rabbet_cm=_d(r["rabbet_cm"]),
             ready_in_days=r["ready_in_days"],
         ),
+        has_kind=has_kind,
     )
 
 
@@ -138,10 +150,15 @@ def _unpublished(cfg: Config) -> dict[str, str]:
     return {"category_id": f"not.in.({','.join(ids)})"} if ids else {}
 
 
+def _prints_only(cfg: Config) -> dict[str, str]:
+    """Examples (mock-ups) are never on the shelves, in search, in "similar" or priced."""
+    return {"kind": "eq.print"} if cfg.has_kind else {}
+
+
 def _shelf(cfg: Config, extra: dict[str, str], limit: int, offset: int, inner_category: bool = False) -> list[dict]:
     select = ART_COLUMNS.replace("categories(name)", "categories!inner(name)") if inner_category else ART_COLUMNS
     params = {"select": select, "status": "eq.live", "order": "sort_order,created_at.desc,id", "limit": str(limit), "offset": str(offset)}
-    return db.select("artworks", {**params, **_unpublished(cfg), **extra})
+    return db.select("artworks", {**params, **_unpublished(cfg), **_prints_only(cfg), **extra})
 
 
 def _shape(rows: list[dict], cfg: Config) -> list[Artwork]:
@@ -176,6 +193,37 @@ def search_artworks(query: str, limit: int, offset: int) -> list[Artwork]:
     return _shape(_shelf(cfg, {"or": f"({','.join(match)})"}, limit, offset), cfg)
 
 
+EXAMPLE_COLUMNS = "id,title,ratio_w,ratio_h,image_url"
+
+
+def _to_example(row: dict) -> Example | None:
+    if not row.get("image_url"):
+        return None
+    return Example(id=row["id"], title=row["title"], image_url=row["image_url"], ratio=(row["ratio_w"], row["ratio_h"]))
+
+
+def list_examples(limit: int, offset: int) -> list[Example]:
+    cfg = config()
+    if not cfg.has_kind:
+        return []
+    params = {"select": EXAMPLE_COLUMNS, "status": "eq.live", "kind": "eq.example", **_unpublished(cfg),
+              "order": "sort_order,created_at.desc,id", "limit": str(limit), "offset": str(offset)}
+    return [e for e in (_to_example(r) for r in db.select("artworks", params)) if e]
+
+
+def get_example(example_id: str) -> Example | None:
+    try:
+        UUID(example_id)
+    except ValueError:
+        return None
+    cfg = config()
+    if not cfg.has_kind:
+        return None
+    params = {"select": EXAMPLE_COLUMNS, "id": f"eq.{example_id}", "status": "eq.live", "kind": "eq.example", **_unpublished(cfg), "limit": "1"}
+    rows = db.select("artworks", params)
+    return _to_example(rows[0]) if rows else None
+
+
 def get_artwork(artwork_id: str) -> Artwork | None:
     cfg = config()
     row = _one(artwork_id, cfg)
@@ -188,7 +236,7 @@ def _one(artwork_id: str, cfg: Config) -> dict | None:
         UUID(artwork_id)
     except ValueError:
         return None  # not even shaped like one of our ids
-    rows = db.select("artworks", {"select": ART_COLUMNS, "id": f"eq.{artwork_id}", "status": "eq.live", **_unpublished(cfg), "limit": "1"})
+    rows = db.select("artworks", {"select": ART_COLUMNS, "id": f"eq.{artwork_id}", "status": "eq.live", **_unpublished(cfg), **_prints_only(cfg), "limit": "1"})
     return rows[0] if rows else None
 
 

@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import Field
 
 from app import catalogue
-from app.catalogue import Artwork, Camel, Quote
+from app.catalogue import Artwork, Camel, Example, Quote
 
 router = APIRouter(prefix="/v1", tags=["catalogue"])
 
@@ -47,6 +47,20 @@ def artwork(artwork_id: str) -> Artwork:
 @router.get("/artworks/{artwork_id}/similar", response_model_exclude_none=True)
 def similar(artwork_id: str) -> list[Artwork]:
     return catalogue.list_similar(artwork_id)
+
+
+@router.get("/examples")
+def examples(limit: int = Limit, offset: int = Offset) -> list[Example]:
+    """Mock-up pictures (art in a room), shown in the app under "In a room". Examples only: no price, nothing to buy."""
+    return catalogue.list_examples(limit, offset)
+
+
+@router.get("/examples/{example_id}")
+def example(example_id: str) -> Example:
+    found = catalogue.get_example(example_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Example not found")
+    return found
 
 
 @router.post("/quote")

@@ -17,7 +17,7 @@ log = logging.getLogger("uncollos.atelier")
 router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
 
 PLACEHOLDER_CREATOR = "[Creator name]"
-ATELIER_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,creator_name,status,sort_order,width_px,height_px,created_at,category_id,categories(name)"
+ATELIER_COLUMNS = "*,categories(name)"  # "*" so it still works before migration 0005 adds the kind column
 
 
 class AtelierArtwork(Camel):
@@ -30,6 +30,7 @@ class AtelierArtwork(Camel):
     image_url: str | None = None
     creator_name: str
     status: Literal["draft", "live"]
+    kind: Literal["print", "example"] = "print"  # an example is a mock-up shown in the app under "In a room"
     sort_order: int
     width_px: int | None = None
     height_px: int | None = None
@@ -56,7 +57,7 @@ def _cat(row: dict) -> AtelierCategory:
 
 def _shape(row: dict) -> AtelierArtwork:
     out = _shape_plain(row)
-    if out.width_px and out.height_px:
+    if out.width_px and out.height_px and out.kind == "print":  # an example is not meant to be printed, so no print advice
         try:
             cfg = catalogue.config()
         except HTTPException:
@@ -70,7 +71,7 @@ def _shape_plain(row: dict) -> AtelierArtwork:
     return AtelierArtwork(
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), category_id=row["category_id"],
         tags=row["tags"] or [], ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], creator_name=row["creator_name"],
-        status=row["status"], sort_order=row["sort_order"], width_px=row.get("width_px"), height_px=row.get("height_px"), created_at=row["created_at"],
+        status=row["status"], kind=row.get("kind", "print"), sort_order=row["sort_order"], width_px=row.get("width_px"), height_px=row.get("height_px"), created_at=row["created_at"],
     )
 
 
@@ -171,6 +172,7 @@ def upload_artwork(
     tags: str = Form(""),
     creator_name: str = Form(""),
     publish: bool = Form(False),
+    kind: Literal["print", "example"] = Form("print"),
     user: CurrentUser = Depends(require_staff),
 ) -> AtelierArtwork:
     clean_title = _clean_title(title)
@@ -196,6 +198,7 @@ def upload_artwork(
             "image_url": shown["url"], "original_path": original["public_id"],
             "width_px": done.width_px, "height_px": done.height_px,
             "creator_name": _creator(creator_name), "status": "live" if publish else "draft",
+            **({"kind": "example"} if kind == "example" else {}),  # only sent when needed, so a print works before 0005 is run
         })
     except HTTPException:
         cloudinary_store.destroy(shown["public_id"])
@@ -210,6 +213,7 @@ def upload_artwork(
 
 class ArtworkChange(BaseModel):
     status: Literal["draft", "live"] | None = None
+    kind: Literal["print", "example"] | None = None
     title: str | None = None
     category_id: str | None = None
     tags: list[str] | None = Field(default=None, max_length=30)
@@ -225,6 +229,8 @@ def change_artwork(artwork_id: str, body: ArtworkChange) -> AtelierArtwork:
     patch: dict = {}
     if body.status is not None:
         patch["status"] = body.status
+    if body.kind is not None:
+        patch["kind"] = body.kind
     if body.title is not None:
         patch["title"] = _clean_title(body.title)
     if body.category_id is not None:

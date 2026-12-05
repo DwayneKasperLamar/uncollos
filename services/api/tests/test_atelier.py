@@ -59,7 +59,7 @@ def fake(monkeypatch):
         if params["id"] != f"eq.{ART}":
             return []
         return [{"id": ART, "title": patch.get("title", "Old"), "tags": patch.get("tags", []), "ratio_w": 3, "ratio_h": 4, "image_url": "https://x/y.jpg", "creator_name": "[Creator name]",
-                 "status": patch.get("status", "draft"), "sort_order": 0, "width_px": 1800, "height_px": 2400, "created_at": "2026-12-05T10:00:00Z",
+                 "status": patch.get("status", "draft"), "kind": patch.get("kind", "print"), "sort_order": 0, "width_px": 1800, "height_px": 2400, "created_at": "2026-12-05T10:00:00Z",
                  "category_id": patch.get("category_id", CAT_A), "categories": {"name": "Landscape"}}]
 
     monkeypatch.setattr(db, "select", select)
@@ -299,3 +299,39 @@ def test_the_atelier_page_is_served_with_the_public_keys_and_safe_headers():
     assert "img-src 'self' https://res.cloudinary.com http://supabase.test data: blob:" in csp  # pictures only from our own stores, not any website
     assert resp.headers["cache-control"] == "no-store"
     assert client.get("/atelier/atelier.js").status_code == 200
+
+
+# ---- example pictures ---------------------------------------------------------------------------------------
+
+def test_an_upload_can_be_marked_as_an_example(fake):
+    resp = upload(jpeg((2794, 4000)), kind="example", publish="true")
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["kind"] == "example" and body["warnings"] == [] and body["sizesTotal"] is None  # not meant to be printed: no print advice
+    assert fake.inserted[0][1]["kind"] == "example"
+
+
+def test_a_print_upload_does_not_send_the_kind_column(fake):
+    assert upload().status_code == 201
+    assert "kind" not in fake.inserted[0][1]  # so uploading prints works before migration 0005 is run
+
+
+def test_a_bad_kind_is_refused(fake):
+    assert upload(kind="poster").status_code == 422 and fake.uploads == []
+
+
+def test_a_picture_can_be_marked_as_an_example_and_back(fake):
+    assert client.patch(f"/v1/atelier/artworks/{ART}", headers=STAFF, json={"kind": "example"}).json()["kind"] == "example"
+    assert fake.updated[-1][2] == {"kind": "example"}
+    assert client.patch(f"/v1/atelier/artworks/{ART}", headers=STAFF, json={"kind": "print"}).status_code == 200
+    assert client.patch(f"/v1/atelier/artworks/{ART}", headers=STAFF, json={"kind": "poster"}).status_code == 422
+
+
+def test_the_library_shows_the_kind_and_no_print_warning_for_an_example(fake, monkeypatch):
+    base = {"id": ART, "title": "Room", "tags": [], "ratio_w": 7, "ratio_h": 10, "image_url": "https://x/y.jpg", "creator_name": "[Creator name]", "status": "live", "sort_order": 0,
+            "width_px": 2794, "height_px": 4000, "created_at": "2026-12-05T10:00:00Z", "category_id": CAT_A, "categories": {"name": "Landscape"}}
+    rows = [{**base, "kind": "example"}, {**base, "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"}]  # the second has no kind column at all (before 0005)
+    monkeypatch.setattr(db, "select", lambda table, params: rows if table == "artworks" else {**TABLES}[table])
+    got = {a["id"]: a for a in client.get("/v1/atelier/artworks", headers=STAFF).json()}
+    assert got[ART]["kind"] == "example" and got[ART]["warnings"] == []
+    assert got["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]["kind"] == "print" and got["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]["warnings"]

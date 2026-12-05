@@ -1,7 +1,7 @@
 // STANDS IN FOR THE SERVER. Delete this folder when the Python service answers these same questions.
 // Everything the real server decides (what art exists, what it costs, what is in stock) is decided here
 // and returned as plain data, so the screens are written the way they will work against the real thing.
-import type { Artwork, FrameColour, FrameStyle, Quote, Recipe } from '../types';
+import type { Artwork, Example, FrameColour, FrameStyle, Quote, Recipe } from '../types';
 
 const CATEGORIES = ['Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
 
@@ -65,6 +65,15 @@ function toArtwork(s: Seed): Artwork {
 }
 
 const wait = <T,>(v: T, ms = 160) => new Promise<T>((res) => setTimeout(() => res(v), ms));
+
+// The sample server has no mock-up pictures; the "In a room" chip appears only when the real server has some.
+export async function listExamples(): Promise<Example[]> {
+  return wait([]);
+}
+
+export async function getExample(_id: string): Promise<Example | null> {
+  return wait(null);
+}
 
 export async function listCategories(): Promise<string[]> {
   return wait(CATEGORIES);

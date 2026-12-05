@@ -139,7 +139,7 @@
   }
   function filtered() {
     const q = $('q').value.trim().toLowerCase(), c = $('f-cat').value, s = $('f-status').value;
-    return items.filter((a) => (!c || a.categoryId === c) && (!s || (s === 'warn' ? !!(a.warnings && a.warnings.length) : a.status === s)) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
+    return items.filter((a) => (!c || a.categoryId === c) && (!s || (s === 'warn' ? !!(a.warnings && a.warnings.length) : s === 'example' ? a.kind === 'example' : a.status === s)) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
   }
   ['q', 'f-cat', 'f-status'].forEach((id) => $(id).addEventListener('input', () => { libShown = SHOW_STEP; renderLibrary(); }));
 
@@ -171,6 +171,7 @@
     const toggle = el('button', { className: `small ${a.status === 'live' ? '' : 'primary'}`, textContent: a.status === 'live' ? 'Hide from app' : 'Show in app' });
     const tile = el('div', { className: `tile${selected.has(a.id) ? ' pick' : ''}` }, pick, tileThumb(a),
       el('div', { className: 'row' }, el('span', { className: `badge ${a.status === 'live' ? 'live' : ''}`, textContent: a.status === 'live' ? 'Live' : 'Draft' }),
+        a.kind === 'example' ? el('span', { className: 'badge', textContent: 'Example' }) : '',
         catOff(a) ? el('span', { className: 'badge', textContent: 'Category not published' }) : '',
         el('span', { className: 'muted', textContent: `${a.ratio[0]}:${a.ratio[1]}${a.widthPx ? ` · ${a.widthPx}×${a.heightPx}px` : ''}` })),
       ...(a.warnings || []).map((w) => el('div', { className: 'status warn', textContent: w })), ...(a.note ? [el('div', { className: 'status muted', textContent: a.note })] : []),
@@ -203,6 +204,8 @@
   }
   $('bulk-live').addEventListener('click', () => bulk({ status: 'live' }, 'Showing'));
   $('bulk-draft').addEventListener('click', () => bulk({ status: 'draft' }, 'Hiding'));
+  $('bulk-example').addEventListener('click', () => bulk({ kind: 'example' }, 'Marking as example'));
+  $('bulk-print').addEventListener('click', () => bulk({ kind: 'print' }, 'Marking as a print'));
   $('bulk-move').addEventListener('click', () => bulk({ category_id: $('bulk-cat').value }, 'Moving'));
   $('bulk-none').addEventListener('click', () => { selected.clear(); $('bulk-msg').textContent = ''; renderLibrary(); });
 
@@ -384,12 +387,12 @@
         e.state = 'uploading'; paintStatus(e);
         const form = new FormData();
         form.append('file', e.file); form.append('title', e.title); form.append('category_id', ids.get(categoryNameOf(e).toLowerCase()));
-        form.append('tags', $('tags').value); form.append('creator_name', $('creator').value); form.append('publish', $('publish').checked ? 'true' : 'false');
+        form.append('tags', $('tags').value); form.append('creator_name', $('creator').value); form.append('publish', $('publish').checked ? 'true' : 'false'); form.append('kind', $('asexample').checked ? 'example' : 'print');
         try {
           const a = await api('/v1/atelier/artworks', { method: 'POST', body: form });
           e.state = 'done'; ok++;
           e.warns = a.warnings || [];
-          e.msg = `Saved as ${a.status === 'live' ? 'live' : 'draft'}, ${e.warns.length && !a.sizesTotal ? 'about ' : ''}${a.ratio[0]}:${a.ratio[1]}.${a.note ? ` ${a.note}` : ''}`;
+          e.msg = `Saved as ${a.status === 'live' ? 'live' : 'draft'}${a.kind === 'example' ? ' example' : ''}, ${e.warns.length && !a.sizesTotal ? 'about ' : ''}${a.ratio[0]}:${a.ratio[1]}.${a.note ? ` ${a.note}` : ''}`;
         } catch (err) {
           if (err.message === 'Not staff.' || err.message === 'Session ended.') return;
           e.state = 'error'; e.tried = true; e.msg = err.message; failed++;

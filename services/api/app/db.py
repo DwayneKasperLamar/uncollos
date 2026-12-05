@@ -33,6 +33,22 @@ def select(table: str, params: dict[str, str]) -> list[dict]:
     return resp.json()
 
 
+def column_exists(table: str, column: str) -> bool:
+    """Does this column exist yet? Lets the server run before a new migration has been run in Supabase.
+    PostgREST answers 400 for an unknown column; any other failure is a real outage and is raised, never guessed."""
+    try:
+        resp = _client.get(f"/{table}", params={"select": column, "limit": "1"})
+    except httpx.HTTPError as exc:
+        log.error("database unreachable (%s): %s", table, exc)
+        raise HTTPException(status_code=503, detail="The catalogue is unavailable. Try again.")
+    if resp.status_code == 200:
+        return True
+    if resp.status_code == 400:
+        return False
+    log.error("database refused %s.%s check (%s): %s", table, column, resp.status_code, resp.text[:200])
+    raise HTTPException(status_code=503, detail="The catalogue is unavailable. Try again.")
+
+
 def _refused(what: str, resp: httpx.Response) -> HTTPException:
     log.error("database refused %s (%s): %s", what, resp.status_code, resp.text[:300])
     if resp.status_code == 409:

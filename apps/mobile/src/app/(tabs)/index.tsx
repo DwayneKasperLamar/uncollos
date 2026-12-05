@@ -3,13 +3,16 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Icon } from '@/components/icons';
-import { Masonry } from '@/components/Masonry';
+import { ExampleMasonry, Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
 import { Button, Chip, Text, tap } from '@/components/ui';
-import { listArtworks, listCategories } from '@/lib/api';
+import { listArtworks, listCategories, listExamples } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import type { Artwork } from '@/lib/types';
+import type { Artwork, Example } from '@/lib/types';
+
+// The last chip: mock-up pictures (art in a room). It only exists while there is at least one.
+const IN_ROOM = 'In a room';
 
 type Status = 'loading' | 'ready' | 'offline';
 
@@ -20,12 +23,14 @@ export default function Home() {
   const [cats, setCats] = useState<string[]>(['All']);
   const [cat, setCat] = useState('All');
   const [items, setItems] = useState<Artwork[]>([]);
+  const [examples, setExamples] = useState<Example[]>([]);
   const [status, setStatus] = useState<Status>('loading');
 
   const load = useCallback(
     (category: string) =>
-      Promise.all([listArtworks(category), listCategories()])
-        .then(([list, categories]) => { setItems(list); setCats(['All', ...categories]); setStatus('ready'); })
+      // Examples are a bonus: if asking for them fails, the shelves still show.
+      Promise.all([category === IN_ROOM ? Promise.resolve(null) : listArtworks(category), listCategories(), listExamples().catch(() => [] as Example[])])
+        .then(([list, categories, ex]) => { if (list) setItems(list); setCats(['All', ...categories]); setExamples(ex); setStatus('ready'); })
         .catch(() => setStatus('offline')),
     [],
   );
@@ -52,7 +57,7 @@ export default function Home() {
       </View>
       <View style={{ height: 46 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, alignItems: 'center' }}>
-          {cats.map((k) => <Chip key={k} label={k} on={k === cat} onPress={() => pick(k)} />)}
+          {[...cats, ...(examples.length ? [IN_ROOM] : [])].map((k) => <Chip key={k} label={k} on={k === cat} onPress={() => pick(k)} />)}
         </ScrollView>
       </View>
 
@@ -63,13 +68,17 @@ export default function Home() {
           <Text color="muted" size={12} weight={500} align="center">Art you already opened is still here. New art needs a connection.</Text>
           <Button label="Try again" variant="soft" height={42} onPress={() => { setStatus('loading'); void load(cat); }} style={{ paddingHorizontal: 28 }} />
         </View>
-      ) : status === 'loading' && items.length === 0 ? (
+      ) : status === 'loading' && (cat === IN_ROOM ? examples : items).length === 0 ? (
         <Skeleton />
-      ) : items.length === 0 ? (
+      ) : (cat === IN_ROOM ? examples : items).length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', paddingTop: 80, gap: 6 }}>
           <Text weight={800} size={15}>Nothing here yet</Text>
           <Text color="muted" size={12} weight={500}>No art in this category. Try another one.</Text>
         </View>
+      ) : cat === IN_ROOM ? (
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+          <ExampleMasonry items={examples} onOpen={(e) => router.push({ pathname: '/example/[id]', params: { id: e.id } })} />
+        </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
           <Masonry items={items} saved={saved} onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)} />

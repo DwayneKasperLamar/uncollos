@@ -12,4 +12,6 @@ export const listArtworks = impl.listArtworks;
 export const searchArtworks = impl.searchArtworks;
 export const getArtwork = impl.getArtwork;
 export const listSimilar = impl.listSimilar;
+export const listExamples = impl.listExamples;
+export const getExample = impl.getExample;
 export const quote = impl.quote;

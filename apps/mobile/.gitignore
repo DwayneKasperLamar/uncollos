@@ -36,7 +36,8 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-example
+# the Expo starter's leftover folder name (not a rule for our own screens, e.g. src/app/example)
+/app-example
 
 # generated native folders
 /ios
