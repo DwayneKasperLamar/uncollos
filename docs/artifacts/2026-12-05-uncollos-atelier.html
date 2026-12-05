@@ -979,7 +979,7 @@
 
   <!-- 17 -->
   <section>
-    <h2>17. The price list: you set every price, by category and by picture</h2>
+    <h2>17. The price list (superseded by 18: framed and unframed have their own prices)</h2>
     <p class="lead">From your message: you set the prices, by category and also one picture at a time, and a framed picture can be sold in other sizes too. This replaces the cost-formula idea and the Sizes and prices page in section 13. The server still works out the total and the app only shows it.</p>
     <div class="scroller"><div class="row">
       <div class="unit"><div class="label">Atelier: Sizes and prices, by category</div>
@@ -1044,6 +1044,218 @@
       <li><b>Which sizes does a framed picture offer?</b> I assume the same 5 to 6 sizes as its shape (section 13), each at the price you set, and that you make each framed size. Is that right, or does each framed picture have only the sizes you tick for it?</li>
       <li><b>Unframed pictures:</b> the price is for the print with the frame you choose in the app, one price per size regardless of frame colour and style. Or should a frame style or colour change the price? [placeholder]</li>
       <li><b>The 3D depth extra:</b> keep it as a separate extra with its own price, set in the Atelier, or drop it for now? [placeholder]</li>
+    </ol></div>
+  </section>
+
+  <!-- 18 -->
+  <section>
+    <h2>18. The dashboard laid out properly, faster upload and rename, and the price list (replaces 17)</h2>
+    <p class="lead">Your messages: the page is a narrow centred column with empty sides, so it becomes a real dashboard (side menu, full width, grids and tables). Upload and renaming take too many steps, so the review becomes a table you can edit like a spreadsheet. Prices are yours to set: by size, by category and by picture, and framed and unframed have their own prices. Frame colour and style change the price. 3D depth is free and on every artwork.</p>
+    <style>
+      .win.wide { width:1180px; height:660px; }
+      .win .app2 { display:grid; grid-template-columns:176px minmax(0,1fr); height:100%; }
+      .win .side2 { background:var(--w-side); border-right:1px solid var(--w-line); padding:14px 10px; display:flex; flex-direction:column; gap:2px; }
+      .win .side2 .brand { padding:0 6px 12px; }
+      .win .side2 a { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-radius:9px; font-weight:600; font-size:11.5px; color:var(--w-muted); }
+      .win .side2 a.on { background:color-mix(in srgb, var(--w-ink) 14%, transparent); color:var(--w-ink); font-weight:800; }
+      .win .side2 a em { font-style:normal; font-size:9px; font-weight:700; padding:1px 7px; border-radius:99px; background:var(--w-soft); color:var(--w-muted); }
+      .win .side2 .grp { font-size:9px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--w-muted); padding:12px 10px 3px; }
+      .win .side2 .me { margin-top:auto; padding:8px 8px 0; font-size:10px; color:var(--w-muted); border-top:1px solid var(--w-line); }
+      .win .pane { padding:14px 18px; overflow:hidden; min-width:0; position:relative; }
+      .win .cols { display:grid; gap:14px; align-items:start; }
+      .win .tbl { width:100%; }
+      .win .tr { display:grid; align-items:center; gap:8px; padding:5px 8px; border-radius:8px; }
+      .win .tr.h { color:var(--w-muted); font-size:9.5px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; }
+      .win .tr:nth-child(even):not(.h) { background:var(--w-card); }
+      .win .tr .th2 { width:30px; height:30px; border-radius:5px; background:var(--w-soft); position:relative; } .win .tr .th2 i { position:absolute; inset:4px 7px; border-radius:2px; display:block; }
+      .win .glass { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.24); }
+      .win[data-look="light"] .glass { background:rgba(0,0,0,.06); border-color:rgba(0,0,0,.16); }
+      .win .btn.gl { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.24); } .win[data-look="light"] .btn.gl { background:rgba(0,0,0,.06); border-color:rgba(0,0,0,.16); }
+      .win .btn.pri { background:rgba(255,193,7,.34); border:1px solid rgba(255,193,7,.75); color:var(--w-ink); }
+      .win .seg2 { display:inline-flex; border-radius:99px; padding:3px; background:var(--w-soft); gap:2px; } .win .seg2 span { padding:4px 12px; border-radius:99px; font-weight:700; font-size:10.5px; color:var(--w-muted); } .win .seg2 span.on { background:rgba(255,193,7,.34); color:var(--w-ink); box-shadow:inset 0 0 0 1px rgba(255,193,7,.75); }
+      .win .cell { background:var(--w-bg); border:1px solid var(--w-line); border-radius:7px; padding:4px 6px; font-size:10.5px; text-align:right; min-height:23px; } .win .cell.ph { color:var(--w-muted); } .win .cell.own { border-color:var(--w-accent); }
+      .win .todo { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:9px; background:var(--w-card); margin-bottom:5px; font-size:11px; }
+    </style>
+    <div class="scroller"><div class="row">
+
+      <div class="unit"><div class="label">Atelier: Overview, the new dashboard</div>
+        <div class="win wide" data-look="dark"><div class="app2">
+          <aside class="side2"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+            <a class="on">Overview</a><a>Upload</a><a>Library <em>34</em></a><a>Categories</a>
+            <div class="grp">Selling</div><a>Prices and sizes</a><a>Frames <em>Soon</em></a><a>Shipping <em>Soon</em></a>
+            <div class="grp">Later</div><a>Events <em>Soon</em></a><a>Orders <em>Soon</em></a><a>Creators <em>Soon</em></a>
+            <div class="me">you@example.com<br><span style="text-decoration:underline">Sign out</span></div></aside>
+          <div class="pane"><div class="head"><div><h4>Overview</h4><span class="sub">What needs you today</span></div><span class="btn pri">Upload pictures</span></div>
+            <div class="stats" style="grid-template-columns:repeat(5,1fr)"><div class="stat"><span class="sub">Pictures</span><b>34</b></div><div class="stat"><span class="sub">In the app</span><b>31</b></div><div class="stat"><span class="sub">Drafts</span><b>3</b></div><div class="stat"><span class="sub">Without a price</span><b style="color:var(--w-accent)">34</b></div><div class="stat"><span class="sub">Need a name</span><b>12</b></div></div>
+            <div class="cols" style="grid-template-columns:1.1fr 1fr;margin-top:12px">
+              <div><h5 style="margin-bottom:6px">To do</h5>
+                <div class="todo"><span><b>34 pictures have no price yet.</b> They show "[price soon]" in the app.</span><span class="btn">Set prices</span></div>
+                <div class="todo"><span><b>12 pictures still have a file name.</b></span><span class="btn">Name with AI</span></div>
+                <div class="todo"><span><b>3 drafts</b> are hidden from the app.</span><span class="btn">Review</span></div>
+                <div class="todo"><span><b>Naming:</b> Claude Sonnet 4.5 · key found</span><span class="btn">Test</span></div></div>
+              <div><h5 style="margin-bottom:6px">Latest uploads</h5>
+                <div class="grid" style="grid-template-columns:repeat(4,1fr)"><div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><div class="sub">Red Squares</div></div><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="sub">Two Moons</div></div><div class="tile"><div class="th"><i class="art" style="background:#2F5D8A"></i></div><div class="sub">Pine Forest</div></div><div class="tile"><div class="th"><i class="art" style="background:#C9A227"></i></div><div class="sub">Golden Field</div></div></div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: the floating bar is gone. A side menu lists every page, the greyed ones say Soon, and the whole width is used. On a phone the side menu becomes the old bottom bar. Overview now tells you what to do next instead of only counting.</div></div>
+        <span class="cap">Side menu, full width, a to-do list</span></div>
+
+      <div class="unit"><div class="label">Atelier: Upload, as a table you can edit</div>
+        <div class="win wide" data-look="dark"><div class="app2">
+          <aside class="side2"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+            <a>Overview</a><a class="on">Upload</a><a>Library <em>34</em></a><a>Categories</a>
+            <div class="grp">Selling</div><a>Prices and sizes</a><a>Frames <em>Soon</em></a><a>Shipping <em>Soon</em></a>
+            <div class="me">you@example.com<br><span style="text-decoration:underline">Sign out</span></div></aside>
+          <div class="pane"><div class="head"><div><h4>Upload</h4><span class="sub">Choose a folder. Everything is named and uploaded in one go.</span></div></div>
+            <div class="cols" style="grid-template-columns:300px minmax(0,1fr)">
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div class="drop" style="padding:16px 8px"><b>Drop pictures or folders</b><div class="sub">Any size, exactly as they are. Up to 15 MB each.</div><div class="btns"><span class="btn gl">Choose pictures</span><span class="btn pri">Choose a folder</span></div></div>
+                <div class="card"><h5>For this upload</h5>
+                  <div class="swrow" style="margin-top:6px"><span class="sw on"><i></i></span>Already framed</div>
+                  <div class="swrow" style="margin-top:6px"><span class="sw on"><i></i></span>Name with AI while uploading</div>
+                  <div class="swrow" style="margin-top:6px"><span class="sw on"><i></i></span>Show in the app straight away</div>
+                  <div class="swrow" style="margin-top:6px"><span class="sw on"><i></i></span>Skip pictures already in the library</div>
+                  <div class="sub" style="margin-top:8px">These are the starting choices for every folder. Change any folder or picture in the table.</div></div>
+                <div class="card"><div style="display:flex;justify-content:space-between"><h5>Naming with AI</h5><span class="btn gl">Settings ▾</span></div><div class="sub" style="margin-top:4px">Claude Sonnet 4.5 · 10 at a time</div><div class="good" style="font-size:10.5px;margin-top:2px">Key found. Naming is on.</div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div><h5>Bauhaus Album · 10 pictures · new category</h5><span class="sub">Folder switches: <b>Already framed</b> on · <b>Name all with AI</b> on</span></div><div style="display:flex;gap:6px"><span class="btn gl">Clear</span><span class="btn pri">Upload and name 10</span></div></div>
+                <div class="tbl"><div class="tr h" style="grid-template-columns:34px 1.6fr 1fr 70px 70px 1fr"><span></span><span>Title (click to type)</span><span>Category</span><span>Framed</span><span>AI name</span><span>Status</span></div>
+                  <div class="tr" style="grid-template-columns:34px 1.6fr 1fr 70px 70px 1fr"><span class="th2"><i style="background:#E4572E"></i></span><div class="cell" style="text-align:left">D4e1d690 0351 11f0…</div><span>Bauhaus Album</span><span class="sw on"><i></i></span><span class="sw on"><i></i></span><span class="sub">Ready</span></div>
+                  <div class="tr" style="grid-template-columns:34px 1.6fr 1fr 70px 70px 1fr"><span class="th2"><i style="background:#3F7F86"></i></span><div class="cell" style="text-align:left">Two Moons over a Dark Sea</div><span>Bauhaus Album</span><span class="sw on"><i></i></span><span class="sw on"><i></i></span><span class="good">Named · uploaded</span></div>
+                  <div class="tr" style="grid-template-columns:34px 1.6fr 1fr 70px 70px 1fr"><span class="th2"><i style="background:#2F5D8A"></i></span><div class="cell own" style="text-align:left">Plain Print</div><span>Bauhaus Album</span><span class="sw"><i></i></span><span class="sw"><i></i></span><span class="sub">Typed by you · unframed</span></div>
+                  <div class="tr" style="grid-template-columns:34px 1.6fr 1fr 70px 70px 1fr"><span class="th2"><i style="background:#C9A227"></i></span><div class="cell" style="text-align:left">Golden Field, Low Sun</div><span>Bauhaus Album</span><span class="sw on"><i></i></span><span class="sw on"><i></i></span><span class="bad">The photo store refused it</span></div>
+                  <div class="tr" style="grid-template-columns:34px 1.6fr 1fr 70px 70px 1fr"><span class="th2"><i style="background:#5A3B27"></i></span><div class="cell" style="text-align:left">Quiet Pine Forest</div><span>Bauhaus Album</span><span class="sw on"><i></i></span><span class="sw on"><i></i></span><span class="sub">Waiting</span></div></div>
+                <div class="card" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><div><b>Uploading 4 of 10</b><div class="sub">1 did not go: <span class="bad">The photo store refused it</span> (the exact reason is shown, not a general message)</div></div><div style="display:flex;gap:6px"><span class="btn gl">Stop</span><span class="btn pri">Retry the 1 that failed</span></div></div>
+              </div></div>
+          </div></div>
+        <div class="explain">Dashed note: one page, no popups. Folder and picture switches are the same switches as today but laid out in a table, so ten pictures are one screen. Typing a title keeps your title. A failed row says why in words, and one button retries only the failed ones.</div></div>
+        <span class="cap">Left: what you choose once. Right: every picture as a row</span></div>
+
+      <div class="unit"><div class="label">Atelier: Library as a list you can rename in</div>
+        <div class="win wide" data-look="dark"><div class="app2">
+          <aside class="side2"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+            <a>Overview</a><a>Upload</a><a class="on">Library <em>34</em></a><a>Categories</a>
+            <div class="grp">Selling</div><a>Prices and sizes</a><a>Frames <em>Soon</em></a><a>Shipping <em>Soon</em></a>
+            <div class="me">you@example.com<br><span style="text-decoration:underline">Sign out</span></div></aside>
+          <div class="pane"><div class="head"><div><h4>Library</h4><span class="sub">Click any title to rename it. Press Enter to save.</span></div><div style="display:flex;gap:6px"><div class="field" style="width:200px">Search</div><span class="seg2"><span>Grid</span><span class="on">List</span></span></div></div>
+            <div class="bulk"><b>3 selected</b><span class="btn gl">Name with AI</span><span class="btn gl">Set price</span><span class="btn gl">Move to category</span><span class="btn gl">Mark as framed</span><span class="btn gl">Show</span><span class="btn gl">Hide</span></div>
+            <div class="tbl"><div class="tr h" style="grid-template-columns:18px 34px 1.8fr 1fr 64px 80px 80px 70px"><span></span><span></span><span>Title</span><span>Category</span><span>Framed</span><span>Price from</span><span>Code</span><span>In app</span></div>
+              <div class="tr" style="grid-template-columns:18px 34px 1.8fr 1fr 64px 80px 80px 70px"><span class="cbox"></span><span class="th2"><i style="background:#E4572E"></i></span><div class="cell own" style="text-align:left">Red Squares on Cream</div><span>Bauhaus Album</span><span class="badge">Framed</span><span>₦[price]</span><span class="sub">UN-000412</span><span class="sw on"><i></i></span></div>
+              <div class="tr" style="grid-template-columns:18px 34px 1.8fr 1fr 64px 80px 80px 70px"><span class="cbox"></span><span class="th2"><i style="background:#3F7F86"></i></span><div class="cell" style="text-align:left">Two Moons over a Dark Sea</div><span>Bauhaus Album</span><span class="badge">Framed</span><span>₦[price]</span><span class="sub">UN-000413</span><span class="sw on"><i></i></span></div>
+              <div class="tr" style="grid-template-columns:18px 34px 1.8fr 1fr 64px 80px 80px 70px"><span class="cbox"></span><span class="th2"><i style="background:#2F5D8A"></i></span><div class="cell" style="text-align:left">Plain Print</div><span>Seascapes</span><span class="badge soonb">Unframed</span><span class="warn">no price</span><span class="sub">UN-000414</span><span class="sw"><i></i></span></div>
+              <div class="tr" style="grid-template-columns:18px 34px 1.8fr 1fr 64px 80px 80px 70px"><span style="width:12px;height:12px;border:2px solid var(--w-muted);border-radius:3px;display:inline-block"></span><span class="th2"><i style="background:#C9A227"></i></span><div class="cell" style="text-align:left">IMG 20240606 143016 599</div><span>Animie</span><span class="badge">Framed</span><span class="warn">no price</span><span class="sub">UN-000415</span><span class="sw on"><i></i></span></div></div>
+            <div class="st" style="margin-top:8px">Click a picture's row (not its title) to open the side panel with its price, tags, creator and the 3D check. Filters stay above: category, live or draft, framed or not, needs a name, has no price.</div>
+          </div></div>
+        <div class="explain">Dashed note: renaming is typing in the table, which saves on Enter. "Name with AI" works on the ticked rows, so a bad batch of names is two clicks to redo. Grid view stays for looking at the art.</div></div>
+        <span class="cap">A table with inline renaming, plus the grid you already have</span></div>
+
+      <div class="unit"><div class="label">Atelier: Prices and sizes</div>
+        <div class="win wide" data-look="dark"><div class="app2">
+          <aside class="side2"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+            <a>Overview</a><a>Upload</a><a>Library <em>34</em></a><a>Categories</a>
+            <div class="grp">Selling</div><a class="on">Prices and sizes</a><a>Frames <em>Soon</em></a><a>Shipping <em>Soon</em></a>
+            <div class="me">you@example.com<br><span style="text-decoration:underline">Sign out</span></div></aside>
+          <div class="pane"><div class="head"><div><h4>Prices and sizes</h4><span class="sub">Every price is yours. Naira, set per size. A box left empty means that size is not for sale.</span></div><span class="seg2"><span>Unframed pictures</span><span class="on">Framed pictures</span></span></div>
+            <div class="tabs2"><span class="on">4:5 portrait</span><span>2:3</span><span>3:4</span><span>1:1</span><span>5:4</span><span>3:2</span><span>4:3</span></div>
+            <div class="tbl"><div class="tr h" style="grid-template-columns:1.5fr repeat(5,1fr)"><span>Category</span><span style="text-align:right">8 × 10 in</span><span style="text-align:right">12 × 15 in</span><span style="text-align:right">16 × 20 in ★</span><span style="text-align:right">20 × 25 in</span><span style="text-align:right">24 × 30 in</span></div>
+              <div class="tr" style="grid-template-columns:1.5fr repeat(5,1fr);background:var(--w-card)"><div><b>Every category</b><div class="sub">the starting price</div></div><div class="cell">₦[price]</div><div class="cell">₦[price]</div><div class="cell">₦[price]</div><div class="cell">₦[price]</div><div class="cell">₦[price]</div></div>
+              <div class="tr" style="grid-template-columns:1.5fr repeat(5,1fr)"><div><b>Bauhaus Album</b><div class="sub">42 pictures</div></div><div class="cell ph">uses the starting price</div><div class="cell ph">uses the starting price</div><div class="cell own">₦[price]</div><div class="cell ph">uses the starting price</div><div class="cell ph">uses the starting price</div></div>
+              <div class="tr" style="grid-template-columns:1.5fr repeat(5,1fr)"><div><b>Seascapes</b><div class="sub">18 pictures</div></div><div class="cell ph">uses the starting price</div><div class="cell ph">uses the starting price</div><div class="cell ph">uses the starting price</div><div class="cell ph">uses the starting price</div><div class="cell ph">uses the starting price</div></div></div>
+            <div class="cols" style="grid-template-columns:1.5fr 1fr;margin-top:12px">
+              <div class="card"><h5>Frames (added to unframed pictures only)</h5><div class="sub" style="margin:2px 0 6px">Extra naira for each style at each size. A framed picture never gets this: its frame is already in the picture.</div>
+                <div class="tr h" style="grid-template-columns:1fr repeat(5,1fr);padding:2px 0"><span>Style</span><span style="text-align:right">8×10</span><span style="text-align:right">12×15</span><span style="text-align:right">16×20</span><span style="text-align:right">20×25</span><span style="text-align:right">24×30</span></div>
+                <div class="tr" style="grid-template-columns:1fr repeat(5,1fr);padding:2px 0"><b>Slim</b><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div></div>
+                <div class="tr" style="grid-template-columns:1fr repeat(5,1fr);padding:2px 0"><b>Classic</b><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div></div>
+                <div class="tr" style="grid-template-columns:1fr repeat(5,1fr);padding:2px 0"><b>Gallery</b><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div><div class="cell">₦[x]</div></div></div>
+              <div class="card"><h5>Frame colours</h5><div class="sub" style="margin:2px 0 6px">Extra naira for the colour, the same at every size.</div>
+                <div style="display:grid;grid-template-columns:1fr 90px;gap:6px;align-items:center"><span><i class="sk2" style="background:#B98A52"></i> Oak</span><div class="cell">₦[x]</div><span><i class="sk2" style="background:#5A3B27"></i> Walnut</span><div class="cell">₦[x]</div><span><i class="sk2" style="background:#1B1B1D"></i> Plain black</span><div class="cell">₦[x]</div><span><i class="sk2" style="background:#ECE8E0"></i> Chalk white</span><div class="cell">₦[x]</div></div></div></div>
+            <div class="st" style="margin-top:6px">Saves as you type. Sizes for each shape (5 to 6, in inches, with a default) are edited with "Edit sizes" next to the shape tabs. Delivery is not in these prices: it comes from Shipping.</div>
+          </div></div>
+        <div class="explain">Dashed note: price order for a picture is its own price, then its category's, then the starting price for the size. The segmented switch at the top flips the whole grid between the framed and unframed price lists. Unframed total = size price + style + colour.</div></div>
+        <span class="cap">One grid per shape. Framed and unframed each have their own</span></div>
+
+      <div class="unit"><div class="label">Atelier: one picture's side panel</div>
+        <div class="win wide" data-look="dark"><div class="app2">
+          <aside class="side2"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+            <a>Overview</a><a>Upload</a><a class="on">Library <em>34</em></a><a>Categories</a>
+            <div class="grp">Selling</div><a>Prices and sizes</a><a>Frames <em>Soon</em></a><a>Shipping <em>Soon</em></a>
+            <div class="me">you@example.com<br><span style="text-decoration:underline">Sign out</span></div></aside>
+          <div class="pane"><div class="cols" style="grid-template-columns:minmax(0,1fr) 380px">
+            <div><div class="head"><div><h4>Library</h4><span class="sub">List view, one row open</span></div></div>
+              <div class="tbl"><div class="tr" style="grid-template-columns:34px 1.8fr 1fr 64px 80px"><span class="th2"><i style="background:#E4572E"></i></span><div class="cell own" style="text-align:left">Red Squares on Cream</div><span>Bauhaus Album</span><span class="badge">Framed</span><span>₦[price]</span></div>
+                <div class="tr" style="grid-template-columns:34px 1.8fr 1fr 64px 80px"><span class="th2"><i style="background:#3F7F86"></i></span><div class="cell" style="text-align:left">Two Moons over a Dark Sea</div><span>Bauhaus Album</span><span class="badge">Framed</span><span>₦[price]</span></div></div></div>
+            <div class="card" style="min-height:540px"><div style="display:flex;justify-content:space-between"><h5>Red Squares on Cream</h5><span class="btn gl">Close</span></div><div class="sub">UN-000412 · Bauhaus Album · 4:5 portrait</div>
+              <div class="th" style="height:90px;margin:8px 0"><i class="art" style="background:#E4572E;width:56px"></i></div>
+              <div class="swrow"><span class="sw on"><i></i></span>Already framed</div>
+              <h5 style="margin:10px 0 4px">Price of this picture (framed list)</h5><div class="sub" style="margin-bottom:4px">Empty means: use the Bauhaus Album price, then the starting price.</div>
+              <div style="display:grid;grid-template-columns:1fr 130px auto;gap:6px;align-items:center"><span>12 × 15 in</span><div class="cell ph">₦[album price]</div><span></span><span>16 × 20 in</span><div class="cell own">₦[its own price]</div><span class="badge live">Own</span><span>20 × 25 in</span><div class="cell ph">₦[album price]</div><span></span></div>
+              <h5 style="margin:12px 0 4px">3D view</h5><div class="sub">Always on. Customers can turn this picture before buying. Nothing to set and nothing to pay.</div>
+              <div style="display:flex;gap:6px;margin-top:12px"><span class="btn pri">Save</span><span class="btn gl">Hide from the app</span></div></div>
+          </div></div></div>
+        <div class="explain">Dashed note: the panel replaces today's long edit card. It shows only the price list that fits the picture (framed or unframed). 3D view has no switch because every artwork has it.</div></div>
+        <span class="cap">Opens beside the list, nothing is covered</span></div>
+
+      <div class="unit"><div class="label">App: 3D on every artwork, framed or not</div>
+        <div class="phone" data-look="dark">
+          <div class="hero" style="height:300px"><div style="width:170px;height:225px;background:#E8DFCF;border:9px solid #1B1B1D;box-shadow:0 10px 24px rgba(0,0,0,.45);transform:perspective(500px) rotateY(-18deg);display:flex;align-items:center;justify-content:center;font-size:10px;color:#555;text-align:center;padding:10px">[the picture as it is, turned in 3D]</div><div class="over"><span class="gb round">←</span><span class="gb round">↗</span></div><div style="position:absolute;bottom:34px;left:0;right:0;text-align:center"><span class="gb" style="display:inline-block;padding:4px 12px">Drag to turn · Front · Side · Corner</span></div></div>
+          <div class="sheet"><span class="grab"></span>
+            <div><div class="pt">Bauhaus Exhibition</div><div class="ps">by [creator] · Bauhaus Album</div></div>
+            <div><div class="gl">Size <span>inches</span></div><div class="szp"><span>12 × 15</span><span class="on">16 × 20</span><span>20 × 25</span></div></div>
+            <div class="behind">Already framed: no frame choices. The price is the one you set for this size.</div>
+            <div class="float2"><div class="gb y"><span>Add to cart</span><span>₦[price]</span></div></div>
+          </div></div>
+        <span class="cap">A framed picture: sizes and a price, no frame choices. An unframed one adds Frame colour and Frame style, which change its price, and there is no 3D line in the price</span></div>
+    </div></div>
+    <div class="asks"><h3>What I need from you</h3><ol>
+      <li><b>What failed to save in your screenshot?</b> I cannot see the red words under it. Send me the exact words (or the part of the page under the Rules box) and I will fix the cause first.</li>
+      <li><b>Frame style price by size:</b> I drew the style extra as a small grid by size, and the colour extra as one number per colour. Is that how you want to set it, or one flat number each?</li>
+      <li><b>Starting sizes (inches)</b> for each shape: I would start with 5 per shape, for 4:5 that is 8 × 10, 12 × 15, 16 × 20 (default), 20 × 25 and 24 × 30. You can change them in the page. Is that a fine start?</li>
+      <li><b>Pictures with no price yet</b> stay in the app with "[price soon]" and a greyed Add to cart, so the app is never empty while you set prices. Yes, or hide them until priced?</li>
+    </ol></div>
+  </section>
+
+  <!-- 19 -->
+  <section>
+    <h2>19. Unpriced pictures (hidden from the app), the starting price, and the "About this page" notes</h2>
+    <p class="lead">Your answers: a picture without a price is never shown in the app; it stays here, and this page tells you which categories are unpriced and which pictures inside priced categories are unpriced. Every picture starts at ₦35,000 in its shape's default size (16 × 20 in for 4:5), and every other size stays empty until you price it. The small grey notes at the foot of each page were written in the wrong voice (about files and servers). They become short "About this page" notes that explain Uncollos itself.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Atelier: Unpriced (under Selling)</div>
+        <div class="win wide" data-look="dark"><div class="app2">
+          <aside class="side2"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+            <a>Overview</a><a>Upload</a><a>Library <em>34</em></a><a>Categories</a>
+            <div class="grp">Selling</div><a>Prices and sizes</a><a class="on">Unpriced <em>12</em></a><a>Frames <em>Soon</em></a><a>Shipping <em>Soon</em></a>
+            <div class="me">you@example.com<br><span style="text-decoration:underline">Sign out</span></div></aside>
+          <div class="pane"><div class="head"><div><h4>Unpriced</h4><span class="sub">These pictures are not in the app, because they have no price at any size.</span></div><span class="btn pri">Set prices</span></div>
+            <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><span class="sub">Pictures sold</span><b>34</b></div><div class="stat"><span class="sub">In the app (priced)</span><b>22</b></div><div class="stat"><span class="sub">Unpriced, hidden</span><b style="color:var(--w-accent)">12</b></div></div>
+            <div class="cols" style="grid-template-columns:1fr 1.2fr;margin-top:12px">
+              <div><h5 style="margin-bottom:6px">By category</h5>
+                <div class="todo"><span><b>Animie</b><div class="sub">all 6 pictures unpriced</div></span><span class="badge live">Category unpriced</span></div>
+                <div class="todo"><span><b>Seascapes</b><div class="sub">4 of 18 unpriced</div></span><span class="btn gl">Show them</span></div>
+                <div class="todo"><span><b>Bauhaus Album</b><div class="sub">2 of 42 unpriced</div></span><span class="btn gl">Show them</span></div>
+                <div class="todo" style="opacity:.6"><span><b>Night Skies</b><div class="sub">all 9 priced</div></span><span class="sub">Done</span></div></div>
+              <div><h5 style="margin-bottom:6px">Pictures with no price</h5>
+                <div class="tbl"><div class="tr h" style="grid-template-columns:34px 1.6fr 1fr 90px"><span></span><span>Title</span><span>Category</span><span></span></div>
+                  <div class="tr" style="grid-template-columns:34px 1.6fr 1fr 90px"><span class="th2"><i style="background:#C9A227"></i></span><span>Harbour Lights</span><span>Seascapes</span><span class="btn gl">Set price</span></div>
+                  <div class="tr" style="grid-template-columns:34px 1.6fr 1fr 90px"><span class="th2"><i style="background:#2F5D8A"></i></span><span>Plain Print</span><span>Seascapes</span><span class="btn gl">Set price</span></div>
+                  <div class="tr" style="grid-template-columns:34px 1.6fr 1fr 90px"><span class="th2"><i style="background:#E4572E"></i></span><span>Odd Cut</span><span>Bauhaus Album</span><span class="btn gl">Set price</span></div></div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: a category marked "Category unpriced" has no price on any of its pictures: give the category a price in Prices and sizes and the whole shelf goes live. "Show them" opens the Library filtered to that category's unpriced pictures. Library rows also say "no price".</div></div>
+        <span class="cap">Which shelves, and which pictures inside them, are waiting for a price</span></div>
+
+      <div class="unit"><div class="label">The "About this page" note (replaces the grey developer notes)</div>
+        <div class="win wide" data-look="dark" style="height:420px"><div class="app2">
+          <aside class="side2"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><a>Overview</a><a class="on">Upload</a><a>Library</a><a>Categories</a><div class="me">you@example.com</div></aside>
+          <div class="pane"><div class="head"><div><h4>Upload</h4></div></div>
+            <div class="card" style="margin-bottom:10px"><div class="sub">…the page above…</div></div>
+            <div class="card" style="border:1px dashed var(--w-muted);background:transparent"><h5>About this page</h5>
+              <div class="sub" style="margin-top:4px;line-height:1.5">This is where art goes into Uncollos, the app that sells framed art. Choose a folder: each folder becomes a category (a shelf in the app). Pictures go in exactly as they are, at any size. A picture appears in the app only when it is switched on <b>and</b> has a price: new pictures start with the starting price for their shape's default size (₦35,000). Marking a folder "Already framed" tells the app the frame is part of the picture, so it never adds a second one. "Name with AI" gives each picture a short title while it uploads.</div></div>
+          </div></div></div>
+        <div class="explain">Dashed note: one plain card at the foot of every page (Overview, Upload, Library, Categories, Prices and sizes, Unpriced), written about Uncollos and what the buttons on that page do. In the app, the grey notes on the product, cart and pay screens get the same treatment: customer words such as "Every piece is made to order and framed for you", not "the server prices it".</div></div>
+        <span class="cap">Short, about Uncollos, one per page</span></div>
+    </div></div>
+    <div class="asks"><h3>What I need from you</h3><ol>
+      <li><b>Starting price:</b> ₦35,000 on the default size of every shape (16 × 20 in for 4:5; 16 × 24 for 2:3; 18 × 24 for 3:4; 16 × 16 for 1:1; 20 × 16, 24 × 16 and 24 × 18 for the wide shapes), for framed and unframed alike. Other sizes empty. Right?</li>
+      <li><b>Frame extras</b> start empty, which means a frame style or colour adds nothing until you set it.</li>
     </ol></div>
   </section>
 

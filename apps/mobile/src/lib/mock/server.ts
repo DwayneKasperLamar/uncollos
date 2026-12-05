@@ -23,45 +23,31 @@ const SEEDS: Seed[] = [
   { id: '14', title: 'Sunday Stripes', category: 'Pattern', tags: ['waves', 'bold'], ratio: [3, 4], art: { kind: 'waves', seed: 17, palette: ['#F6EBD5', '#E4572E', '#F2B134', '#2F6F9F', '#1E2A3A'] } },
 ];
 
+// Sample sizes in inches. The real server holds the sizes and prices Dwayne sets in the Atelier.
 const SIZES: Record<string, [number, number][]> = {
-  '2:3': [[30, 45], [40, 60], [60, 90]], '3:4': [[30, 40], [45, 60], [60, 80]], '1:1': [[30, 30], [50, 50], [70, 70]],
-  '4:3': [[40, 30], [60, 45], [80, 60]], '4:5': [[40, 50], [60, 75], [80, 100]],
+  '2:3': [[12, 18], [16, 24], [24, 36]], '3:4': [[12, 16], [18, 24], [24, 32]], '1:1': [[12, 12], [16, 16], [24, 24]],
+  '4:3': [[16, 12], [24, 18], [32, 24]], '4:5': [[12, 15], [16, 20], [24, 30]],
 };
 
-// Price rates in naira. Sample figures until the workshop sends the real ones.
-const FRAME_PER_METRE: Record<FrameStyle, number> = { slim: 12000, classic: 18000, gallery: 22000 };
-const FRAME_WIDTH_CM: Record<FrameStyle, number> = { slim: 2, classic: 4, gallery: 3 };
-const COLOUR_MULT: Record<FrameColour, number> = { oak: 1, walnut: 1.25, black: 1, white: 1 };
-const MAT_CM = 4;
+// Sample prices in naira: a flat price per square inch, plus a small extra for the frame style and colour.
+const STYLE_EXTRA: Record<FrameStyle, number> = { slim: 2000, classic: 5000, gallery: 8000 };
+const COLOUR_EXTRA: Record<FrameColour, number> = { oak: 0, walnut: 3000, black: 0, white: 0 };
 const r100 = (n: number) => Math.round(n / 100) * 100;
 
 function sizesFor(s: Seed): [number, number][] {
   return SIZES[`${s.ratio[0]}:${s.ratio[1]}`];
 }
 
-function price(sizeCm: [number, number], style: FrameStyle, colour: FrameColour, depth3d: boolean): Quote {
-  const [pw, ph] = sizeCm;
-  const gw = pw + 2 * MAT_CM, gh = ph + 2 * MAT_CM, mw = FRAME_WIDTH_CM[style];
-  const ow = (gw - 1 + 2 * mw) / 100, oh = (gh - 1 + 2 * mw) / 100;
-  const lines = [
-    { label: 'Print', amount: r100((pw * ph) / 10000 * 30000) },
-    { label: 'Mat', amount: r100((gw * gh) / 10000 * 12000) },
-    { label: 'Frame', amount: r100(2 * (ow + oh) * FRAME_PER_METRE[style] * COLOUR_MULT[colour]) },
-    { label: 'Glass', amount: r100((gw * gh) / 10000 * 15000) },
-    ...(depth3d ? [{ label: '3D depth', amount: r100((pw * ph) / 10000 * 20000) }] : []),
-  ];
-  return {
-    printCm: sizeCm,
-    withFrameCm: [Math.round(ow * 1000) / 10, Math.round(oh * 1000) / 10],
-    lines,
-    total: lines.reduce((a, l) => a + l.amount, 0),
-    readyInDays: null, // the workshop has not said yet; the screen shows a bracket until it does
-  };
+function price(size: [number, number], style: FrameStyle, colour: FrameColour): Quote {
+  const lines = [{ label: `Picture, ${size[0]} × ${size[1]} in`, amount: r100(size[0] * size[1] * 110) }];
+  if (STYLE_EXTRA[style]) lines.push({ label: `Frame: ${style}`, amount: STYLE_EXTRA[style] });
+  if (COLOUR_EXTRA[colour]) lines.push({ label: `Colour: ${colour}`, amount: COLOUR_EXTRA[colour] });
+  return { sizeIn: size, lines, total: lines.reduce((a, l) => a + l.amount, 0), readyInDays: null };
 }
 
 function toArtwork(s: Seed): Artwork {
   const sizes = sizesFor(s);
-  return { ...s, creatorName: '[Creator name]', sizes, fromPrice: price(sizes[0], 'classic', 'oak', false).total };
+  return { ...s, creatorName: '[Creator name]', sizes, fromPrice: price(sizes[0], 'slim', 'oak').total };
 }
 
 const wait = <T,>(v: T, ms = 160) => new Promise<T>((res) => setTimeout(() => res(v), ms));
@@ -110,5 +96,5 @@ export async function quote(r: Recipe): Promise<Quote | null> {
   const s = SEEDS.find((x) => x.id === r.artworkId);
   if (!s) return wait(null);
   const size = sizesFor(s)[r.sizeIndex] ?? sizesFor(s)[0];
-  return wait(price(size, r.style, r.colour, r.depth3d), 90);
+  return wait(price(size, r.style, r.colour), 90);
 }

@@ -12,25 +12,28 @@ from app.main import app
 client = TestClient(app)
 
 CAT_LAND, CAT_MIN = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
+S1, S2, S3 = "51510000-0000-0000-0000-000000000001", "51510000-0000-0000-0000-000000000002", "51510000-0000-0000-0000-000000000003"
 ART_A, ART_B, ART_NOSIZE = (
     "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "cccccccc-cccc-cccc-cccc-cccccccccccc")
 
 TABLES = {
     "categories": [{"id": CAT_LAND, "name": "Landscape"}, {"id": CAT_MIN, "name": "Minimal"}],
-    "print_sizes": [
-        {"ratio_w": 3, "ratio_h": 4, "position": 0, "width_cm": 30, "height_cm": 40},
-        {"ratio_w": 3, "ratio_h": 4, "position": 1, "width_cm": 45, "height_cm": 60},
+    "size_options": [
+        {"id": S1, "ratio_w": 3, "ratio_h": 4, "width_in": 9, "height_in": 12, "is_default": True, "published": True, "position": 0},
+        {"id": S2, "ratio_w": 3, "ratio_h": 4, "width_in": 12, "height_in": 16, "is_default": False, "published": True, "position": 1},
+        {"id": S3, "ratio_w": 3, "ratio_h": 4, "width_in": 18, "height_in": 24, "is_default": False, "published": False, "position": 2},
     ],
-    "frame_styles": [
-        {"key": "classic", "label": "Classic", "width_cm": 4, "price_per_metre": 18000},
-        {"key": "slim", "label": "Slim", "width_cm": 2, "price_per_metre": 12000},
+    "size_prices": [  # the starting price, a category's own price, framed starting prices
+        {"id": "p1", "size_id": S1, "framed": False, "category_id": None, "artwork_id": None, "amount": 30000},
+        {"id": "p2", "size_id": S2, "framed": False, "category_id": None, "artwork_id": None, "amount": 45000},
+        {"id": "p3", "size_id": S3, "framed": False, "category_id": None, "artwork_id": None, "amount": 60000},
+        {"id": "p4", "size_id": S1, "framed": False, "category_id": CAT_LAND, "artwork_id": None, "amount": 32000},
+        {"id": "p5", "size_id": S1, "framed": True, "category_id": None, "artwork_id": None, "amount": 28000},
     ],
-    "frame_colours": [
-        {"key": "oak", "label": "Oak", "hex": "#B98A52", "price_multiplier": 1},
-        {"key": "walnut", "label": "Walnut", "hex": "#5A3B27", "price_multiplier": 1.25},
-    ],
-    "price_settings": [{"id": True, "print_per_m2": 30000, "mat_per_m2": 12000, "glass_per_m2": 15000,
-                        "depth3d_per_m2": 20000, "mat_cm": 4, "rabbet_cm": 1, "ready_in_days": None}],
+    "frame_styles": [{"key": "classic", "label": "Classic"}, {"key": "slim", "label": "Slim"}],
+    "frame_colours": [{"key": "oak", "label": "Oak"}, {"key": "walnut", "label": "Walnut"}],
+    "frame_style_prices": [{"style_key": "classic", "size_id": S1, "amount": 5000}, {"style_key": "slim", "size_id": S1, "amount": 2000}],
+    "frame_colour_prices": [{"colour_key": "walnut", "amount": 3000}],
 }
 
 
@@ -70,20 +73,23 @@ def test_artworks_are_shaped_the_way_the_phone_expects():
     body = client.get("/v1/artworks").json()
     first = body[0]
     assert first["id"] == ART_A and first["title"] == "Harmattan Sun" and first["category"] == "Landscape"
-    assert first["ratio"] == [3, 4] and first["sizes"] == [[30, 40], [45, 60]]
+    assert first["ratio"] == [3, 4] and first["sizes"] == [[9, 12], [12, 16]]  # the unpublished 18 x 24 is not offered
     assert first["creatorName"] == "[Creator name]"
     assert first["art"]["kind"] == "sun"
     assert "imageUrl" not in first  # no picture file yet, so the key is left out rather than sent empty
 
 
 def test_from_price_is_the_cheapest_way_to_buy_it():
-    # smallest size 30 x 40, slim frame, oak: 3600 + 2200 + 22100 + 2700 (worked out in test_pricing)
-    assert client.get("/v1/artworks").json()[0]["fromPrice"] == 30600
+    # Landscape has its own price for 9 x 12 (32000) + the cheapest style (slim 2000) + the cheapest colour (oak 0)
+    assert client.get("/v1/artworks").json()[0]["fromPrice"] == 34000
+    # Minimal has no price of its own: the starting price 30000 + 2000
+    assert client.get("/v1/artworks").json()[1]["fromPrice"] == 32000
 
 
-def test_a_piece_with_no_size_to_print_in_is_not_shown():
+def test_a_picture_with_no_price_is_not_shown():
     ids = [a["id"] for a in client.get("/v1/artworks").json()]
     assert ART_NOSIZE not in ids and ids == [ART_A, ART_B]
+    assert client.get(f"/v1/artworks/{ART_NOSIZE}").status_code == 404
 
 
 def test_only_live_art_is_asked_for(fake_database):
@@ -178,22 +184,26 @@ def test_similar_of_nothing_is_empty():
 
 
 def quote_body(**over):
-    return {"artworkId": ART_A, "sizeIndex": 0, "colour": "oak", "style": "classic", "depth3d": False, **over}
+    return {"artworkId": ART_A, "sizeIndex": 0, "colour": "oak", "style": "classic", **over}
 
 
 def test_a_quote_has_lines_that_add_to_the_total():
     body = client.post("/v1/quote", json=quote_body()).json()
-    assert body["total"] == 44500
-    assert body["lines"] == [{"label": "Print", "amount": 3600}, {"label": "Mat", "amount": 2200},
-                             {"label": "Frame", "amount": 36000}, {"label": "Glass", "amount": 2700}]
-    assert body["printCm"] == [30, 40] and body["withFrameCm"] == [45.0, 55.0]
+    assert body["total"] == 37000
+    assert body["lines"] == [{"label": "Picture, 9 × 12 in", "amount": 32000}, {"label": "Frame: Classic", "amount": 5000}]  # oak adds nothing, so it is no line
+    assert body["sizeIn"] == [9, 12]
     assert body["readyInDays"] is None  # present and null, so the screen shows its [n days] bracket
 
 
 def test_a_quote_follows_the_choices():
-    assert client.post("/v1/quote", json=quote_body(depth3d=True)).json()["total"] == 46900
-    assert client.post("/v1/quote", json=quote_body(colour="walnut")).json()["total"] == 53500
-    assert client.post("/v1/quote", json=quote_body(sizeIndex=1)).json()["printCm"] == [45, 60]
+    assert client.post("/v1/quote", json=quote_body(colour="walnut")).json()["total"] == 40000
+    assert client.post("/v1/quote", json=quote_body(style="slim")).json()["total"] == 34000
+    bigger = client.post("/v1/quote", json=quote_body(sizeIndex=1)).json()
+    assert bigger["sizeIn"] == [12, 16] and bigger["total"] == 45000  # no frame extra is set for this size, so it is the price alone
+
+
+def test_the_three_d_view_has_no_price():
+    assert "3D" not in str(client.post("/v1/quote", json=quote_body(depth3d=True)).json())
 
 
 def test_a_quote_for_art_that_does_not_exist_is_404():
@@ -213,15 +223,17 @@ def test_a_negative_size_index_is_rejected():
 def test_settings_are_read_once_then_kept(fake_database):
     client.get("/v1/artworks")
     client.get("/v1/artworks")
-    assert [t for t, _ in fake_database].count("price_settings") == 1
+    assert [t for t, _ in fake_database].count("size_options") == 1
 
 
-def test_prices_not_set_up_is_503_not_a_guess(monkeypatch):
-    monkeypatch.setitem(TABLES, "price_settings", [])
-    try:
-        assert client.get("/v1/artworks").status_code == 503
-    finally:
-        monkeypatch.undo()
+def test_no_frame_styles_is_503_not_a_guess(monkeypatch):
+    monkeypatch.setitem(TABLES, "frame_styles", [])
+    assert client.get("/v1/artworks").status_code == 503
+
+
+def test_before_migration_0008_prices_are_not_set_up_is_503(monkeypatch):
+    monkeypatch.setattr(db, "table_exists", lambda table: False)
+    assert client.get("/v1/artworks").status_code == 503
 
 
 def test_database_down_is_503(monkeypatch):
@@ -302,13 +314,35 @@ def test_the_column_check_does_not_guess_when_the_database_is_down(monkeypatch):
 
 # ---- pictures that already have a frame ----------------------------------------------------------------------
 
-def test_a_framed_picture_is_shown_as_it_is_with_no_price_and_cannot_be_quoted(monkeypatch):
-    framed = art_row("dddddddd-dddd-dddd-dddd-dddddddddddd", "Bauhaus Exhibition", CAT_MIN, "Minimal", is_framed=True, ratio=(7, 9))  # odd shape: still shown
+FRAMED = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+
+
+def test_a_framed_picture_has_its_own_price_list_and_no_frame_extras(monkeypatch):
+    framed = art_row(FRAMED, "Bauhaus Exhibition", CAT_MIN, "Minimal", is_framed=True)
     monkeypatch.setattr(sys.modules[__name__], "ARTWORKS", [*ARTWORKS, framed])
-    got = {a["id"]: a for a in client.get("/v1/artworks").json()}["dddddddd-dddd-dddd-dddd-dddddddddddd"]
-    assert got["framed"] is True and "fromPrice" not in got and got["sizes"] == []
-    bad = client.post("/v1/quote", json={"artworkId": "dddddddd-dddd-dddd-dddd-dddddddddddd", "sizeIndex": 0, "colour": "oak", "style": "classic"})
-    assert bad.status_code == 422 and "already framed" in bad.json()["detail"]
+    got = {a["id"]: a for a in client.get("/v1/artworks").json()}[FRAMED]
+    assert got["framed"] is True and got["fromPrice"] == 28000 and got["sizes"] == [[9, 12]]  # only the size that has a framed price
+    quote = client.post("/v1/quote", json={"artworkId": FRAMED, "sizeIndex": 0, "colour": "walnut", "style": "classic"}).json()
+    assert quote["total"] == 28000 and [l["amount"] for l in quote["lines"]] == [28000]  # its frame is already in the picture
+
+
+def test_a_framed_picture_with_no_framed_price_is_not_shown(monkeypatch):
+    framed = art_row(FRAMED, "Bauhaus Exhibition", CAT_MIN, "Minimal", is_framed=True, ratio=(7, 9))
+    monkeypatch.setattr(sys.modules[__name__], "ARTWORKS", [*ARTWORKS, framed])
+    assert FRAMED not in [a["id"] for a in client.get("/v1/artworks").json()]
+    assert client.post("/v1/quote", json={"artworkId": FRAMED, "sizeIndex": 0, "colour": "oak", "style": "classic"}).status_code == 404
+
+
+def test_a_pictures_own_price_beats_its_category_and_the_starting_price(monkeypatch):
+    rows = [*TABLES["size_prices"], {"id": "p9", "size_id": S1, "framed": False, "category_id": None, "artwork_id": ART_A, "amount": 50000}]
+    monkeypatch.setitem(TABLES, "size_prices", rows)
+    assert client.post("/v1/quote", json=quote_body()).json()["lines"][0]["amount"] == 50000
+    assert client.post("/v1/quote", json=quote_body(artworkId=ART_B)).json()["lines"][0]["amount"] == 30000  # no price of its own, no category price: the starting price
+
+
+def test_a_size_with_no_price_is_simply_not_offered(monkeypatch):
+    monkeypatch.setitem(TABLES, "size_prices", [r for r in TABLES["size_prices"] if r["size_id"] != S2])
+    assert client.get(f"/v1/artworks/{ART_A}").json()["sizes"] == [[9, 12]]
 
 
 def test_an_unframed_picture_is_not_marked_framed():

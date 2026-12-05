@@ -57,7 +57,7 @@ export default function Pay() {
           <Row k="Total" v={money(items)} bold />
         </View>
         <Button label={paying ? 'Paying…' : 'Pay'} right={paying ? undefined : money(items)} disabled={paying || loading || items === 0} onPress={pay} height={52} />
-        <Note>The server works out these amounts again and confirms the payment. If anything differs, it wins and the app shows the real figure.</Note>
+        <Note>The amounts are checked again when you pay. If a price has changed, you will see the new price before anything is charged.</Note>
       </ScrollView>
     </Screen>
   );

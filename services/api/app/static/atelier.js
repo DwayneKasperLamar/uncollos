@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories'];
+  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -53,6 +53,7 @@
     btn.disabled = false;
   });
   $('signout').addEventListener('click', () => showSignIn(''));
+  $('signout-side').addEventListener('click', () => showSignIn(''));
 
   // ================= talking to the server =================
   async function api(path, options = {}) {
@@ -87,9 +88,11 @@
   function route() {
     const v = currentView();
     VIEWS.forEach((n) => { $(`view-${n}`).hidden = n !== v; });
-    closeMore();
-    document.querySelectorAll('#nav a').forEach((a) => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    closeMore(); if (typeof closePanel === 'function') closePanel();
+    document.querySelectorAll('[data-view]').forEach((a) => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (v === 'upload') showAi();
+    if (v === 'prices') showPrices();
+    if (v === 'unpriced') showUnpriced();
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
@@ -107,21 +110,28 @@
     select.replaceChildren(...opts);
   }
   function renderAll() {
-    $('nav-count').textContent = items.length ? String(items.length) : '';
-    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue();
+    document.querySelectorAll('.side-count').forEach((n) => { n.textContent = items.length ? String(items.length) : ''; });
+    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); if (openId) refreshPanelRow();
   }
 
   // ================= overview =================
+  const inApp = (a) => a.kind === 'print' && a.status === 'live' && a.priced !== false && !catOff(a);
+  const unpricedItems = () => items.filter((a) => a.kind === 'print' && a.priced === false);
   function renderStats() {
-    const live = items.filter((a) => a.status === 'live').length;
-    const off = categories.filter((c) => c.isPublished === false).length;
-    const cards = [['Pictures', items.length], ['Live in the app', live], ['Drafts', items.length - live], [off ? `Categories published · ${off} not published` : 'Categories published', categories.length - off]];
+    const prints = items.filter((a) => a.kind === 'print'), draftN = items.filter((a) => a.status !== 'live').length, noPrice = unpricedItems().length, needs = items.filter((a) => a.needsName).length;
+    const cards = [['Pictures', items.length], ['In the app', items.filter(inApp).length], ['Drafts (hidden)', draftN], ['Without a price', noPrice], ['Need a name', needs]];
+    $('stats').replaceChildren(...cards.map(([label, n], i) => el('div', { className: 'stat' }, el('b', { textContent: String(n), style: i === 3 && n ? 'color:var(--accent)' : '' }), el('span', { className: 'muted', textContent: label }))));
+    document.querySelectorAll('.side-unpriced').forEach((n) => { n.textContent = noPrice ? String(noPrice) : ''; });
+    const todo = [];
+    const add = (text, label, go) => todo.push(el('div', { className: 'todo' }, el('span', { textContent: text }), (() => { const b = el('button', { className: 'small', textContent: label }); b.addEventListener('click', go); return b; })()));
+    if (noPrice) add(`${plural(noPrice, 'picture has', 'pictures have')} no price yet, so the app does not show ${noPrice === 1 ? 'it' : 'them'}.`, 'Set prices', () => { location.hash = 'prices'; });
+    if (needs) add(`${plural(needs, 'picture still has', 'pictures still have')} a file name as its title.`, 'Name with AI', () => { $('f-cat').value = ''; $('q').value = ''; $('f-status').value = 'needsname'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
+    if (draftN) add(`${plural(draftN, 'draft is', 'drafts are')} switched off, so not in the app.`, 'Review', () => { $('f-cat').value = ''; $('q').value = ''; $('f-status').value = 'draft'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
     const flagged = items.filter((a) => a.warnings && a.warnings.length).length;
-    $('warnline').hidden = flagged === 0;
-    $('warntext').textContent = `${plural(flagged, 'picture has', 'pictures have')} a warning (no print size, or too small).`;
-    $('stats').replaceChildren(...cards.map(([label, n]) => el('div', { className: 'stat' }, el('b', { textContent: String(n) }), el('span', { className: 'muted', textContent: label }))));
+    if (flagged) add(`${plural(flagged, 'picture has', 'pictures have')} a print warning (too small to print sharply at some size).`, 'Show them', () => { $('f-cat').value = ''; $('q').value = ''; $('f-status').value = 'warn'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
+    if (!todo.length) todo.push(el('div', { className: 'todo muted', textContent: items.length ? 'Nothing needs you right now.' : 'Nothing uploaded yet. Start with Upload.' }));
+    $('todo').replaceChildren(...todo);
   }
-  $('warnshow').addEventListener('click', () => { $('f-cat').value = ''; $('q').value = ''; $('f-status').value = 'warn'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
   function tileThumb(a) {
     return a.imageUrl ? el('img', { className: 'thumb', src: a.imageUrl, alt: a.title, loading: 'lazy', decoding: 'async' })
       : el('div', { className: 'thumb muted', textContent: 'Sample drawn on the phone', style: 'display:flex;align-items:center;justify-content:center;text-align:center;padding:8px' });
@@ -140,11 +150,13 @@
   }
   function filtered() {
     const q = $('q').value.trim().toLowerCase(), c = $('f-cat').value, s = $('f-status').value;
-    return items.filter((a) => (!c || a.categoryId === c) && (!s || (s === 'warn' ? !!(a.warnings && a.warnings.length) : s === 'example' ? a.kind === 'example' : s === 'needsname' ? !!a.needsName : a.status === s)) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
+    const byStatus = (a) => (s === 'warn' ? !!(a.warnings && a.warnings.length) : s === 'example' ? a.kind === 'example' : s === 'needsname' ? !!a.needsName : s === 'nopriced' ? a.kind === 'print' && a.priced === false : s === 'framed' ? a.kind === 'print' && !!a.framed : s === 'unframed' ? a.kind === 'print' && !a.framed : a.status === s);
+    return items.filter((a) => (!c || a.categoryId === c) && (!s || byStatus(a)) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
   }
   ['q', 'f-cat', 'f-status'].forEach((id) => $(id).addEventListener('input', () => { libShown = SHOW_STEP; renderLibrary(); }));
 
   function updateBulk() {
+    if (selected.size === 0) $('price-bulk').hidden = true;
     $('bulk').hidden = selected.size === 0;
     $('bulk-count').textContent = `${selected.size} selected`;
   }
@@ -152,15 +164,126 @@
     const list = filtered(), shown = list.slice(0, libShown);
     $('lib-count').textContent = `${plural(list.length, 'picture', 'pictures')}${list.length !== items.length ? ` of ${items.length}` : ''}`;
     $('lib-empty').hidden = list.length > 0;
-    const tiles = shown.map(renderTile);
+    $('library-list').hidden = libMode !== 'list'; $('library').hidden = libMode !== 'grid';
+    const tiles = libMode === 'grid' ? shown.map(renderTile) : renderRows(shown);
     if (list.length > shown.length) {
       const more = el('button', { textContent: `Show ${Math.min(SHOW_STEP, list.length - shown.length)} more (${list.length - shown.length} hidden)` });
       more.addEventListener('click', () => { libShown += SHOW_STEP; renderLibrary(); });
-      tiles.push(el('div', { style: 'display:flex;align-items:center;justify-content:center;min-height:120px' }, more));
+      tiles.push(el('div', { style: 'display:flex;align-items:center;justify-content:center;min-height:80px' }, more));
     }
-    $('library').replaceChildren(...tiles);
+    (libMode === 'grid' ? $('library') : $('library-list')).replaceChildren(...tiles);
     updateBulk();
   }
+  // ---- list view: one row per picture; click a title to rename it, click the rest of the row to open its panel ----
+  let libMode = 'list', openId = null;
+  const money = (n) => `₦${Number(n).toLocaleString('en-NG')}`;
+  $('mode-list').addEventListener('click', () => setMode('list'));
+  $('mode-grid').addEventListener('click', () => setMode('grid'));
+  function setMode(m) { libMode = m; $('mode-list').setAttribute('aria-pressed', String(m === 'list')); $('mode-grid').setAttribute('aria-pressed', String(m === 'grid')); renderLibrary(); }
+  const priceCell = (a) => (a.kind === 'example' ? el('span', { className: 'cell-muted hide-small', textContent: 'example' }) : a.priced === false ? el('span', { className: 'warn hide-small', style: 'font-size:12px', textContent: 'no price' }) : el('span', { className: 'cell-muted hide-small', textContent: a.fromPrice != null ? `from ${money(a.fromPrice)}` : '' }));
+  function renderRow(a) {
+    const pick = el('input', { type: 'checkbox', checked: selected.has(a.id), ariaLabel: `Select ${a.title}`, style: 'width:18px;height:18px;accent-color:var(--accent)' });
+    const thumb = a.imageUrl ? el('img', { className: 'thumb2', src: a.imageUrl, alt: '', loading: 'lazy', decoding: 'async' }) : el('div', { className: 'thumb2' });
+    const title = el('input', { type: 'text', value: a.title, maxLength: 80, ariaLabel: 'Title (press Enter to save)' });
+    const cat = el('select', { ariaLabel: 'Category', className: 'hide-small' }); fillCategorySelect(cat, a.categoryId);
+    const live = el('input', { type: 'checkbox', checked: a.status === 'live', role: 'switch', ariaLabel: a.status === 'live' ? `${a.title} is in the app (press to hide)` : `${a.title} is hidden (press to show)` });
+    const sw = el('label', { className: 'switch', title: a.status === 'live' ? 'In the app' : 'Hidden' }, live);
+    const row = el('div', { className: `lrow${selected.has(a.id) ? ' pick' : ''}${openId === a.id ? ' open' : ''}` }, pick, thumb, title, cat,
+      el('span', { className: 'hide-narrow' }, a.kind === 'example' ? el('span', { className: 'badge', textContent: 'Example' }) : el('span', { className: 'badge', textContent: a.framed ? 'Framed' : 'Unframed' })),
+      priceCell(a), el('span', { className: 'cell-muted hide-narrow', textContent: a.code || '' }), sw);
+    row.dataset.id = a.id;
+    const save = async (change) => {
+      row.classList.add('pending'); $('lib-msg').className = 'muted'; $('lib-msg').textContent = 'Saving…';
+      try { Object.assign(a, await api(`/v1/atelier/artworks/${a.id}`, json('PATCH', change))); $('lib-msg').className = 'good'; $('lib-msg').textContent = 'Saved.'; renderStats(); renderCategories(); renderLatest(); }
+      catch (e) { $('lib-msg').className = 'bad'; $('lib-msg').textContent = e.message; title.value = a.title; fillCategorySelect(cat, a.categoryId); live.checked = a.status === 'live'; }
+      row.classList.remove('pending');
+    };
+    title.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); title.blur(); } if (ev.key === 'Escape') { title.value = a.title; title.blur(); } });
+    title.addEventListener('blur', () => { const t = title.value.trim(); if (t && t !== a.title) save({ title: t }); else title.value = a.title; });
+    cat.addEventListener('change', () => save({ category_id: cat.value }));
+    live.addEventListener('change', async () => { await save({ status: live.checked ? 'live' : 'draft' }); });
+    pick.addEventListener('change', () => { if (pick.checked) selected.add(a.id); else selected.delete(a.id); row.classList.toggle('pick', pick.checked); updateBulk(); });
+    row.addEventListener('click', (ev) => { if (ev.target.closest('input, select, label, button')) return; openPanel(a.id); });
+    return row;
+  }
+  function renderRows(shown) {
+    const head = el('div', { className: 'lhead' }, el('span'), el('span'), el('span', { textContent: 'Title' }), el('span', { className: 'hide-small', textContent: 'Category' }), el('span', { className: 'hide-narrow', textContent: 'Kind' }), el('span', { className: 'hide-small', textContent: 'Price' }), el('span', { className: 'hide-narrow', textContent: 'Code' }), el('span', { textContent: 'In app' }));
+    return [head, ...shown.map(renderRow)];
+  }
+
+  // ---- the side panel for one picture ----
+  const panel = $('panel');
+  function closePanel() { openId = null; panel.hidden = true; document.querySelectorAll('.lrow.open').forEach((r) => r.classList.remove('open')); }
+  function refreshPanelRow() { if (!openId) return; const a = items.find((x) => x.id === openId); if (!a) closePanel(); }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openId && !e.target.closest('input')) closePanel(); });
+  async function openPanel(id) {
+    const a = items.find((x) => x.id === id); if (!a) return;
+    openId = id; panel.hidden = false;
+    document.querySelectorAll('.lrow').forEach((r) => r.classList.toggle('open', r.dataset.id === id));
+    const close = el('button', { className: 'small', textContent: 'Close' }); close.addEventListener('click', closePanel);
+    const framed = el('input', { type: 'checkbox', checked: !!a.framed, role: 'switch', disabled: a.kind === 'example' });
+    const live = el('input', { type: 'checkbox', checked: a.status === 'live', role: 'switch' });
+    const tags = el('input', { type: 'text', value: a.tags.join(', '), placeholder: 'tags, separated by commas', ariaLabel: 'Tags' });
+    const msg = el('div', { className: 'muted', role: 'status', style: 'min-height:18px' });
+    const prices = el('div', { style: 'display:grid;gap:8px' }, el('span', { className: 'muted', textContent: 'Loading prices…' }));
+    const patch = async (change, note) => {
+      msg.className = 'muted'; msg.textContent = 'Saving…';
+      try { Object.assign(a, await api(`/v1/atelier/artworks/${a.id}`, json('PATCH', change))); msg.className = 'good'; msg.textContent = note; renderStats(); renderLibraryKeepScroll(); if ('framed' in change) loadPicturePrices(a, prices, msg); }
+      catch (e) { msg.className = 'bad'; msg.textContent = e.message; framed.checked = !!a.framed; live.checked = a.status === 'live'; }
+    };
+    framed.addEventListener('change', () => patch({ framed: framed.checked }, framed.checked ? 'Marked as already framed. It now uses the framed price list.' : 'Marked as unframed. It now uses the unframed price list.'));
+    live.addEventListener('change', () => patch({ status: live.checked ? 'live' : 'draft' }, live.checked ? 'In the app (if it has a price).' : 'Hidden from the app.'));
+    tags.addEventListener('change', () => patch({ tags: tags.value.split(',') }, 'Tags saved.'));
+    panel.replaceChildren(
+      el('div', { className: 'row', style: 'justify-content:space-between' }, el('h2', { style: 'margin:0;overflow:hidden;text-overflow:ellipsis', textContent: a.title }), close),
+      el('div', { className: 'muted', textContent: `${a.code || 'no code'} · ${a.category} · ${a.ratio[0]}:${a.ratio[1]}${a.widthPx ? ` · ${a.widthPx}×${a.heightPx}px` : ''}` }),
+      a.imageUrl ? el('img', { className: 'thumb', src: a.imageUrl, alt: a.title, style: 'aspect-ratio:4/3' }) : '',
+      el('label', { className: 'switch' }, framed, el('span', { textContent: 'Already framed (the frame is in the picture)' })),
+      el('label', { className: 'switch' }, live, el('span', { textContent: 'In the app (it also needs a price)' })),
+      el('div', {}, el('label', { textContent: 'Tags' }), tags),
+      el('h2', { style: 'margin:6px 0 0', textContent: `Price of this picture (${a.framed ? 'framed' : 'unframed'} list)` }),
+      el('p', { className: 'muted', style: 'margin:0', textContent: 'Leave a box empty to use its category price, then the starting price. Type a price to give this picture its own.' }),
+      prices, msg,
+      el('p', { className: 'muted', style: 'margin:0', textContent: '3D view is on for every artwork and costs nothing.' }));
+    if (a.kind === 'example') prices.replaceChildren(el('span', { className: 'muted', textContent: 'An example is never sold, so it has no price.' }));
+    else loadPicturePrices(a, prices, msg);
+  }
+  async function loadPicturePrices(a, box, msg) {
+    try {
+      const p = await api(`/v1/atelier/artworks/${a.id}/prices`);
+      if (!p.sizes.length) { box.replaceChildren(el('span', { className: 'muted', textContent: `No sizes are set for the shape ${a.ratio[0]}:${a.ratio[1]}. Add some in Prices and sizes.` })); return; }
+      box.replaceChildren(...p.sizes.map((s) => {
+        const input = el('input', { type: 'number', min: 0, step: 100, className: `cellin${s.own != null ? ' own' : ''}`, value: s.own != null ? String(s.own) : '', placeholder: s.inherited != null ? `${money(s.inherited)} (${s.inheritedFrom === 'category' ? 'its category' : 'starting price'})` : 'not for sale', ariaLabel: `Price for ${s.label}` });
+        input.addEventListener('change', async () => {
+          msg.className = 'muted'; msg.textContent = 'Saving price…';
+          try { await api('/v1/atelier/prices', json('PUT', { cells: [{ sizeId: s.id, framed: p.framed, artworkId: a.id, amount: input.value === '' ? null : Math.round(Number(input.value)) }] })); await loadItems(); renderStats(); renderLibraryKeepScroll(); msg.className = 'good'; msg.textContent = 'Price saved.'; loadPicturePrices(items.find((x) => x.id === a.id) || a, box, msg); }
+          catch (e) { msg.className = 'bad'; msg.textContent = e.message; }
+        });
+        return el('div', { style: 'display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center' }, el('span', { textContent: s.label + (s.published ? '' : ' (hidden)') }), input, s.own != null ? el('span', { className: 'badge live', textContent: 'Own' }) : el('span'));
+      }));
+    } catch (e) { box.replaceChildren(el('span', { className: 'bad', textContent: e.message })); }
+  }
+
+  // ---- set one price for the ticked pictures ----
+  $('bulk-price').addEventListener('click', async () => {
+    $('price-bulk').hidden = false; $('pb-msg').textContent = '';
+    try { await loadPrices(); } catch (e) { $('pb-msg').className = 'bad'; $('pb-msg').textContent = e.message; return; }
+    if (!pr.ready) { $('pb-msg').className = 'bad'; $('pb-msg').textContent = 'The price list needs migration 0008 first.'; return; }
+    $('pb-size').replaceChildren(...pr.shapes.flatMap((sh) => sh.sizes.map((s) => el('option', { value: s.id, textContent: `${s.label} (${sh.ratio[0]}:${sh.ratio[1]})` }))));
+  });
+  $('pb-cancel').addEventListener('click', () => { $('price-bulk').hidden = true; });
+  $('pb-save').addEventListener('click', async () => {
+    const sizeId = $('pb-size').value, amount = $('pb-amount').value === '' ? null : Math.round(Number($('pb-amount').value)), msg = $('pb-msg');
+    const shape = pr.shapes.find((sh) => sh.sizes.some((s) => s.id === sizeId)); if (!shape) return;
+    const chosen = [...selected].map((id) => items.find((x) => x.id === id)).filter((a) => a && a.kind === 'print' && a.ratio[0] === shape.ratio[0] && a.ratio[1] === shape.ratio[1]);
+    if (!chosen.length) { msg.className = 'bad'; msg.textContent = `None of the ticked pictures has the shape ${shape.ratio[0]}:${shape.ratio[1]}.`; return; }
+    msg.className = 'muted'; msg.textContent = 'Saving…'; $('pb-save').disabled = true;
+    try {
+      for (let i = 0; i < chosen.length; i += 200) await api('/v1/atelier/prices', json('PUT', { cells: chosen.slice(i, i + 200).map((a) => ({ sizeId, framed: !!a.framed, artworkId: a.id, amount })) }));
+      await loadItems(); renderStats(); renderLibrary(); msg.className = 'good'; msg.textContent = `Price set on ${plural(chosen.length, 'picture', 'pictures')}${chosen.length < selected.size ? ` (${selected.size - chosen.length} skipped: another shape, or an example)` : ''}.`;
+    } catch (e) { msg.className = 'bad'; msg.textContent = e.message; }
+    $('pb-save').disabled = false;
+  });
   const catOff = (a) => { const c = categories.find((x) => x.id === a.categoryId); return !!c && c.isPublished === false; };
   function renderTile(a) {
     const pick = el('input', { type: 'checkbox', className: 'pickbox', checked: selected.has(a.id), ariaLabel: `Select ${a.title}` });
@@ -397,7 +520,7 @@
   // Whether a folder's pictures already contain their frame. On to start with: most of the pictures are framed, and a framed picture
   // must never get a second frame. Keyed by the lower-case folder (category) name.
   const framedFolders = new Map();
-  const isFramed = (e) => framedFolders.get(categoryNameOf(e).toLowerCase()) !== false;
+  const isFramed = (e) => (e.framedOverride !== undefined ? e.framedOverride : framedFolders.get(categoryNameOf(e).toLowerCase()) !== false);  // a picture's own switch wins over its folder's
   /** A small JPEG copy (512 px) as a data address, for the AI to look at. Made in the browser, so nothing is sent before it is needed. */
   async function smallCopy(e) {
     if (e.small) return e.small;
@@ -438,7 +561,7 @@
     e.tile.style.opacity = e.state === 'done' || e.state === 'skip' ? '.6' : '1';
   }
   function renderQueue() {
-    $('review').hidden = queue.length === 0;
+    $('review').hidden = queue.length === 0; $('review-empty').hidden = queue.length > 0;
     if (!queue.length) { $('groups').replaceChildren(); return; }
     const groups = new Map();
     queue.forEach((e) => { const n = categoryNameOf(e); if (!groups.has(n)) groups.set(n, []); groups.get(n).push(e); });
@@ -460,14 +583,14 @@
       const tools = el('div', { className: 'row', style: 'gap:22px;margin:0 0 10px' });
       if (!$('asexample').checked) {
         const fbox = el('input', { type: 'checkbox', checked: framedFolders.get(key) !== false, role: 'switch', disabled: running, ariaLabel: `${name}: pictures already framed` });
-        fbox.addEventListener('change', () => { framedFolders.set(key, fbox.checked); renderQueue(); });
+        fbox.addEventListener('change', () => { framedFolders.set(key, fbox.checked); entries.forEach((x) => { x.framedOverride = undefined; }); renderQueue(); });
         tools.append(el('label', { className: 'switch' }, fbox, el('span', { textContent: 'Already framed (the frame is in the picture)' })));
       }
       const waiting = entries.filter((x) => x.state === 'ready');
       const abox = el('input', { type: 'checkbox', checked: aiReady() && waiting.length > 0 && waiting.every((x) => x.name), role: 'switch', disabled: running || !aiReady() || !waiting.length, ariaLabel: `Name every picture in ${name} with AI` });
       abox.addEventListener('change', () => { waiting.forEach((x) => { x.name = abox.checked; }); renderQueue(); });
       tools.append(el('label', { className: 'switch' }, abox, el('span', { textContent: aiReady() ? 'Name all with AI' : 'Naming is off (see Naming with AI above)' })));
-      const grid = el('div', { className: 'grid tight' }, ...entries.map(renderQueued));
+      const grid = el('div', {}, el('div', { className: 'qhead' }, el('span'), el('span', { textContent: 'Title (click to type)' }), el('span', { textContent: 'Framed · AI name' }), el('span', { className: 'hide-small', textContent: 'Status' }), el('span')), ...entries.map(renderQueued));
       return [head, tools, grid];
     }));
     updateQueueButtons();
@@ -479,17 +602,18 @@
     const status = el('div', { className: 'status muted' });
     const warnEl = el('div', { className: 'status warn' });
     const remove = el('button', { className: 'small', textContent: 'Remove', disabled: running });
-    // "Name with AI": ticked for pictures whose names look like file codes; one tick per picture, or one switch for the whole folder.
+    // Per picture: is the frame already in it, and should the AI name it? (The folder's switches set these for every picture; these override one.)
     const ready = e.state === 'ready' && aiReady();
     const nameBox = el('input', { type: 'checkbox', checked: !!e.name && ready, disabled: running || !ready, ariaLabel: `Name ${e.title} with AI` });
     nameBox.addEventListener('change', () => { e.name = nameBox.checked; renderQueue(); });
-    const nameRow = el('label', { className: 'check', style: 'margin-top:6px' }, nameBox, el('span', { textContent: ready ? 'Name with AI' : e.state === 'ready' ? 'Naming is off' : '' }));
-    const framed = isFramed(e);
-    const kindBadge = $('asexample').checked ? '' : el('span', { className: 'badge', textContent: framed ? 'Framed' : 'Unframed', style: 'margin-top:6px;display:inline-block' });
-    const tile = el('div', { className: 'tile' }, el('img', { className: 'thumb', src: e.url, alt: '', loading: 'lazy', decoding: 'async' }), title, nameRow, kindBadge, status, warnEl, remove);
+    const example = $('asexample').checked;
+    const frameBox = el('input', { type: 'checkbox', checked: isFramed(e), disabled: running || example || e.state !== 'ready', ariaLabel: `${e.title} is already framed` });
+    frameBox.addEventListener('change', () => { e.framedOverride = frameBox.checked; renderQueue(); });
+    const opts = el('div', { className: 'row', style: 'gap:12px;flex-wrap:nowrap' }, example ? '' : el('label', { className: 'check', title: 'The frame is already in the picture' }, frameBox, el('span', { textContent: 'Framed' })), el('label', { className: 'check', title: ready ? 'Name this picture with AI while uploading' : 'Naming is off' }, nameBox, el('span', { textContent: 'AI' })));
+    const row = el('div', { className: 'qrow' }, el('img', { className: 'thumb2', src: e.url, alt: '', loading: 'lazy', decoding: 'async' }), title, opts, el('div', {}, status, warnEl), remove);
     remove.addEventListener('click', () => { URL.revokeObjectURL(e.url); queue = queue.filter((q) => q !== e); renderQueue(); });
-    e.tile = tile; e.statusEl = status; e.warnEl = warnEl; e.titleEl = title; e.nameBox = nameBox; paintStatus(e);
-    return tile;
+    e.tile = row; e.statusEl = status; e.warnEl = warnEl; e.titleEl = title; e.nameBox = nameBox; paintStatus(e);
+    return row;
   }
   function updateQueueButtons() {
     const ready = queue.filter((e) => e.state === 'ready').length, failed = queue.filter((e) => e.state === 'error' && e.tried).length;
@@ -639,9 +763,95 @@
     finally { running = false; renderQueue(); }
   }
 
+  // ================= prices and sizes =================
+  // Every price is typed by Dwayne. The server keeps them and works out what a customer pays; this page only edits the numbers.
+  let pr = { ready: false, shapes: [], categories: [], starting: {}, byCategory: {}, styles: [], colours: [], styleExtras: {}, colourExtras: {} };
+  let prFramed = false, prShape = 0;
+  async function loadPrices() { pr = await api('/v1/atelier/prices'); return pr; }
+  const shapeName = (r) => `${r[0]}:${r[1]} ${r[0] === r[1] ? 'square' : r[0] < r[1] ? 'portrait' : 'landscape'}`;
+  const prMsg = (text, cls = 'muted') => { $('pr-msg').className = cls; $('pr-msg').textContent = text; };
+  const kind = () => (prFramed ? 'framed' : 'unframed');
+  function priceInput(value, placeholder, onSave, label) {
+    const input = el('input', { type: 'number', min: 0, step: 100, className: `cellin${value != null ? ' own' : ''}`, value: value != null ? String(value) : '', placeholder: placeholder || '', ariaLabel: label });
+    input.addEventListener('change', async () => {
+      const amount = input.value === '' ? null : Math.round(Number(input.value));
+      if (amount !== null && (!Number.isFinite(amount) || amount < 0)) { prMsg('A price must be a number from 0 up.', 'bad'); return; }
+      input.classList.add('pending'); prMsg('Saving…');
+      try { await onSave(amount); prMsg('Saved.', 'good'); } catch (e) { prMsg(e.message, 'bad'); }
+      input.classList.remove('pending');
+    });
+    return input;
+  }
+  async function savePrice(sizeId, categoryId, amount) {
+    await api('/v1/atelier/prices', json('PUT', { cells: [{ sizeId, framed: prFramed, categoryId: categoryId || null, amount }] }));
+    await loadPrices(); renderPricesGrid(); loadItems().then(() => { renderStats(); renderLibraryKeepScroll(); });
+  }
+  function renderPrices() {
+    const banner = $('pr-banner');
+    banner.hidden = pr.ready; $('pr-body').hidden = !pr.ready;
+    if (!pr.ready) { banner.textContent = 'The price list is not set up yet. Run migration 0008_price_list.sql in Supabase (SQL Editor), then reload this page.'; return; }
+    $('pl-unframed').setAttribute('aria-pressed', String(!prFramed)); $('pl-framed').setAttribute('aria-pressed', String(prFramed));
+    if (prShape >= pr.shapes.length) prShape = 0;
+    $('pr-tabs').replaceChildren(...pr.shapes.map((sh, i) => { const b = el('button', { type: 'button', textContent: shapeName(sh.ratio) }); b.setAttribute('aria-pressed', String(i === prShape)); b.addEventListener('click', () => { prShape = i; renderPrices(); }); return b; }));
+    renderSizes(); renderPricesGrid();
+  }
+  function renderSizes() {
+    const sh = pr.shapes[prShape], box = $('pr-sizes');
+    const rows = sh.sizes.map((s) => {
+      const pub = el('input', { type: 'checkbox', checked: s.published, role: 'switch', ariaLabel: `${s.label} published` });
+      pub.addEventListener('change', async () => { try { await api(`/v1/atelier/sizes/${s.id}`, json('PATCH', { published: pub.checked })); await loadPrices(); renderPrices(); prMsg(pub.checked ? 'Size published.' : 'Size hidden: it is not offered in the app.', 'good'); } catch (e) { pub.checked = !pub.checked; prMsg(e.message, 'bad'); } });
+      const def = s.isDefault ? el('span', { className: 'badge live', textContent: 'Default' }) : el('button', { className: 'small', textContent: 'Make default' });
+      if (!s.isDefault) def.addEventListener('click', async () => { try { await api(`/v1/atelier/sizes/${s.id}`, json('PATCH', { isDefault: true })); await loadPrices(); renderPrices(); } catch (e) { prMsg(e.message, 'bad'); } });
+      return el('div', { className: 'row', style: 'justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)' }, el('b', { textContent: s.label }), el('label', { className: 'switch' }, pub, el('span', { textContent: s.published ? 'Published' : 'Hidden' })), def);
+    });
+    const w = el('input', { type: 'number', min: 1, step: 0.5, placeholder: 'width', ariaLabel: 'Width in inches', style: 'width:90px' }), h = el('input', { type: 'number', min: 1, step: 0.5, placeholder: 'height', ariaLabel: 'Height in inches', style: 'width:90px' });
+    const add = el('button', { className: 'small primary', textContent: 'Add size' });
+    add.addEventListener('click', async () => { try { await api('/v1/atelier/sizes', json('POST', { ratio: sh.ratio, widthIn: Number(w.value), heightIn: Number(h.value) })); await loadPrices(); renderPrices(); $('pr-sizes').hidden = false; prMsg('Size added. Give it a price below.', 'good'); } catch (e) { prMsg(e.message, 'bad'); } });
+    box.replaceChildren(...rows, el('div', { className: 'row', style: 'margin-top:10px' }, el('span', { className: 'muted', textContent: `Add a size for ${shapeName(sh.ratio)} (inches):` }), w, el('span', { textContent: '×' }), h, add));
+  }
+  $('pr-sizes-toggle').addEventListener('click', () => { const open = $('pr-sizes').hidden; $('pr-sizes').hidden = !open; $('pr-sizes-toggle').setAttribute('aria-expanded', String(open)); $('pr-sizes-toggle').textContent = open ? 'Close ▴' : 'Edit sizes ▾'; });
+  function renderPricesGrid() {
+    const sh = pr.shapes[prShape], n = sh.sizes.length, cols = `minmax(150px,1.4fr) repeat(${n}, minmax(96px,1fr))`;
+    const head = el('div', { className: 'prow', style: `grid-template-columns:${cols}` }, el('span', { className: 'phead', textContent: 'Category' }), ...sh.sizes.map((s) => el('span', { className: 'phead', textContent: `${s.label}${s.isDefault ? ' ★' : ''}${s.published ? '' : ' (hidden)'}` })));
+    const start = el('div', { className: 'prow start', style: `grid-template-columns:${cols}` }, el('div', {}, el('b', { textContent: 'Every category' }), el('div', { className: 'muted', textContent: 'the starting price' })),
+      ...sh.sizes.map((s) => priceInput((pr.starting[s.id] || {})[kind()], 'empty', (a) => savePrice(s.id, null, a), `Starting price for ${s.label}`)));
+    const cats = pr.categories.map((c) => el('div', { className: 'prow', style: `grid-template-columns:${cols}` }, el('div', {}, el('b', { textContent: c.name }), el('div', { className: 'muted', textContent: plural(c.pictures, 'picture', 'pictures') })),
+      ...sh.sizes.map((s) => { const own = ((pr.byCategory[c.id] || {})[s.id] || {})[kind()], base = (pr.starting[s.id] || {})[kind()];
+        return priceInput(own, base != null ? `${money(base)}` : 'empty', (a) => savePrice(s.id, c.id, a), `${c.name} price for ${s.label}`); })));
+    $('pr-grid').replaceChildren(head, start, ...cats);
+    $('pr-frames').hidden = prFramed;
+    if (prFramed) return;
+    const scols = `minmax(110px,1fr) repeat(${n}, minmax(80px,1fr))`;
+    $('pr-styles').replaceChildren(el('div', { className: 'prow', style: `grid-template-columns:${scols};min-width:480px` }, el('span', { className: 'phead', textContent: 'Style' }), ...sh.sizes.map((s) => el('span', { className: 'phead', textContent: s.label.replace(' in', '') }))),
+      ...pr.styles.map((st) => el('div', { className: 'prow', style: `grid-template-columns:${scols};min-width:480px` }, el('b', { textContent: st.label }),
+        ...sh.sizes.map((s) => priceInput((pr.styleExtras[st.key] || {})[s.id], '0', async (a) => { await api('/v1/atelier/frame-prices', json('PUT', { styles: [{ key: st.key, sizeId: s.id, amount: a }] })); await loadPrices(); }, `${st.label} frame extra at ${s.label}`)))));
+    $('pr-colours').replaceChildren(...pr.colours.map((c) => el('div', { style: 'display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center' }, el('b', { textContent: c.label }),
+      priceInput(pr.colourExtras[c.key], '0', async (a) => { await api('/v1/atelier/frame-prices', json('PUT', { colours: [{ key: c.key, amount: a }] })); await loadPrices(); }, `${c.label} colour extra`))));
+  }
+  $('pl-unframed').addEventListener('click', () => { prFramed = false; if (pr.ready) renderPrices(); });
+  $('pl-framed').addEventListener('click', () => { prFramed = true; if (pr.ready) renderPrices(); });
+  async function showPrices() { try { await loadPrices(); renderPrices(); } catch (e) { $('pr-banner').hidden = false; $('pr-banner').textContent = e.message; } }
+
+  // ================= unpriced =================
+  async function showUnpriced() {
+    let u;
+    try { u = await api('/v1/atelier/unpriced'); } catch (e) { $('un-banner').hidden = false; $('un-banner').textContent = e.message; return; }
+    $('un-banner').hidden = u.ready; if (!u.ready) { $('un-banner').textContent = 'The price list is not set up yet. Run migration 0008_price_list.sql in Supabase (SQL Editor), then reload.'; return; }
+    $('un-stats').replaceChildren(...[['Pictures sold', u.sold], ['In the app (priced)', u.sold - u.unpriced], ['Unpriced, hidden', u.unpriced]].map(([l, n], i) => el('div', { className: 'stat' }, el('b', { textContent: String(n), style: i === 2 && n ? 'color:var(--accent)' : '' }), el('span', { className: 'muted', textContent: l }))));
+    const cats = u.categories.map((c) => {
+      const all = u.allUnpriced.includes(c.name), b = el('button', { className: 'small', textContent: 'Show them' });
+      b.addEventListener('click', () => { $('f-cat').value = c.id; $('q').value = ''; $('f-status').value = 'nopriced'; libShown = SHOW_STEP; renderLibrary(); location.hash = 'library'; });
+      return el('div', { className: 'todo' }, el('span', {}, el('b', { textContent: c.name }), el('div', { className: 'muted', textContent: all ? `all ${c.pictures} pictures are unpriced` : `${c.unpriced} of ${c.pictures} unpriced` })), all ? el('span', { className: 'badge live', textContent: 'Category unpriced' }) : b);
+    });
+    $('un-cats').replaceChildren(...(cats.length ? cats : [el('div', { className: 'todo muted', textContent: u.sold ? 'Every category is priced.' : 'No pictures yet.' })]));
+    if (cats.length) $('un-cats').append(el('p', { className: 'muted', textContent: 'Every other category is fully priced.' }));
+    $('un-list').replaceChildren(...(u.pictures.length ? u.pictures.map((p) => { const b = el('button', { className: 'small', textContent: 'Set price' }); b.addEventListener('click', () => { location.hash = 'library'; setTimeout(() => openPanel(p.id), 0); }); return el('div', { className: 'row', style: 'justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)' }, el('span', {}, el('b', { textContent: p.title }), el('span', { className: 'muted', textContent: `  ${p.category}` })), b); }) : [el('span', { className: 'muted', textContent: 'Nothing is waiting for a price.' })]));
+    if (u.unpriced > u.pictures.length) $('un-list').append(el('p', { className: 'muted', textContent: `Showing the first ${u.pictures.length} of ${u.unpriced}. Open a category to see the rest.` }));
+  }
+
   // ================= start =================
   async function enter() {
-    $('signin').hidden = true; $('app').hidden = false; $('who').textContent = session && session.email ? session.email : '';
+    $('signin').hidden = true; $('app').hidden = false; $('who').textContent = $('who-side').textContent = session && session.email ? session.email : '';
     route();
     loadAi();
     try { await refresh(); } catch (e) { if (!$('app').hidden) { $('lib-msg').className = 'bad'; $('lib-msg').textContent = `Could not load: ${e.message}`; } }

@@ -44,7 +44,7 @@ export default function Cart() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text weight={800} size={13}>{r.art.title}</Text>
                   <Text color="muted" size={11} weight={500} style={{ lineHeight: 16 }}>
-                    {r.quote.printCm[0]} × {r.quote.printCm[1]} cm print{'\n'}{l.style[0].toUpperCase() + l.style.slice(1)} frame, {l.colour}{'\n'}{l.depth3d ? '3D depth' : 'Flat print'}
+                    {r.quote.sizeIn[0]} × {r.quote.sizeIn[1]} in{'\n'}{r.art.framed ? 'Already framed' : `${l.style[0].toUpperCase() + l.style.slice(1)} frame, ${l.colour}`}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
                     <Text weight={800} size={13}>{money(r.quote.total)}</Text>
@@ -64,7 +64,7 @@ export default function Cart() {
             <Line k="Subtotal" v={money(items)} bold />
           </View>
           <Button label="Go to pay" disabled={loading || rows.length === 0} onPress={() => router.push('/pay')} />
-          <Note>Made to order, ready in [n] days. The server works out these same amounts again when you pay.</Note>
+          <Note>Every piece is made to order, ready in [n] days. The prices are checked again when you pay.</Note>
         </ScrollView>
       )}
     </Screen>

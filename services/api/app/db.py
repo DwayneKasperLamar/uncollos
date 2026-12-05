@@ -49,8 +49,20 @@ def column_exists(table: str, column: str) -> bool:
     raise HTTPException(status_code=503, detail="The catalogue is unavailable. Try again.")
 
 
-def _refused(what: str, resp: httpx.Response) -> HTTPException:
+def _reason(resp: httpx.Response) -> str:
+    """The database's own words for why it said no (for staff pages only; the phone never sees this)."""
+    try:
+        body = resp.json()
+        text = " ".join(str(body.get(k)) for k in ("message", "details", "hint") if body.get(k))
+    except ValueError:
+        text = resp.text
+    return " ".join(text.split())[:240]
+
+
+def _refused(what: str, resp: httpx.Response, explain: bool = False) -> HTTPException:
     log.error("database refused %s (%s): %s", what, resp.status_code, resp.text[:300])
+    if explain and resp.status_code != 409:
+        return HTTPException(status_code=503, detail=f"The database refused to save: {_reason(resp)}")
     if resp.status_code == 409:
         return HTTPException(status_code=409, detail="That already exists.")
     return HTTPException(status_code=503, detail="Could not save. Try again.")
@@ -61,14 +73,14 @@ def _unreachable(what: str, exc: Exception) -> HTTPException:
     return HTTPException(status_code=503, detail="Could not save. Try again.")
 
 
-def insert(table: str, row: dict) -> dict:
-    """Add one row and return it as saved."""
+def insert(table: str, row: dict, explain: bool = False) -> dict:
+    """Add one row and return it as saved. `explain` puts the database's own reason in the error (staff pages only)."""
     try:
         resp = _client.post(f"/{table}", json=row, headers={"Prefer": "return=representation"})
     except httpx.HTTPError as exc:
         raise _unreachable(table, exc)
     if resp.status_code != 201:
-        raise _refused(table, resp)
+        raise _refused(table, resp, explain)
     return resp.json()[0]
 
 
@@ -108,3 +120,15 @@ def upsert(table: str, row: dict, on_conflict: str) -> dict:
     if resp.status_code not in (200, 201):
         raise _refused(table, resp)
     return resp.json()[0]
+
+
+def delete(table: str, params: dict[str, str]) -> None:
+    """Remove the rows matching `params` (never call it without one)."""
+    if not params:
+        raise ValueError("delete needs a filter")
+    try:
+        resp = _client.delete(f"/{table}", params=params)
+    except httpx.HTTPError as exc:
+        raise _unreachable(table, exc)
+    if resp.status_code not in (200, 204):
+        raise _refused(table, resp)

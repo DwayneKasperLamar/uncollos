@@ -90,9 +90,58 @@
   .catgrid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
   .empty { text-align:center; padding:40px 12px; color:var(--muted); }
   .tile .status { font-size:11px; line-height:1.35; min-height:15px; }
-  .warn { color:var(--ink); } .warn::before { content:"B2  "; color:var(--accent); font-size:.85em; }
+  .warn { color:var(--ink); } .warn::before { content:"\25B2  "; color:var(--accent); font-size:.85em; }
   .tile .status.warn:empty, .tile .status.muted:empty { display:none; }
 
+  /* ---- wide screens: a side menu and the whole width ---- */
+  #side { display:none; }
+  .side-link { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 12px; border-radius:12px; color:var(--muted); text-decoration:none; font-weight:600; font-size:14px; }
+  a.side-link { color:var(--ink); } a.side-link:hover { background:var(--hover); } a.side-link[aria-current=page] { background:var(--current); font-weight:800; }
+  .side-link em { font-style:normal; font-size:11px; font-weight:700; padding:1px 8px; border-radius:999px; background:var(--soft); color:var(--muted); } .side-link em:empty { display:none; }
+  .side-group { font-size:10.5px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--muted); padding:16px 12px 4px; }
+  @media (min-width: 900px) {
+    #app:not([hidden]) { display:grid; grid-template-columns:236px minmax(0,1fr); min-height:100vh; }
+    #side { display:flex; flex-direction:column; gap:2px; position:sticky; top:0; height:100vh; overflow-y:auto; padding:18px 12px; background:var(--side); border-right:1px solid var(--line); }
+    #side .brand { padding:0 12px 14px; }
+    #side .me { margin-top:auto; padding:14px 12px 0; border-top:1px solid var(--line); display:grid; gap:8px; }
+    #side .me span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .top, .float, .more { display:none !important; }
+    .content { max-width:none; padding:24px 32px 60px; }
+  }
+  .two { display:grid; gap:16px; align-items:start; }
+  @media (min-width: 1000px) { .two { grid-template-columns:minmax(290px,340px) minmax(0,1fr); } .two.even { grid-template-columns:1fr 1fr; } }
+  .stats5 { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  .todo { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; border-radius:14px; background:var(--card); margin-bottom:8px; flex-wrap:wrap; }
+  .about { border:1.5px dashed var(--line); border-radius:14px; padding:12px 16px; margin-top:22px; color:var(--muted); font-size:12.5px; line-height:1.55; }
+  .about b { color:var(--ink); display:block; margin-bottom:2px; }
+  .qrow { display:grid; grid-template-columns:44px minmax(110px,1.6fr) 140px minmax(90px,1fr) 84px; gap:10px; align-items:center; padding:7px 10px; border-radius:12px; }
+  .qrow:nth-child(even) { background:var(--bg); }
+  .qrow .thumb2, .lrow .thumb2 { width:44px; height:44px; border-radius:8px; object-fit:cover; background:var(--soft); display:block; }
+  .qrow input[type=text], .lrow input[type=text] { padding:7px 10px; }
+  .qrow .status { font-size:12px; line-height:1.35; } .qrow .status:empty { display:none; }
+  .qhead, .lhead { display:grid; gap:10px; padding:4px 10px; font-size:10.5px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); }
+  .qhead { grid-template-columns:44px minmax(110px,1.6fr) 140px minmax(90px,1fr) 84px; }
+  .lrow, .lhead { grid-template-columns:22px 44px minmax(150px,2fr) minmax(110px,1fr) 78px 92px 92px 62px; }
+  .lrow { display:grid; gap:10px; align-items:center; padding:6px 10px; border-radius:12px; cursor:default; }
+  .lrow:nth-child(even) { background:var(--card); } .lrow.open { outline:2px solid var(--accent); }
+  .lrow .cell-muted { color:var(--muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lrow select { padding:6px 8px; }
+  @media (max-width: 1100px) { .lrow, .lhead { grid-template-columns:22px 44px minmax(150px,2fr) minmax(100px,1fr) 70px 70px; } .lrow .hide-narrow, .lhead .hide-narrow { display:none; } }
+  @media (max-width: 640px) { .lrow, .lhead { grid-template-columns:22px 44px minmax(0,1fr) 62px; } .lrow .hide-small, .lhead .hide-small { display:none; } .qrow, .qhead { grid-template-columns:44px minmax(0,1fr) auto; } .qrow .st, .qhead .hide-small { grid-column:1 / -1; } }
+  .seg { display:inline-flex; padding:3px; border-radius:999px; background:var(--soft); gap:2px; }
+  .seg button { border:0; background:transparent; padding:6px 14px; font-size:13px; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .seg button[aria-pressed=true] { background:var(--glass-accent); box-shadow:inset 0 0 0 1px var(--glass-accent-line); }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs button { padding:6px 14px; font-size:13px; } .tabs button[aria-pressed=true] { background:var(--glass-accent); border-color:var(--glass-accent-line); }
+  .ptable { display:grid; gap:6px; align-items:center; overflow-x:auto; }
+  .prow { display:grid; gap:6px; align-items:center; min-width:620px; padding:4px 6px; border-radius:10px; }
+  .prow.start { background:var(--card); }
+  .prow input[type=number], .cellin { text-align:right; padding:6px 8px; min-width:0; }
+  .cellin.own { border-color:var(--accent); }
+  .phead { font-size:11px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); text-align:right; } .phead:first-child { text-align:left; }
+  .pending { opacity:.55; }
+  #panel { position:fixed; top:0; right:0; bottom:0; width:min(420px,100vw); z-index:30; background:var(--card); border-left:1px solid var(--line); box-shadow:-12px 0 40px var(--glass-shadow); padding:18px; overflow-y:auto; display:grid; gap:12px; align-content:start; }
+  .tcell { text-align:left; }
   @media (max-width: 820px) {
     .top { padding:12px 14px 0; } .content { padding:14px 14px 120px; min-width:0; }
     .float a, .float button { padding:9px 10px; font-size:12.5px; } .float .count { display:none; }
@@ -117,6 +166,24 @@
 </div>
 
 <div id="app" hidden>
+  <aside id="side" aria-label="Sections">
+    <div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+    <a class="side-link" href="#overview" data-view="overview">Overview</a>
+    <a class="side-link" href="#upload" data-view="upload">Upload</a>
+    <a class="side-link" href="#library" data-view="library">Library <em class="side-count"></em></a>
+    <a class="side-link" href="#categories" data-view="categories">Categories</a>
+    <div class="side-group">Selling</div>
+    <a class="side-link" href="#prices" data-view="prices">Prices and sizes</a>
+    <a class="side-link" href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
+    <div class="side-link" aria-disabled="true">Frames <em>Soon</em></div>
+    <div class="side-link" aria-disabled="true">Shipping <em>Soon</em></div>
+    <div class="side-group">Later</div>
+    <div class="side-link" aria-disabled="true">Events <em>Soon</em></div>
+    <div class="side-link" aria-disabled="true">Orders <em>Soon</em></div>
+    <div class="side-link" aria-disabled="true">Creators <em>Soon</em></div>
+    <div class="me"><span class="muted" id="who-side"></span><button id="signout-side" class="small">Sign out</button></div>
+  </aside>
+  <div>
   <header class="top">
     <div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
     <div class="who"><span class="muted" id="who"></span><button id="signout" class="small">Sign out</button></div>
@@ -125,79 +192,83 @@
   <main class="content">
     <!-- Overview -->
     <section id="view-overview" hidden>
-      <div class="pagehead"><div><h1>Overview</h1><span class="muted">What is in the shop right now.</span></div><button class="primary" data-go="upload">Upload pictures</button></div>
-      <div class="stats" id="stats"></div>
-      <div style="height:20px"></div>
-      <div class="card" id="warnline" hidden style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span class="warn" id="warntext"></span><button class="small" id="warnshow">Show them</button></div></div>
-      <div class="card"><h2>Latest uploads</h2><div class="grid tight" id="latest"></div><p class="empty" id="latest-empty" hidden>Nothing uploaded yet. Start with the Upload section.</p></div>
+      <div class="pagehead"><div><h1>Overview</h1><span class="muted">What needs you today.</span></div><button class="primary" data-go="upload">Upload pictures</button></div>
+      <div class="stats5" id="stats"></div>
+      <div class="two even" style="margin-top:20px">
+        <div><h2>To do</h2><div id="todo"></div></div>
+        <div class="card"><h2>Latest uploads</h2><div class="grid tight" id="latest"></div><p class="empty" id="latest-empty" hidden>Nothing uploaded yet. Start with the Upload section.</p></div>
+      </div>
+      <div class="about"><b>About this page</b>Uncollos is an app that sells framed art. This is the desk behind it. The numbers show what is in the shop; the to-do list shows what is stopping pictures from reaching the app (usually a missing price or a file-code name). A picture is in the app when it is switched on and has a price.</div>
     </section>
 
     <!-- Upload -->
     <section id="view-upload" hidden>
-      <div class="pagehead"><div><h1>Upload</h1><span class="muted">Pictures or whole folders. Each folder becomes a category.</span></div></div>
-      <div class="stack">
-        <div class="card">
-          <div class="drop" id="drop" tabindex="0" role="group" aria-label="Drop pictures or folders here">
-            <b>Drop pictures or folders here</b><br>
-            <span class="muted">JPEG, PNG or WebP, up to 15 MB each, any size: pictures go in exactly as they are.<br>A folder of folders works too: every folder with pictures in it becomes one category.</span>
-            <div class="row"><button id="pick-files">Choose pictures</button><button id="pick-folder" class="primary">Choose a folder</button></div>
-          </div>
-          <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
-          <input id="folder" type="file" webkitdirectory multiple hidden>
-        </div>
-        <div class="card">
-          <h2>Settings for this upload</h2>
-          <div class="cols">
-            <div><label for="cat">Category for loose pictures (not in a folder)</label><select id="cat"></select></div>
-            <div><label for="creator">Creator name (optional)</label><input id="creator" type="text" maxlength="60" placeholder="[Creator name]"></div>
-            <div><label for="tags">Tags for every picture (optional)</label><input id="tags" type="text" placeholder="warm, bold"></div>
-          </div>
-          <div style="height:12px"></div>
-          <div class="row" style="gap:22px">
-            <label class="check"><input id="publish" type="checkbox" checked> Show in the app straight away</label>
-            <label class="check"><input id="skipdupes" type="checkbox" checked> Skip a picture already in the library (same name, same category)</label>
-            <label class="check"><input id="asexample" type="checkbox"> These are examples (mock-ups, art in a room): shown in the app under "In a room", never sold</label>
-          </div>
-        </div>
-        <div class="card" id="ai-card">
-          <div class="row" style="justify-content:space-between;align-items:center">
-            <div><h2 style="margin:0 0 2px">Naming with AI</h2><span class="muted" id="ai-summary"></span></div>
-            <button id="ai-toggle" aria-expanded="false" aria-controls="ai-settings">Settings ▾</button>
-          </div>
-          <p class="muted" style="margin:8px 0 0">Mark a whole folder, or single pictures, in the list below. Each picture is named while it uploads, and the AI also looks at other pictures from the same folder so the names fit together. Pictures whose names look like file codes are marked for you.</p>
-          <div id="ai-settings" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
-            <div class="aigrid">
-              <div><label>Key</label><div id="ai-key" style="font-weight:700"></div><div id="ai-key-note" class="muted" style="margin-top:4px"></div></div>
-              <div><label for="ai-model">Model (pick from the list)</label><select id="ai-model"></select>
-                <input id="ai-model-other" type="text" maxlength="120" placeholder="[model name, e.g. google/gemini-2.5-flash]" autocomplete="off" spellcheck="false" hidden style="margin-top:6px"></div>
-              <div><label for="ai-batch">How many pictures at a time (1 to 12)</label><input id="ai-batch" type="number" min="1" max="12" step="1" style="max-width:120px"></div>
-              <div><label>Ticking</label><label class="switch" style="margin-top:6px"><input id="ai-auto" type="checkbox" role="switch"><span>Mark pictures whose names look like file codes</span></label></div>
+      <div class="pagehead"><div><h1>Upload</h1><span class="muted">Choose a folder. Each folder becomes a category, and every picture is named and saved in one go.</span></div></div>
+      <div class="two">
+        <div class="stack">
+          <div class="card">
+            <div class="drop" id="drop" tabindex="0" role="group" aria-label="Drop pictures or folders here" style="padding:22px 12px">
+              <b>Drop pictures or folders here</b><br>
+              <span class="muted">JPEG, PNG or WebP, up to 15 MB each. Any size: pictures go in exactly as they are. A folder of folders works too.</span>
+              <div class="row"><button id="pick-files">Choose pictures</button><button id="pick-folder" class="primary">Choose a folder</button></div>
             </div>
-            <label for="ai-rules">Rules the namer follows (you can change them)</label>
-            <textarea id="ai-rules" rows="5" maxlength="1500"></textarea>
-            <div class="row" style="margin-top:10px"><button id="ai-save" class="primary">Save</button><button id="ai-reset">Put the rules back</button><button id="ai-test">Test</button><span id="ai-test-out" class="muted" role="status"></span></div>
-            <p id="ai-msg" class="muted" role="status" style="margin:8px 0 0;min-height:18px"></p>
-            <p class="muted" style="margin:0">Test names your newest artwork exactly as the real thing would and saves nothing. It uses what is saved.</p>
+            <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+            <input id="folder" type="file" webkitdirectory multiple hidden>
+          </div>
+          <div class="card">
+            <h2>For this upload</h2>
+            <div style="display:grid;gap:10px">
+              <div><label for="cat">Category for loose pictures (not in a folder)</label><select id="cat"></select></div>
+              <div><label for="creator">Creator name (optional)</label><input id="creator" type="text" maxlength="60" placeholder="[Creator name]"></div>
+              <div><label for="tags">Tags for every picture (optional)</label><input id="tags" type="text" placeholder="warm, bold"></div>
+              <label class="check"><input id="publish" type="checkbox" checked> Show in the app straight away (it still needs a price to appear)</label>
+              <label class="check"><input id="skipdupes" type="checkbox" checked> Skip a picture already in the library (same name, same category)</label>
+              <label class="check"><input id="asexample" type="checkbox"> These are examples (mock-ups, art in a room), never sold</label>
+            </div>
+          </div>
+          <div class="card" id="ai-card">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <div><h2 style="margin:0 0 2px">Naming with AI</h2><span class="muted" id="ai-summary"></span></div>
+              <button id="ai-toggle" class="small" aria-expanded="false" aria-controls="ai-settings">Settings ▾</button>
+            </div>
+            <p class="muted" style="margin:8px 0 0">Each picture is named while it uploads, and the AI also looks at other pictures from the same folder so the names fit together. Pictures with a file-code name are ticked for you.</p>
+            <div id="ai-settings" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
+              <div class="aigrid">
+                <div><label>Key</label><div id="ai-key" style="font-weight:700"></div><div id="ai-key-note" class="muted" style="margin-top:4px"></div></div>
+                <div><label for="ai-model">Model (pick from the list)</label><select id="ai-model"></select>
+                  <input id="ai-model-other" type="text" maxlength="120" placeholder="[model name, e.g. google/gemini-2.5-flash]" autocomplete="off" spellcheck="false" hidden style="margin-top:6px"></div>
+                <div><label for="ai-batch">How many pictures at a time (1 to 12)</label><input id="ai-batch" type="number" min="1" max="12" step="1" style="max-width:120px"></div>
+                <div><label>Ticking</label><label class="switch" style="margin-top:6px"><input id="ai-auto" type="checkbox" role="switch"><span>Tick pictures whose names look like file codes</span></label></div>
+              </div>
+              <label for="ai-rules">Rules the namer follows (you can change them)</label>
+              <textarea id="ai-rules" rows="5" maxlength="1500"></textarea>
+              <div class="row" style="margin-top:10px"><button id="ai-save" class="primary">Save</button><button id="ai-reset">Put the rules back</button><button id="ai-test">Test</button><span id="ai-test-out" class="muted" role="status"></span></div>
+              <p id="ai-msg" class="muted" role="status" style="margin:8px 0 0;min-height:18px"></p>
+              <p class="muted" style="margin:0">Test names your newest artwork exactly as the real thing would and saves nothing. It uses what is saved.</p>
+            </div>
           </div>
         </div>
-        <div class="card" id="review" hidden>
-          <div class="pagehead" style="margin-bottom:8px"><div><h2 style="margin:0" id="review-title"></h2><span class="muted" id="review-sub"></span></div>
-            <div class="row"><button id="clear">Clear</button><button id="stop" hidden>Stop</button><button id="retry" hidden>Retry the failed</button><button id="upload" class="primary">Upload</button></div></div>
-          <progress id="progress" value="0" max="1" hidden></progress>
-          <p id="upload-msg" class="muted" role="status"></p>
-          <div id="groups"></div>
+        <div>
+          <div class="card" id="review-empty"><h2>Your pictures will appear here</h2><p class="muted" style="margin:0">Choose a folder on the left. Every picture becomes a row: you can type a title, switch Framed or Name with AI for it, then press Upload. Nothing is sent until you do.</p></div>
+          <div class="card" id="review" hidden>
+            <div class="pagehead" style="margin-bottom:8px"><div><h2 style="margin:0" id="review-title"></h2><span class="muted" id="review-sub"></span></div>
+              <div class="row"><button id="clear">Clear</button><button id="stop" hidden>Stop</button><button id="retry" hidden>Retry the failed</button><button id="upload" class="primary">Upload</button></div></div>
+            <progress id="progress" value="0" max="1" hidden></progress>
+            <p id="upload-msg" class="muted" role="status"></p>
+            <div id="groups"></div>
+          </div>
         </div>
-        <div class="note">The app shows a 1600 px copy of each picture. The full-size original is kept privately for printing. The print shape (such as 3:4) is worked out from each picture; sizes come from the price tables. A picture the server cannot use stays here with a red note so you can fix it and retry.</div>
       </div>
+      <div class="about"><b>About this page</b>This is where art goes into Uncollos, the app that sells framed art. Choose a folder: each folder becomes a category (a shelf in the app). A picture appears in the app only when it is switched on and has a price; new pictures start at the starting price for their shape's default size. "Already framed" tells the app the frame is part of the picture, so it never adds a second one. "Name with AI" gives each picture a short title while it uploads. A picture that fails stays in the list with the reason in red, and Retry sends only those.</div>
     </section>
 
     <!-- Library -->
     <section id="view-library" hidden>
-      <div class="pagehead"><div><h1>Library</h1><span class="muted" id="lib-count"></span></div></div>
+      <div class="pagehead"><div><h1>Library</h1><span class="muted" id="lib-count"></span></div><div class="seg" role="group" aria-label="View"><button type="button" id="mode-list" aria-pressed="true">List</button><button type="button" id="mode-grid" aria-pressed="false">Grid</button></div></div>
       <div class="toolbar">
         <input id="q" type="search" placeholder="Search by name or tag" aria-label="Search">
         <select id="f-cat" aria-label="Category"></select>
-        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option><option value="example">Examples only</option><option value="needsname">Needs a name</option></select>
+        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option><option value="example">Examples only</option><option value="needsname">Needs a name</option><option value="nopriced">No price (not in the app)</option><option value="framed">Framed only</option><option value="unframed">Unframed only</option></select>
       </div>
       <div class="bulk" id="ai-run" hidden>
         <b id="ai-title"></b><span style="flex:1"></span><button id="ai-stop" class="small">Stop</button>
@@ -206,16 +277,24 @@
       </div>
       <div class="bulk" id="bulk" hidden>
         <b id="bulk-count"></b>
-        <button id="bulk-ai" class="small primary">Name with AI</button>
+        <button id="bulk-ai" class="small primary">Name with AI</button><button id="bulk-price" class="small">Set price</button>
         <button id="bulk-live" class="small">Show in app</button><button id="bulk-draft" class="small">Hide from app</button>
         <button id="bulk-example" class="small">Mark as example</button><button id="bulk-print" class="small">Mark as a print</button>
         <button id="bulk-framed" class="small">Mark as framed</button><button id="bulk-unframed" class="small">Mark as unframed</button>
         <select id="bulk-cat" aria-label="Move to category" style="width:auto"></select><button id="bulk-move" class="small">Move</button>
         <button id="bulk-none" class="small">Clear selection</button><span class="muted" id="bulk-msg" role="status"></span>
       </div>
-      <div class="grid" id="library"></div>
+      <div id="price-bulk" class="bulk" hidden>
+        <b>Set a price for the selected pictures</b>
+        <select id="pb-size" aria-label="Size" style="width:auto"></select>
+        <input id="pb-amount" type="number" min="0" step="100" placeholder="₦ price" aria-label="Price in naira" style="width:140px">
+        <button id="pb-save" class="small primary">Save price</button><button id="pb-cancel" class="small">Cancel</button><span class="muted" id="pb-msg" role="status"></span>
+      </div>
+      <div id="library-list"></div>
+      <div class="grid" id="library" hidden></div>
       <p class="empty" id="lib-empty" hidden>Nothing matches.</p>
       <p class="muted" id="lib-msg" role="status"></p>
+      <div class="about"><b>About this page</b>Every picture in the shop. Click a title to rename it and press Enter to save. Tick rows to name, price, move, show or hide several at once. Click anywhere else on a row to open its panel: its own price for each size, whether it is already framed, its tags. A picture without a price is not in the app. Nothing here is ever deleted: hide a picture instead.</div>
     </section>
 
     <!-- Categories -->
@@ -226,24 +305,62 @@
         <p id="cat-msg" class="muted" role="status" style="margin:8px 0 0"></p>
       </div>
       <div class="catgrid" id="catgrid"></div>
-      <p class="muted" style="margin-top:12px">Unpublishing hides, it never deletes: publish it again and everything is back. An empty published category still shows as a chip in the app, so unpublish it to hide that too. Renaming a category renames it for every picture in it.</p>
+      <div class="about"><b>About this page</b>A category is a shelf in the app, such as Bauhaus Album or Seascapes. Folders you upload create them automatically. Unpublishing a category hides it and all its pictures from the app; nothing is deleted and publishing it again brings everything back. Renaming a category renames it for every picture in it.</div>
+    </section>
+
+    <!-- Prices and sizes -->
+    <section id="view-prices" hidden>
+      <div class="pagehead"><div><h1>Prices and sizes</h1><span class="muted">Every price is yours. Naira, set per size. A box left empty means that size is not for sale.</span></div>
+        <div class="seg" role="group" aria-label="Which pictures"><button type="button" id="pl-unframed" aria-pressed="true">Unframed pictures</button><button type="button" id="pl-framed" aria-pressed="false">Framed pictures</button></div></div>
+      <p id="pr-banner" class="bad" role="alert" hidden></p>
+      <div id="pr-body" hidden>
+        <div class="tabs" id="pr-tabs"></div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="row" style="justify-content:space-between"><h2 style="margin:0">Sizes for this shape</h2><button id="pr-sizes-toggle" class="small" aria-expanded="false">Edit sizes ▾</button></div>
+          <div id="pr-sizes" hidden style="margin-top:10px"></div>
+        </div>
+        <div class="card" style="margin-bottom:14px"><div class="ptable" id="pr-grid"></div><p id="pr-msg" class="muted" role="status" style="margin:8px 0 0;min-height:18px"></p></div>
+        <div class="two even" id="pr-frames">
+          <div class="card"><h2>Frame styles</h2><p class="muted" style="margin:0 0 8px">Extra naira added to an unframed picture, for each style at each size. Empty adds nothing.</p><div class="ptable" id="pr-styles"></div></div>
+          <div class="card"><h2>Frame colours</h2><p class="muted" style="margin:0 0 8px">Extra naira for the colour, the same at every size.</p><div id="pr-colours" style="display:grid;gap:8px;max-width:340px"></div></div>
+        </div>
+      </div>
+      <div class="about"><b>About this page</b>This is the price list for Uncollos. Pictures that already have a frame (Framed) and pictures the app frames for the customer (Unframed) have separate lists: switch at the top. Each shape of picture (4:5, 2:3 and so on) has its own sizes in inches. The top row, "Every category", is the starting price. A category row overrides it for that whole shelf, and a price set on one picture (in the Library) overrides the category. Frame style and colour add to the price of unframed pictures only. 3D view is free and on every artwork. Prices save as you type.</div>
+    </section>
+
+    <!-- Unpriced -->
+    <section id="view-unpriced" hidden>
+      <div class="pagehead"><div><h1>Unpriced</h1><span class="muted">These pictures are not in the app, because they have no price at any size.</span></div><button class="primary" data-go="prices">Set prices</button></div>
+      <p id="un-banner" class="bad" role="alert" hidden></p>
+      <div class="stats5" id="un-stats"></div>
+      <div class="two even" style="margin-top:20px">
+        <div><h2>By category</h2><div id="un-cats"></div></div>
+        <div class="card"><h2>Pictures with no price</h2><div id="un-list"></div></div>
+      </div>
+      <div class="about"><b>About this page</b>A picture is shown in the app only when it has a price. This page lists what is waiting. A category marked "Category unpriced" has no price on any of its pictures: give the category (or the starting price) a price in Prices and sizes and the whole shelf goes live. For the odd one out inside a priced category, press Set price to give that picture its own price.</div>
     </section>
 
   </main>
 
+  </div>
   <div class="more" id="more" hidden>
+    <a href="#prices" data-view="prices">Prices and sizes</a>
+    <a href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
+    <div aria-disabled="true">Frames <em>Soon</em></div>
+    <div aria-disabled="true">Shipping <em>Soon</em></div>
+    <div aria-disabled="true">Events <em>Soon</em></div>
     <div aria-disabled="true">Orders <em>Soon</em></div>
     <div aria-disabled="true">Creators <em>Soon</em></div>
-    <div aria-disabled="true">Prices and sizes <em>Soon</em></div>
   </div>
   <nav class="float" id="nav" aria-label="Sections">
     <a href="#overview" data-view="overview">Overview</a>
     <a href="#upload" data-view="upload">Upload</a>
-    <a href="#library" data-view="library">Library <span class="count" id="nav-count"></span></a>
+    <a href="#library" data-view="library">Library <span class="count side-count"></span></a>
     <a href="#categories" data-view="categories">Categories</a>
     <button type="button" id="more-btn" aria-expanded="false" aria-controls="more">More</button>
   </nav>
 </div>
+<aside id="panel" hidden aria-label="One picture"></aside>
 <script src="/atelier/atelier.js"></script>
 </body>
 </html>

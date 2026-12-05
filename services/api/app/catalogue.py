@@ -1,6 +1,6 @@
-"""The catalogue: what art exists, its sizes, and the options and rates that price it.
+"""The catalogue: what art exists, the sizes it is sold in, and what each costs (the price list Dwayne sets in the Atelier).
 
-Small settings tables (categories, sizes, frame styles and colours, rates) are read together and kept for a
+Small settings tables (categories, sizes, prices, frame styles and colours) are read together and kept for a
 minute, so browsing does not ask the database five questions on every tap. Art itself is always read fresh.
 """
 
@@ -15,7 +15,8 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
-from app import db, pricing
+from app import db, pricelist
+from app.pricelist import PriceList, SizeOption
 
 CONFIG_SECONDS = 60
 ART_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,art,creator_name,category_id,categories(name)"
@@ -36,8 +37,8 @@ class Artwork(Camel):
     image_url: str | None = None
     art: dict | None = None
     creator_name: str
-    from_price: int | None = None  # None for a framed picture until its price is set in the Atelier
-    sizes: list[tuple[int, int]]
+    from_price: int  # the least it costs, already worked out by the server
+    sizes: list[tuple[float, float]]  # inches, smallest first: only the sizes that have a price
     framed: bool = False  # the frame is part of the picture: the app shows it as it is and never adds one
 
 
@@ -56,8 +57,7 @@ class QuoteLine(Camel):
 
 
 class Quote(Camel):
-    print_cm: tuple[int, int]
-    with_frame_cm: tuple[float, float]
+    size_in: tuple[float, float]
     lines: list[QuoteLine]
     total: int
     ready_in_days: int | None
@@ -66,10 +66,10 @@ class Quote(Camel):
 @dataclass(frozen=True)
 class Config:
     categories: list[dict]  # {id, name, is_published}, every category, published or not
-    sizes: dict[tuple[int, int], list[tuple[int, int]]]  # ratio -> sizes, smallest first
-    styles: dict[str, pricing.Style]
-    colours: dict[str, pricing.Colour]
-    rates: pricing.Rates
+    sizes: dict[tuple[int, int], list[SizeOption]]  # shape -> every size (published or not), smallest first
+    prices: PriceList
+    styles: dict[str, str]  # frame style key -> label
+    colours: dict[str, str]  # frame colour key -> label
     has_kind: bool  # False until migration 0005 is run: then every picture counts as a print and there are no examples
     has_framed: bool = False  # False until migration 0007 is run: then every picture counts as unframed
 
@@ -88,35 +88,49 @@ def _d(value) -> Decimal:
     return Decimal(str(value))  # via text, so a stored 12000.50 is exactly 12000.50
 
 
+def select_all(table: str, params: dict[str, str]) -> list[dict]:
+    """Every row, a thousand at a time (the database answers with at most that many per request)."""
+    rows: list[dict] = []
+    while True:
+        page = db.select(table, {**params, "limit": "1000", "offset": str(len(rows))})
+        rows += page
+        if len(page) < 1000:
+            return rows
+
+
 def _load_config() -> Config:
+    if not db.table_exists("size_options"):
+        # Migration 0008 (the price list) has not been run. Better to say so than to guess a price.
+        raise HTTPException(status_code=503, detail="Prices are not set up yet.")
     # "*" and .get(): a category with no is_published yet (before 0004 is run) counts as published, so nothing breaks in between.
     cats = [{"id": c["id"], "name": c["name"], "is_published": c.get("is_published", True)}
             for c in db.select("categories", {"select": "*", "order": "sort_order,name"})]
-    size_rows = db.select("print_sizes", {"select": "*", "order": "ratio_w,ratio_h,position"})
-    style_rows = db.select("frame_styles", {"select": "*", "active": "eq.true", "order": "sort_order"})
-    colour_rows = db.select("frame_colours", {"select": "*", "active": "eq.true", "order": "sort_order"})
-    rate_rows = db.select("price_settings", {"select": "*"})
-    if len(rate_rows) != 1 or not style_rows or not colour_rows:
-        # Prices cannot be worked out. Better to say so than to guess a price.
+    size_rows = select_all("size_options", {"select": "*", "order": "ratio_w,ratio_h,position,id"})
+    sizes: dict[tuple[int, int], list[SizeOption]] = {}
+    for r in size_rows:
+        ratio = (r["ratio_w"], r["ratio_h"])
+        sizes.setdefault(ratio, []).append(SizeOption(r["id"], ratio, float(r["width_in"]), float(r["height_in"]), bool(r["is_default"]), bool(r["published"]), r["position"]))
+    starting, by_category, by_artwork = {}, {}, {}
+    for r in select_all("size_prices", {"select": "*", "order": "id"}):
+        if r["artwork_id"]:
+            by_artwork[(r["framed"], r["size_id"], r["artwork_id"])] = r["amount"]
+        elif r["category_id"]:
+            by_category[(r["framed"], r["size_id"], r["category_id"])] = r["amount"]
+        else:
+            starting[(r["framed"], r["size_id"])] = r["amount"]
+    style_rows = db.select("frame_styles", {"select": "key,label", "active": "eq.true", "order": "sort_order"})
+    colour_rows = db.select("frame_colours", {"select": "key,label", "active": "eq.true", "order": "sort_order"})
+    if not style_rows or not colour_rows:
         raise HTTPException(status_code=503, detail="Prices are not set up yet.")
-    r = rate_rows[0]
-    has_kind = db.column_exists("artworks", "kind")
-    has_framed = db.column_exists("artworks", "is_framed")
-    sizes: dict[tuple[int, int], list[tuple[int, int]]] = {}
-    for s in size_rows:
-        sizes.setdefault((s["ratio_w"], s["ratio_h"]), []).append((s["width_cm"], s["height_cm"]))
+    prices = PriceList(
+        starting=starting, by_category=by_category, by_artwork=by_artwork,
+        style_extra={(r["style_key"], r["size_id"]): r["amount"] for r in select_all("frame_style_prices", {"select": "*"})},
+        colour_extra={r["colour_key"]: r["amount"] for r in select_all("frame_colour_prices", {"select": "*"})},
+    )
     return Config(
-        categories=cats,
-        sizes=sizes,
-        styles={s["key"]: pricing.Style(s["key"], s["label"], _d(s["width_cm"]), _d(s["price_per_metre"])) for s in style_rows},
-        colours={c["key"]: pricing.Colour(c["key"], c["label"], _d(c["price_multiplier"])) for c in colour_rows},
-        rates=pricing.Rates(
-            print_per_m2=_d(r["print_per_m2"]), mat_per_m2=_d(r["mat_per_m2"]), glass_per_m2=_d(r["glass_per_m2"]),
-            depth3d_per_m2=_d(r["depth3d_per_m2"]), mat_cm=_d(r["mat_cm"]), rabbet_cm=_d(r["rabbet_cm"]),
-            ready_in_days=r["ready_in_days"],
-        ),
-        has_kind=has_kind,
-        has_framed=has_framed,
+        categories=cats, sizes=sizes, prices=prices,
+        styles={r["key"]: r["label"] for r in style_rows}, colours={r["key"]: r["label"] for r in colour_rows},
+        has_kind=db.column_exists("artworks", "kind"), has_framed=db.column_exists("artworks", "is_framed"),
     )
 
 
@@ -131,10 +145,21 @@ def config() -> Config:
     return fresh
 
 
-def _from_price(cfg: Config, size: tuple[int, int]) -> int:
-    cheapest_style = min(cfg.styles.values(), key=lambda s: s.price_per_metre)
-    cheapest_colour = min(cfg.colours.values(), key=lambda c: c.price_multiplier)
-    return pricing.quote(cfg.rates, cheapest_style, cheapest_colour, size, depth3d=False).total
+def print_sizes_cm(cfg: Config) -> dict[tuple[int, int], list[tuple[float, float]]]:
+    """The published sizes of each shape in centimetres, for judging whether a picture is sharp enough to print at them."""
+    return {ratio: [(round(s.width_in * 2.54, 1), round(s.height_in * 2.54, 1)) for s in options if s.published] for ratio, options in cfg.sizes.items()}
+
+
+def for_sale(row: dict, cfg: Config) -> list[SizeOption]:
+    """The sizes this picture can be bought in: published, and priced for it."""
+    return pricelist.sizes_for_sale(cfg.sizes.get((row["ratio_w"], row["ratio_h"]), []), cfg.prices, bool(row.get("is_framed")), row["category_id"], row["id"])
+
+
+def from_price(row: dict, cfg: Config) -> int | None:
+    """The least this picture costs, or None when it has no price yet (then the app does not show it)."""
+    framed = bool(row.get("is_framed"))
+    found = [p for s in for_sale(row, cfg) if (p := cfg.prices.cheapest(framed, s.id, row["category_id"], row["id"], list(cfg.styles), list(cfg.colours))) is not None]
+    return min(found) if found else None
 
 
 def _columns(cfg: Config) -> str:
@@ -142,20 +167,14 @@ def _columns(cfg: Config) -> str:
 
 
 def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
-    if row.get("is_framed"):
-        # Already framed: shown as it is. Its price comes from the price list the Atelier will hold (not built yet), so none is shown.
-        return Artwork(
-            id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), tags=row["tags"] or [],
-            ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], art=row["art"], creator_name=row["creator_name"],
-            from_price=None, sizes=[], framed=True,
-        )
-    sizes = cfg.sizes.get((row["ratio_w"], row["ratio_h"]))
-    if not sizes:
-        return None  # a piece with no size to print it in cannot be bought, so it is not shown
+    options = for_sale(row, cfg)
+    cheapest = from_price(row, cfg)
+    if not options or cheapest is None:
+        return None  # a picture with no price yet is not shown in the app (the Atelier lists it as unpriced)
     return Artwork(
-        id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""),
-        tags=row["tags"] or [], ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], art=row["art"],
-        creator_name=row["creator_name"], from_price=_from_price(cfg, sizes[0]), sizes=sizes,
+        id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), tags=row["tags"] or [],
+        ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], art=row["art"], creator_name=row["creator_name"],
+        from_price=cheapest, sizes=[s.inches for s in options], framed=bool(row.get("is_framed")),
     )
 
 
@@ -272,22 +291,25 @@ def list_similar(artwork_id: str, count: int = 6) -> list[Artwork]:
     return close + rest
 
 
-def make_quote(artwork_id: str, size_index: int, style_key: str, colour_key: str, depth3d: bool) -> Quote | None:
-    """None if the piece does not exist. Raises 422 if the choice cannot be made (so a stale cart cannot be priced)."""
+def make_quote(artwork_id: str, size_index: int, style_key: str, colour_key: str) -> Quote | None:
+    """None if the piece does not exist or has no price. Raises 422 if the choice cannot be made (so a stale cart cannot be priced).
+    A framed picture ignores the frame style and colour: its frame is already in the picture."""
     cfg = config()
     row = _one(artwork_id, cfg)
     if not row:
         return None
-    if row.get("is_framed"):
-        raise HTTPException(status_code=422, detail="This picture is already framed. Its price is set in the Atelier, and that is not set up yet.")
-    sizes = cfg.sizes.get((row["ratio_w"], row["ratio_h"])) or []
-    style, colour = cfg.styles.get(style_key), cfg.colours.get(colour_key)
-    if not (0 <= size_index < len(sizes)):
+    options = for_sale(row, cfg)
+    if not options:
+        return None
+    if not (0 <= size_index < len(options)):
         raise HTTPException(status_code=422, detail="That size is not available for this piece.")
-    if not style or not colour:
+    framed = bool(row.get("is_framed"))
+    if not framed and (style_key not in cfg.styles or colour_key not in cfg.colours):
         raise HTTPException(status_code=422, detail="That frame is not available.")
-    q = pricing.quote(cfg.rates, style, colour, sizes[size_index], depth3d)
-    return Quote(
-        print_cm=q.print_cm, with_frame_cm=q.with_frame_cm, lines=[QuoteLine(label=l, amount=a) for l, a in q.lines],
-        total=q.total, ready_in_days=q.ready_in_days,
-    )
+    size = options[size_index]
+    found = cfg.prices.total(framed, size.id, row["category_id"], row["id"], None if framed else style_key, None if framed else colour_key)
+    if found is None:
+        raise HTTPException(status_code=422, detail="That size is not available for this piece.")
+    total, lines = found
+    labels = {"Frame style": f"Frame: {cfg.styles.get(style_key, '')}", "Frame colour": f"Colour: {cfg.colours.get(colour_key, '')}"}
+    return Quote(size_in=size.inches, lines=[QuoteLine(label=labels.get(l, f"Picture, {size.label}" if l == "Picture" else l), amount=a) for l, a in lines], total=total, ready_in_days=None)

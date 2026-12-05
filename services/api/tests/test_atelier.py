@@ -46,7 +46,7 @@ def fake(monkeypatch):
             return []
         return {**TABLES}[table]
 
-    def insert(table, row):
+    def insert(table, row, explain=False):
         if f.fail_insert:
             raise auth.HTTPException(status_code=503, detail="Could not save. Try again.")
         f.inserted.append((table, row))
@@ -137,8 +137,8 @@ def test_an_upload_is_stored_twice_then_saved_as_a_draft(fake):
     assert row["original_path"] == f"Uncollos/originals/{row['id']}"
     assert all(name == row["id"] for _, name, _, _, _ in fake.uploads)
     assert body["ratio"] == [3, 4] and body["status"] == "draft" and body["category"] == "Landscape"
-    # 1800 x 2400 px is 30.5 x 40.6 cm at 150 dpi: only the smallest (30 x 40) size is sharp
-    assert (body["sizesSharp"], body["sizesTotal"], body["maxSharpCm"]) == (1, 2, [30.5, 40.6])
+    # 1800 x 2400 px is 30.5 x 40.6 cm at 150 dpi: both sizes (9 x 12 and 12 x 16 in) are sharp
+    assert (body["sizesSharp"], body["sizesTotal"], body["maxSharpCm"]) == (2, 2, [30.5, 40.6])
 
 
 def test_publish_makes_it_live(fake):

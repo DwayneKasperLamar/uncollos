@@ -17,7 +17,6 @@ class QuoteRequest(Camel):
     size_index: int = Field(ge=0)
     colour: str
     style: str
-    depth3d: bool = False
 
 
 @router.get("/categories")
@@ -65,8 +64,8 @@ def example(example_id: str) -> Example:
 
 @router.post("/quote")
 def quote(body: QuoteRequest) -> Quote:
-    """The price of one choice (size, frame, print). The phone shows this and never works it out itself."""
-    result = catalogue.make_quote(body.artwork_id, body.size_index, body.style, body.colour, body.depth3d)
+    """The price of one choice (size, frame style and colour). The phone shows this and never works it out itself."""
+    result = catalogue.make_quote(body.artwork_id, body.size_index, body.style, body.colour)
     if not result:
         raise HTTPException(status_code=404, detail="Artwork not found")
     return result

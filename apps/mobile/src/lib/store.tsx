@@ -21,7 +21,7 @@ type Store = State & {
 const Ctx = createContext<Store | null>(null);
 
 const same = (a: Recipe, b: Recipe) =>
-  a.artworkId === b.artworkId && a.sizeIndex === b.sizeIndex && a.colour === b.colour && a.style === b.style && a.depth3d === b.depth3d;
+  a.artworkId === b.artworkId && a.sizeIndex === b.sizeIndex && a.colour === b.colour && a.style === b.style;
 
 // Phone-side state only: who is signed in (mock until the server exists), what is saved, what is in the cart.
 // The cart holds recipes, never prices. The server prices them again when you pay.

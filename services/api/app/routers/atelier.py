@@ -45,6 +45,8 @@ class AtelierArtwork(Camel):
     title_by: Literal["upload", "ai", "staff"] = "upload"  # who last set the title; AI never overwrites "staff"
     needs_name: bool = False  # the title still looks like a file name (IMG_8841) and nobody has named it
     framed: bool = False  # the frame is part of the picture: the app shows it as it is and never adds one
+    priced: bool | None = None  # has a price at some size, so the app shows it (None: not known, for an example or before 0008)
+    from_price: int | None = None  # the least it costs
 
 
 class AtelierCategory(Camel):
@@ -61,14 +63,25 @@ def _cat(row: dict) -> AtelierCategory:
 
 def _shape(row: dict) -> AtelierArtwork:
     out = _shape_plain(row)
+    cfg = _config_or_none()
+    if cfg and out.kind == "print":
+        out.from_price = catalogue.from_price(row, cfg)
+        out.priced = out.from_price is not None
     if out.width_px and out.height_px and out.kind == "print" and not out.framed:  # an example is not printed, and a framed picture is sold as it is: no print advice for either
-        try:
-            cfg = catalogue.config()
-        except HTTPException:
+        if not cfg:
             return out  # prices not set up: no print advice rather than wrong advice
-        fit = photos.fit(out.width_px, out.height_px, out.ratio, cfg.sizes.get(out.ratio, []), list(cfg.sizes.keys()))
+        cm = catalogue.print_sizes_cm(cfg)
+        fit = photos.fit(out.width_px, out.height_px, out.ratio, cm.get(out.ratio, []), [r for r, v in cm.items() if v])
         out.sizes_total, out.sizes_sharp, out.max_sharp_cm, out.warnings, out.note = fit.sizes_total, fit.sizes_sharp, fit.max_sharp_cm, fit.warnings, fit.note
     return out
+
+
+def _config_or_none() -> "catalogue.Config | None":
+    """The catalogue settings, or None when they cannot be read (prices not set up yet): staff pages still work then."""
+    try:
+        return catalogue.config()
+    except HTTPException:
+        return None
 
 
 def _shape_plain(row: dict) -> AtelierArtwork:
@@ -195,9 +208,10 @@ def upload_artwork(
         _need_framed_column()
     data = file.file.read(photos.MAX_UPLOAD_BYTES + 1)
 
-    cfg = catalogue.config()
+    cfg = _config_or_none()
+    shapes = [r for r, v in catalogue.print_sizes_cm(cfg).items() if v] if cfg else []
     try:
-        done = photos.process(data, list(cfg.sizes.keys()))
+        done = photos.process(data, shapes)
     except photos.PhotoError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
@@ -217,7 +231,7 @@ def upload_artwork(
             **({"kind": "example"} if kind == "example" else {}),  # only sent when needed, so a print works before 0005 is run
             **({"is_framed": True} if framed else {}),  # likewise before 0007
             **({"title_by": "ai"} if title_by == "ai" and db.column_exists("artworks", "title_by") else {}),
-        })
+        }, explain=True)
     except HTTPException:
         cloudinary_store.destroy(shown["public_id"])
         if original:
@@ -225,7 +239,7 @@ def upload_artwork(
         raise
     log.info("artwork %s uploaded by %s", art_id, user.email)
 
-    row = {**row, "categories": {"name": next((c["name"] for c in cfg.categories if c["id"] == category_id), "")}}
+    row = {**row, "categories": {"name": db.select("categories", {"select": "name", "id": f"eq.{category_id}", "limit": "1"})[0]["name"]}}
     return _shape(row)  # carries the print advice and any warnings, the same as the library will show later
 
 
