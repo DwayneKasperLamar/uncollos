@@ -33,6 +33,14 @@ def configured() -> bool:
     return bool(settings.cloudinary_cloud_name and settings.cloudinary_api_key and settings.cloudinary_api_secret)
 
 
+def sized(url: str | None, width: int) -> str | None:
+    """A smaller copy of one of our own pictures for lists, made by Cloudinary on the fly (a 1600 px picture is far too heavy
+    for a grid of small cards). Anything that is not a Cloudinary address has no smaller copy: None, and the full picture is used."""
+    if url and "res.cloudinary.com" in url and "/upload/" in url:
+        return url.replace("/upload/", f"/upload/w_{width},c_limit,q_auto,f_auto/", 1)
+    return None
+
+
 def folder(kind: str) -> str:
     return f"{settings.cloudinary_root_folder}/{kind}"
 

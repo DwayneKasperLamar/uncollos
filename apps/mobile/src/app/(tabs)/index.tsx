@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Image, Pressable, ScrollView, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Icon } from '@/components/icons';
 import { ExampleMasonry, Masonry } from '@/components/Masonry';
@@ -23,19 +23,55 @@ export default function Home() {
   const [cats, setCats] = useState<string[]>(['All']);
   const [cat, setCat] = useState('All');
   const [items, setItems] = useState<Artwork[]>([]);
+  const [next, setNext] = useState<number | null>(null); // where the following page starts; null = nothing more to load
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [examples, setExamples] = useState<Example[]>([]);
   const [status, setStatus] = useState<Status>('loading');
+  // Answers that arrive after the person has already picked another category are ignored.
+  const request = useRef(0);
 
   const load = useCallback(
-    (category: string) =>
+    (category: string) => {
+      const mine = ++request.current;
       // Examples are a bonus: if asking for them fails, the shelves still show.
-      Promise.all([category === IN_ROOM ? Promise.resolve(null) : listArtworks(category), listCategories(), listExamples().catch(() => [] as Example[])])
-        .then(([list, categories, ex]) => { if (list) setItems(list); setCats(['All', ...categories]); setExamples(ex); setStatus('ready'); })
-        .catch(() => setStatus('offline')),
+      return Promise.all([category === IN_ROOM ? Promise.resolve(null) : listArtworks(category), listCategories(), listExamples().catch(() => [] as Example[])])
+        .then(([page, categories, ex]) => {
+          if (mine !== request.current) return;
+          if (page) { setItems(page.items); setNext(page.next); }
+          setCats(['All', ...categories]); setExamples(ex); setStatus('ready');
+        })
+        .catch(() => { if (mine === request.current) setStatus('offline'); })
+        .finally(() => { if (mine === request.current) setRefreshing(false); });
+    },
     [],
   );
   useEffect(() => { void load('All'); }, [load]);
-  const pick = (category: string) => { setCat(category); setStatus('loading'); void load(category); };
+  const pick = (category: string) => { setCat(category); setStatus('loading'); setNext(null); void load(category); };
+
+  // The next page, when the person scrolls near the end of what is loaded.
+  const more = () => {
+    if (next === null || loadingMore || cat === IN_ROOM || status !== 'ready') return;
+    const mine = request.current;
+    setLoadingMore(true);
+    listArtworks(cat, next)
+      .then((page) => { if (mine !== request.current) return; setItems((old) => [...old, ...page.items.filter((a) => !old.some((o) => o.id === a.id))]); setNext(page.next); })
+      .catch(() => {}) // a failed page just stops here; scrolling to the end again tries once more
+      .finally(() => setLoadingMore(false));
+  };
+
+  // Android's back button: inside a category it goes back to All; only on All does it leave the app.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (cat === 'All') return false;
+        pick('All');
+        return true;
+      });
+      return () => sub.remove();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cat]),
+  );
 
   const count = cart.reduce((a, l) => a + l.qty, 0);
 
@@ -77,13 +113,14 @@ export default function Home() {
           <Text color="muted" size={12} weight={500}>No art in this category. Try another one.</Text>
         </View>
       ) : cat === IN_ROOM ? (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-          <ExampleMasonry items={examples} onOpen={(e) => router.push({ pathname: '/example/[id]', params: { id: e.id } })} />
-        </ScrollView>
+        <ExampleMasonry items={examples} onOpen={(e) => router.push({ pathname: '/example/[id]', params: { id: e.id } })} />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-          <Masonry items={items} saved={saved} onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)} />
-        </ScrollView>
+        <Masonry
+          items={items} saved={saved}
+          onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)}
+          onEndReached={more} loadingMore={loadingMore}
+          refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(cat); }}
+        />
       )}
     </Screen>
   );

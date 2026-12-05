@@ -1,7 +1,7 @@
 // STANDS IN FOR THE SERVER. Delete this folder when the Python service answers these same questions.
 // Everything the real server decides (what art exists, what it costs, what is in stock) is decided here
 // and returned as plain data, so the screens are written the way they will work against the real thing.
-import type { Artwork, Example, FrameColour, FrameStyle, Quote, Recipe } from '../types';
+import type { Artwork, Example, FrameColour, FrameStyle, Page, Quote, Recipe } from '../types';
 
 const CATEGORIES = ['Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
 
@@ -65,8 +65,16 @@ export async function listCategories(): Promise<string[]> {
   return wait(CATEGORIES);
 }
 
-export async function listArtworks(category?: string): Promise<Artwork[]> {
-  return wait(SEEDS.filter((s) => !category || category === 'All' || s.category === category).map(toArtwork));
+export const PAGE_SIZE = 24;
+
+/** Same shape as the real server: a page and where the next one starts (null on the last). */
+function paged(list: Seed[], offset: number, limit: number): Page<Artwork> {
+  const end = offset + limit;
+  return { items: list.slice(offset, end).map(toArtwork), next: end < list.length ? end : null };
+}
+
+export async function listArtworks(category?: string, offset = 0, limit = PAGE_SIZE): Promise<Page<Artwork>> {
+  return wait(paged(SEEDS.filter((s) => !category || category === 'All' || s.category === category), offset, limit));
 }
 
 export async function getArtwork(id: string): Promise<Artwork | null> {
@@ -74,10 +82,10 @@ export async function getArtwork(id: string): Promise<Artwork | null> {
   return wait(found ? toArtwork(found) : null);
 }
 
-export async function searchArtworks(query: string): Promise<Artwork[]> {
+export async function searchArtworks(query: string, offset = 0): Promise<Page<Artwork>> {
   const q = query.trim().toLowerCase();
-  if (!q) return wait([]);
-  return wait(SEEDS.filter((s) => [s.title, s.category, ...s.tags].some((t) => t.toLowerCase().includes(q))).map(toArtwork));
+  if (!q) return wait({ items: [], next: null });
+  return wait(paged(SEEDS.filter((s) => [s.title, s.category, ...s.tags].some((t) => t.toLowerCase().includes(q))), offset, PAGE_SIZE));
 }
 
 /** Similar art: same category or a shared tag first, then the rest. */

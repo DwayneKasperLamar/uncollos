@@ -1,6 +1,6 @@
 """Public store endpoints. Anyone may browse the shelf; buying (later) requires sign-in."""
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import Field
 
 from app import catalogue
@@ -10,6 +10,12 @@ router = APIRouter(prefix="/v1", tags=["catalogue"])
 
 Limit = Query(50, ge=1, le=100)
 Offset = Query(0, ge=0)
+
+
+def _next(response: Response, next_offset: int | None) -> None:
+    """Where the next page starts, in a header, so the phone keeps asking until there is none. Absent on the last page."""
+    if next_offset is not None:
+        response.headers["X-Next-Offset"] = str(next_offset)
 
 
 class QuoteRequest(Camel):
@@ -25,14 +31,18 @@ def categories() -> list[str]:
 
 
 @router.get("/artworks", response_model_exclude_none=True)
-def artworks(category: str | None = Query(None, max_length=60), limit: int = Limit, offset: int = Offset) -> list[Artwork]:
-    return catalogue.list_artworks(category, limit, offset)
+def artworks(response: Response, category: str | None = Query(None, max_length=60), limit: int = Limit, offset: int = Offset) -> list[Artwork]:
+    items, next_offset = catalogue.page_artworks(category, limit, offset)
+    _next(response, next_offset)
+    return items
 
 
 # Declared before /artworks/{id}, or "search" would be taken for an id.
 @router.get("/artworks/search", response_model_exclude_none=True)
-def search(q: str = Query("", max_length=100), limit: int = Limit, offset: int = Offset) -> list[Artwork]:
-    return catalogue.search_artworks(q, limit, offset)
+def search(response: Response, q: str = Query("", max_length=100), limit: int = Limit, offset: int = Offset) -> list[Artwork]:
+    items, next_offset = catalogue.page_search(q, limit, offset)
+    _next(response, next_offset)
+    return items
 
 
 @router.get("/artworks/{artwork_id}", response_model_exclude_none=True)

@@ -21,6 +21,7 @@ app.add_middleware(
     allow_origins=settings.cors_origin_list,
     allow_methods=["*"],
     allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["X-Next-Offset"],  # so the web build of the app can read where the next page starts
 )
 
 

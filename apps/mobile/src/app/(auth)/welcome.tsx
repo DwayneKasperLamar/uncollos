@@ -16,7 +16,7 @@ export default function Welcome() {
   const { c } = useTheme();
   const [art, setArt] = useState<Artwork | null>(null);
   const turn = useSharedValue(-14);
-  useEffect(() => { listArtworks().then((a) => setArt(a[0] ?? null)).catch(() => {}); }, []);
+  useEffect(() => { listArtworks(undefined, 0, 1).then((p) => setArt(p.items[0] ?? null)).catch(() => {}); }, []);
   useEffect(() => { turn.value = withRepeat(withSequence(withTiming(14, { duration: 3800, easing: Easing.inOut(Easing.sin) }), withTiming(-14, { duration: 3800, easing: Easing.inOut(Easing.sin) })), -1); }, [turn]);
   const sway = useAnimatedStyle(() => ({ transform: [{ perspective: 700 }, { rotateY: `${turn.value}deg` }, { rotateX: '3deg' }] }));
 

@@ -1,7 +1,7 @@
 // Asks the Uncollos server (services/api) the same questions the mock answers. The server decides what art
 // exists and what it costs; this file only carries the question there and the answer back.
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
-import type { Artwork, Example, Quote, Recipe } from './types';
+import type { Artwork, Example, Page, Quote, Recipe } from './types';
 
 // Read exactly like this: Expo only swaps in values written as process.env.EXPO_PUBLIC_NAME.
 export const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
@@ -26,13 +26,23 @@ async function getJson<T>(path: string): Promise<T> {
 
 export const listCategories = () => getJson<string[]>('/v1/categories');
 
-export const listArtworks = (category?: string) =>
-  getJson<Artwork[]>(`/v1/artworks${category && category !== 'All' ? `?category=${encodeURIComponent(category)}` : ''}`);
+/** A page is a few pictures, not the whole shop: the server says (X-Next-Offset) where the next page starts, and says nothing on the last one. */
+export const PAGE_SIZE = 24;
 
-export async function searchArtworks(query: string): Promise<Artwork[]> {
+async function getPage<T>(path: string): Promise<Page<T>> {
+  const res = await call(path);
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  const next = Number(res.headers.get('X-Next-Offset'));
+  return { items: (await res.json()) as T[], next: res.headers.get('X-Next-Offset') !== null && Number.isFinite(next) ? next : null };
+}
+
+export const listArtworks = (category?: string, offset = 0, limit = PAGE_SIZE) =>
+  getPage<Artwork>(`/v1/artworks?limit=${limit}&offset=${offset}${category && category !== 'All' ? `&category=${encodeURIComponent(category)}` : ''}`);
+
+export async function searchArtworks(query: string, offset = 0): Promise<Page<Artwork>> {
   const q = query.trim();
-  if (!q) return [];
-  return getJson<Artwork[]>(`/v1/artworks/search?q=${encodeURIComponent(q)}`);
+  if (!q) return { items: [], next: null };
+  return getPage<Artwork>(`/v1/artworks/search?q=${encodeURIComponent(q)}&limit=${PAGE_SIZE}&offset=${offset}`);
 }
 
 export async function getArtwork(id: string): Promise<Artwork | null> {

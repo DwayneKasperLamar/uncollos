@@ -15,10 +15,12 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
-from app import db, pricelist
+from app import cloudinary_store, db, pricelist
 from app.pricelist import PriceList, SizeOption
 
 CONFIG_SECONDS = 60
+THUMB_WIDTH = 640  # px; the grid shows two columns, so this is sharp on any phone
+MAX_RAW_PAGES = 6  # how many database pages one request may read while looking for pictures that have a price
 ART_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,art,creator_name,category_id,categories(name)"
 
 
@@ -35,6 +37,7 @@ class Artwork(Camel):
     tags: list[str]
     ratio: tuple[int, int]
     image_url: str | None = None
+    thumb_url: str | None = None  # a small copy for grids and lists; the full picture is imageUrl
     art: dict | None = None
     creator_name: str
     from_price: int  # the least it costs, already worked out by the server
@@ -48,6 +51,7 @@ class Example(Camel):
     id: str
     title: str
     image_url: str
+    thumb_url: str | None = None
     ratio: tuple[int, int]
 
 
@@ -173,7 +177,7 @@ def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
         return None  # a picture with no price yet is not shown in the app (the Atelier lists it as unpriced)
     return Artwork(
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), tags=row["tags"] or [],
-        ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], art=row["art"], creator_name=row["creator_name"],
+        ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], thumb_url=cloudinary_store.sized(row["image_url"], THUMB_WIDTH), art=row["art"], creator_name=row["creator_name"],
         from_price=cheapest, sizes=[s.inches for s in options], framed=bool(row.get("is_framed")),
     )
 
@@ -204,11 +208,32 @@ def list_categories() -> list[str]:
     return [c["name"] for c in config().categories if c["is_published"]]
 
 
-def list_artworks(category: str | None, limit: int, offset: int) -> list[Artwork]:
+def _page(cfg: Config, extra: dict[str, str], limit: int, offset: int, inner_category: bool = False) -> tuple[list[Artwork], int | None]:
+    """One page of pictures that are for sale, and where the next page starts (None: that was the last one).
+    Pictures with no price are dropped after the database cuts its page, so a page can come back short even when more exist:
+    the next offset says exactly where to go on, and a page is never empty while pictures remain (a few database pages are read to find some)."""
+    found: list[Artwork] = []
+    at = offset
+    for _ in range(MAX_RAW_PAGES):
+        rows = _shelf(cfg, extra, limit, at, inner_category=inner_category)
+        found += _shape(rows, cfg)
+        at += len(rows)
+        if len(rows) < limit:
+            return found, None
+        if found:
+            break
+    return found, at
+
+
+def page_artworks(category: str | None, limit: int, offset: int) -> tuple[list[Artwork], int | None]:
     cfg = config()
     if category and category != "All":
-        return _shape(_shelf(cfg, {"categories.name": f"eq.{category}"}, limit, offset, inner_category=True), cfg)
-    return _shape(_shelf(cfg, {}, limit, offset), cfg)
+        return _page(cfg, {"categories.name": f"eq.{category}"}, limit, offset, inner_category=True)
+    return _page(cfg, {}, limit, offset)
+
+
+def list_artworks(category: str | None, limit: int, offset: int) -> list[Artwork]:
+    return page_artworks(category, limit, offset)[0]
 
 
 def _clean_words(text: str) -> str:
@@ -216,16 +241,20 @@ def _clean_words(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s-]|_", " ", text).split())[:50]
 
 
-def search_artworks(query: str, limit: int, offset: int) -> list[Artwork]:
+def page_search(query: str, limit: int, offset: int) -> tuple[list[Artwork], int | None]:
     words = _clean_words(query).lower()
     if not words:
-        return []
+        return [], None
     cfg = config()
     match = [f'search_text.ilike."*{words}*"']
     in_category = [c["id"] for c in cfg.categories if c["is_published"] and words in c["name"].lower()]
     if in_category:
         match.append(f"category_id.in.({','.join(in_category)})")
-    return _shape(_shelf(cfg, {"or": f"({','.join(match)})"}, limit, offset), cfg)
+    return _page(cfg, {"or": f"({','.join(match)})"}, limit, offset)
+
+
+def search_artworks(query: str, limit: int, offset: int) -> list[Artwork]:
+    return page_search(query, limit, offset)[0]
 
 
 EXAMPLE_COLUMNS = "id,title,ratio_w,ratio_h,image_url"
@@ -234,7 +263,7 @@ EXAMPLE_COLUMNS = "id,title,ratio_w,ratio_h,image_url"
 def _to_example(row: dict) -> Example | None:
     if not row.get("image_url"):
         return None
-    return Example(id=row["id"], title=row["title"], image_url=row["image_url"], ratio=(row["ratio_w"], row["ratio_h"]))
+    return Example(id=row["id"], title=row["title"], image_url=row["image_url"], thumb_url=cloudinary_store.sized(row["image_url"], THUMB_WIDTH), ratio=(row["ratio_w"], row["ratio_h"]))
 
 
 def list_examples(limit: int, offset: int) -> list[Example]:

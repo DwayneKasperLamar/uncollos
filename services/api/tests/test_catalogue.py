@@ -264,7 +264,7 @@ def test_shelves_and_search_leave_examples_out(fake_database):
 def test_examples_are_listed_with_no_price(fake_database, monkeypatch):
     monkeypatch.setattr(db, "select", lambda table, params: (fake_database.append((table, params)) or [EXAMPLE_ROW]) if table == "artworks" else TABLES[table])
     body = client.get("/v1/examples").json()
-    assert body == [{"id": EX_A, "title": "Room Scene One", "imageUrl": EXAMPLE_ROW["image_url"], "ratio": [7, 10]}]
+    assert body == [{"id": EX_A, "title": "Room Scene One", "imageUrl": EXAMPLE_ROW["image_url"], "thumbUrl": EXAMPLE_ROW["image_url"].replace("/upload/", "/upload/w_640,c_limit,q_auto,f_auto/"), "ratio": [7, 10]}]
     assert "fromPrice" not in body[0] and "sizes" not in body[0]
     sent = [p for t, p in fake_database if t == "artworks"][0]
     assert sent["kind"] == "eq.example" and sent["status"] == "eq.live"
@@ -358,3 +358,54 @@ def test_the_framed_column_is_only_asked_for_when_it_exists(fake_database, monke
     monkeypatch.setattr(db, "column_exists", lambda table, column: column != "is_framed")
     client.get("/v1/artworks")
     assert "is_framed" not in [p for t, p in fake_database if t == "artworks"][0]["select"]
+
+
+# ---- paging and small copies for lists -----------------------------------------------------------------
+
+@pytest.fixture
+def paged(monkeypatch):
+    """The artworks table, cut into pages by limit and offset the way the real database does."""
+    rows: list = []
+
+    def fake_select(table, params):
+        if table != "artworks":
+            return TABLES[table]
+        start = int(params.get("offset", 0))
+        return rows[start:start + int(params["limit"])]
+
+    monkeypatch.setattr(db, "select", fake_select)
+    catalogue.clear_cache()
+    return rows
+
+
+def test_a_full_page_says_where_the_next_one_starts_and_the_last_page_says_nothing(paged):
+    paged[:] = [ARTWORKS[0], ARTWORKS[1], ARTWORKS[2]]
+    first = client.get("/v1/artworks", params={"limit": 2})
+    assert [a["id"] for a in first.json()] == [ART_A, ART_B] and first.headers["x-next-offset"] == "2"
+    last = client.get("/v1/artworks", params={"limit": 2, "offset": 2})
+    assert last.json() == [] and "x-next-offset" not in last.headers  # the only one left has no price
+    everything = client.get("/v1/artworks")
+    assert len(everything.json()) == 2 and "x-next-offset" not in everything.headers
+
+
+def test_a_page_goes_past_pictures_with_no_price_so_paging_never_stops_early(paged):
+    paged[:] = [ARTWORKS[2], ARTWORKS[2], ARTWORKS[0], ARTWORKS[1]]  # two unpriced pictures first
+    page = client.get("/v1/artworks", params={"limit": 2})
+    assert [a["id"] for a in page.json()] == [ART_A, ART_B] and page.headers["x-next-offset"] == "4"  # a full page cannot know it was the last
+    assert client.get("/v1/artworks", params={"limit": 2, "offset": 4}).json() == []
+    one = client.get("/v1/artworks", params={"limit": 1})
+    assert [a["id"] for a in one.json()] == [ART_A] and one.headers["x-next-offset"] == "3"
+
+
+def test_search_pages_the_same_way(paged):
+    paged[:] = [ARTWORKS[0], ARTWORKS[1]]
+    page = client.get("/v1/artworks/search", params={"q": "sun", "limit": 1})
+    assert len(page.json()) == 1 and page.headers["x-next-offset"] == "1"
+
+
+def test_lists_carry_a_small_copy_of_our_own_pictures_only(paged):
+    cloud = "https://res.cloudinary.com/demo/image/upload/v1/Uncollos/artworks/a.jpg"
+    paged[:] = [{**ARTWORKS[0], "image_url": cloud}, {**ARTWORKS[1], "image_url": "https://example.com/b.jpg"}]
+    first, second = client.get("/v1/artworks").json()
+    assert first["imageUrl"] == cloud and first["thumbUrl"] == "https://res.cloudinary.com/demo/image/upload/w_640,c_limit,q_auto,f_auto/v1/Uncollos/artworks/a.jpg"
+    assert "thumbUrl" not in second  # not ours to resize: the app uses the full picture

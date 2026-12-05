@@ -1,20 +1,28 @@
-import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/ui';
-import { listArtworks } from '@/lib/api';
+import { getArtwork } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import type { Artwork } from '@/lib/types';
 
 export default function Saved() {
   const router = useRouter();
   const { saved, toggleSaved } = useStore();
-  const [all, setAll] = useState<Artwork[]>([]);
-  useEffect(() => { listArtworks().then(setAll).catch(() => {}); }, []);
-  const items = saved.map((id) => all.find((a) => a.id === id)).filter((a): a is Artwork => !!a);
+  // Only the saved pictures are asked for, one by one (the shelves are paged, so "everything" is not at hand). Each is asked once.
+  const [byId, setById] = useState<Record<string, Artwork>>({});
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    const missing = saved.filter((id) => !asked.current.has(id));
+    missing.forEach((id) => asked.current.add(id));
+    if (!missing.length) return;
+    void Promise.all(missing.map((id) => getArtwork(id).catch(() => { asked.current.delete(id); return null; })))
+      .then((found) => setById((old) => ({ ...old, ...Object.fromEntries(found.filter((a): a is Artwork => !!a).map((a) => [a.id, a])) })));
+  }, [saved]);
+  const items = saved.map((id) => byId[id]).filter((a): a is Artwork => !!a);
 
   return (
     <Screen bottom={false}>
@@ -29,9 +37,7 @@ export default function Saved() {
           <Text color="muted" size={12} weight={500} align="center">Tap the heart on any artwork and it will wait for you here.</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-          <Masonry items={items} saved={saved} onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)} />
-        </ScrollView>
+        <Masonry items={items} saved={saved} onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)} />
       )}
     </Screen>
   );

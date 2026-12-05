@@ -10,6 +10,8 @@ export type Artwork = {
   ratio: [number, number];
   /** Where the picture is. While the server is a mock, `art` describes a picture drawn on the phone. */
   imageUrl?: string;
+  /** A small copy for grids and lists (far lighter than imageUrl). Absent when the server has none: use imageUrl. */
+  thumbUrl?: string;
   art?: { kind: ArtKind; palette: string[]; seed: number };
   creatorName: string;
   /** The least it costs, already worked out by the server. A picture with no price is not sent at all. */
@@ -25,9 +27,13 @@ export type Example = {
   id: string;
   title: string;
   imageUrl: string;
+  thumbUrl?: string;
   /** Width and height ratio, e.g. [7, 10]. */
   ratio: [number, number];
 };
+
+/** One page of a long list. `next` is where the following page starts, or null when this was the last one. */
+export type Page<T> = { items: T[]; next: number | null };
 
 export type FrameColour = 'oak' | 'walnut' | 'black' | 'white';
 export type FrameStyle = 'slim' | 'classic' | 'gallery';

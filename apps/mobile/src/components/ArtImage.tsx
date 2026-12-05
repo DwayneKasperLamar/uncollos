@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
-import { View, Image, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { Artwork } from '@/lib/types';
 
@@ -110,11 +111,15 @@ function scene(kind: NonNullable<Artwork['art']>['kind'], P: string[], seed: num
   return out;
 }
 
-export function ArtImage({ art, style, fill }: { art: Pick<Artwork, 'art' | 'imageUrl' | 'ratio' | 'title'>; style?: StyleProp<ViewStyle>; fill?: boolean }) {
+/** `small`: for grids and lists. Uses the server's small copy (a few dozen KB instead of a full-size picture), so a grid of many
+ *  pictures scrolls smoothly and does not run the phone out of memory. Detail screens leave it off and get the full picture. */
+export function ArtImage({ art, style, fill, small }: { art: Pick<Artwork, 'art' | 'imageUrl' | 'thumbUrl' | 'ratio' | 'title'>; style?: StyleProp<ViewStyle>; fill?: boolean; small?: boolean }) {
   const [rw, rh] = art.ratio;
   const box: StyleProp<ViewStyle> = [fill ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' } : { width: '100%', aspectRatio: rw / rh, overflow: 'hidden' }, style];
   if (art.imageUrl) {
-    return <Image source={{ uri: art.imageUrl }} accessibilityLabel={art.title} style={box as never} resizeMode="cover" />;
+    const uri = small && art.thumbUrl ? art.thumbUrl : art.imageUrl;
+    // expo-image keeps pictures it has loaded (memory and disk), fades them in, and reuses a recycled list cell cleanly (recyclingKey).
+    return <Image source={{ uri }} recyclingKey={uri} accessibilityLabel={art.title} style={box as never} contentFit="cover" transition={180} cachePolicy="memory-disk" />;
   }
   const W = 300, H = Math.round((300 * rh) / rw);
   const a = art.art!;

@@ -1,5 +1,6 @@
-import { Pressable, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { type ReactElement } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { ArtImage } from './ArtImage';
 import { Icon } from './icons';
 import { GlassFill, Text, money, tap } from './ui';
@@ -7,36 +8,59 @@ import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 import type { Artwork, Example } from '@/lib/types';
 
-// Two columns of different heights, like Pinterest: each piece goes into the shorter column.
-export function Masonry({ items, saved, onOpen, onToggleSave }: { items: Artwork[]; saved: string[]; onOpen: (a: Artwork) => void; onToggleSave: (a: Artwork) => void }) {
-  const cols: Artwork[][] = [[], []];
-  const heights = [0, 0];
-  items.forEach((a) => {
-    const i = heights[0] <= heights[1] ? 0 : 1;
-    cols[i].push(a);
-    heights[i] += a.ratio[1] / a.ratio[0] + 0.28;
-  });
-  let n = 0;
+// Two columns of different heights, like Pinterest. Built on FlashList: only the cards near the screen exist at any moment, so a
+// long shop scrolls smoothly and does not use up the phone's memory (a plain ScrollView would load every picture at once).
+// It is the scroll view itself, so a screen puts it where the list goes and does NOT wrap it in a ScrollView.
+const GAP = 8;
+const SIDE = 12;
+
+type GridProps<T> = {
+  items: T[];
+  renderCard: (item: T) => ReactElement;
+  /** Asked for the next page when the person nears the end. */
+  onEndReached?: () => void;
+  /** Show a small spinner at the end while the next page loads. */
+  loadingMore?: boolean;
+  /** Pull down to refresh. */
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  /** Space left at the bottom so the floating tab bar never covers the last row. */
+  bottomPad?: number;
+  tapsKeepKeyboard?: boolean;
+};
+
+function Grid<T extends { id: string }>({ items, renderCard, onEndReached, loadingMore, refreshing, onRefresh, bottomPad = 120, tapsKeepKeyboard }: GridProps<T>) {
+  const { c } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-      {cols.map((col, ci) => (
-        <View key={ci} style={{ flex: 1, gap: 14 }}>
-          {col.map((a) => (
-            <Card key={a.id} art={a} index={n++} saved={saved.includes(a.id)} onOpen={() => onOpen(a)} onToggleSave={() => onToggleSave(a)} />
-          ))}
-        </View>
-      ))}
-    </View>
+    <FlashList
+      data={items}
+      numColumns={2}
+      masonry
+      optimizeItemArrangement
+      keyExtractor={(item) => item.id}
+      renderItem={({ item }) => <View style={{ paddingHorizontal: GAP / 2, paddingBottom: 14 }}>{renderCard(item)}</View>}
+      contentContainerStyle={{ paddingHorizontal: SIDE - GAP / 2, paddingTop: 4, paddingBottom: bottomPad }}
+      showsVerticalScrollIndicator={false}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={1.2}
+      keyboardShouldPersistTaps={tapsKeepKeyboard ? 'handled' : undefined}
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.muted} colors={[c.muted]} /> : undefined}
+      ListFooterComponent={loadingMore ? <View style={{ paddingVertical: 18 }}><ActivityIndicator color={c.muted} /></View> : null}
+    />
   );
 }
 
-function Card({ art, index, saved, onOpen, onToggleSave }: { art: Artwork; index: number; saved: boolean; onOpen: () => void; onToggleSave: () => void }) {
+export function Masonry({ items, saved, onOpen, onToggleSave, ...rest }: { items: Artwork[]; saved: string[]; onOpen: (a: Artwork) => void; onToggleSave: (a: Artwork) => void } & Omit<GridProps<Artwork>, 'items' | 'renderCard'>) {
+  return <Grid items={items} renderCard={(a) => <Card art={a} saved={saved.includes(a.id)} onOpen={() => onOpen(a)} onToggleSave={() => onToggleSave(a)} />} {...rest} />;
+}
+
+function Card({ art, saved, onOpen, onToggleSave }: { art: Artwork; saved: boolean; onOpen: () => void; onToggleSave: () => void }) {
   const { c } = useTheme();
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 55).duration(450)}>
+    <View>
       <Pressable accessibilityRole="button" accessibilityLabel={`${art.title}, from ${money(art.fromPrice)}`} onPress={onOpen} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })}>
         <View style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.soft }}>
-          <ArtImage art={art} />
+          <ArtImage art={art} small />
         </View>
         <Text weight={700} size={12} style={{ marginTop: 6 }} lines={1}>{art.title}</Text>
         <Text weight={500} size={11} color="muted">from {money(art.fromPrice)}</Text>
@@ -52,37 +76,25 @@ function Card({ art, index, saved, onOpen, onToggleSave }: { art: Artwork; index
         <GlassFill round={15} />
         <View pointerEvents="none"><Icon name="heart" size={15} fill={saved} /></View>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
 // The same two uneven columns for examples (mock-ups): just the picture, no price and no save button, because
 // an example is not a product.
-export function ExampleMasonry({ items, onOpen }: { items: Example[]; onOpen: (e: Example) => void }) {
+export function ExampleMasonry({ items, onOpen, ...rest }: { items: Example[]; onOpen: (e: Example) => void } & Omit<GridProps<Example>, 'items' | 'renderCard'>) {
   const { c } = useTheme();
-  const cols: Example[][] = [[], []];
-  const heights = [0, 0];
-  items.forEach((e) => {
-    const i = heights[0] <= heights[1] ? 0 : 1;
-    cols[i].push(e);
-    heights[i] += e.ratio[1] / e.ratio[0] + 0.08;
-  });
-  let n = 0;
   return (
-    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-      {cols.map((col, ci) => (
-        <View key={ci} style={{ flex: 1, gap: 8 }}>
-          {col.map((e) => (
-            <Animated.View key={e.id} entering={FadeInDown.delay(Math.min(n++, 8) * 55).duration(450)}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Example: ${e.title}`} onPress={() => onOpen(e)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-                <View style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.soft }}>
-                  <ArtImage art={e} />
-                </View>
-              </Pressable>
-            </Animated.View>
-          ))}
-        </View>
-      ))}
-    </View>
+    <Grid
+      items={items}
+      renderCard={(e) => (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Example: ${e.title}`} onPress={() => onOpen(e)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          <View style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.soft }}>
+            <ArtImage art={e} small />
+          </View>
+        </Pressable>
+      )}
+      {...rest}
+    />
   );
 }
