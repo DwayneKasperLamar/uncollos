@@ -55,11 +55,23 @@ The store's data lives in Supabase tables made by the SQL files in `migrations/`
 
 Each has a `.down.sql` that undoes it. Real rates are changed in place, for example `update price_settings set print_per_m2 = 28000, ready_in_days = 7;`. Settings are kept for a minute by the server, so a change shows within about a minute.
 
-3. `0003_photo_storage.sql` makes the two photo stores (a public one for the pictures the app shows, a private one for the full-size originals), the photo columns on artworks, and the landscape print sizes (3:2 and 5:4).
+3. `0003_photo_storage.sql` adds the photo columns on artworks and the landscape print sizes (3:2 and 5:4). It also makes two Supabase photo stores; since 2026-12-05 the photos live in Cloudinary instead (see below), so those two stores stay empty and unused.
 4. `0004_category_published.sql` adds the Published switch to categories. Until it is run the server treats every category as published, and the switch in the Atelier cannot save (it says so).
 
 Public endpoints (no sign-in needed to browse): `GET /v1/categories`, `GET /v1/artworks?category=&limit=&offset=`, `GET /v1/artworks/search?q=`, `GET /v1/artworks/{id}`, `GET /v1/artworks/{id}/similar`, `POST /v1/quote`. All prices come from `app/pricing.py`; the phone never works one out.
 
+
+## Photo storage (Cloudinary, shared account)
+
+Photos cost the most to store, so they go to the Cloudinary account shared with the other projects, never into this repo or the database. Everything of ours sits under one root folder, with one subfolder per kind of thing we save:
+
+```
+Uncollos/
+  artworks/<id>    the 1600 px copy the app shows (public, served from Cloudinary's CDN; its address is saved on the row as image_url)
+  originals/<id>   the untouched original for printing (type "private": it has no public address; the id is saved as original_path)
+```
+
+More subfolders (creators, orders, ...) are added the same way when those features exist. Because the account is shared, the server only ever creates files inside `Uncollos/` and only removes files inside `Uncollos/` (a test proves it refuses anything else). Requests are signed with the secret, which is never sent and never appears in a page or in the app. Rows written before this change (if any) keep the Supabase address they were saved with and still show. `app/cloudinary_store.py` is modelled on Vulttra's.
 
 ## The Atelier page (upload product photos)
 
@@ -67,7 +79,8 @@ Open `<your Railway address>/atelier`. It is a plain web page served by this sam
 
 To switch it on:
 
-1. Run `migrations/0003_photo_storage.sql` in Supabase (the photo stores).
+1. Run `migrations/0003_photo_storage.sql` and `migrations/0004_category_published.sql` in Supabase.
+   Then give the service the Cloudinary settings (the account shared with the other projects): in Railway Variables add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` (Cloudinary dashboard > Settings > API Keys; the same three Vulttra already uses). Optional: `CLOUDINARY_ROOT_FOLDER` (default `Uncollos`). Without them the page works but an upload says photo storage is not set up.
 2. In Supabase, **Authentication > Users > Add user > Create new user**, with your email and a password, and tick **Auto Confirm User**. Do not use "Send invitation": an invited person has no password and an unconfirmed email, so the Atelier will not let them in. (If the email was already invited, delete that user first.)
 3. In Railway Variables add `STAFF_EMAILS` = that same email (several allowed, comma-separated). Redeploy.
 
@@ -80,6 +93,6 @@ The page has a floating glass bar near the bottom with four sections and More (O
 - **Library:** every picture in a grid, with search, category and live/draft filters, editing, and ticking several to show, hide or move them together.
 - **Categories:** each shelf with its counts, rename, add, a shortcut to its pictures, and a **Published** switch. Unpublished means the category and all its pictures are out of the app (shelves, All, search, a direct link, quotes) until it is published again; nothing is deleted. A category made by a new folder has its own Publish switch in the upload review (on to start), so a folder can be uploaded now and published later. The server does the hiding (`app/catalogue.py`); the app never sees an unpublished picture. Staff keep seeing everything in the Atelier. The server remembers categories for a minute, but a switch clears that at once on the same server.
 
-What an upload does: checks the file is really a JPEG, PNG or WebP (at least 1200 px on its long side, up to 15 MB), turns it the right way up, finds the print shape it matches (1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, within 4%; anything else is refused with the shapes to crop to), keeps the untouched original in the private store, makes a 1600 px JPEG for the app in the public store, and saves the row as a draft or live. If saving the row fails, both files are removed again. There is no delete button on purpose: hide a piece instead (SQL for a real delete).
+What an upload does: checks the file is really a JPEG, PNG or WebP (at least 1200 px on its long side, up to 15 MB), turns it the right way up, finds the print shape it matches (1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, within 4%; anything else is refused with the shapes to crop to), makes a 1600 px JPEG for the app and keeps the untouched original, both in Cloudinary, and saves the row as a draft or live. If anything fails after the first file is saved, the files are removed again. There is no delete button on purpose: hide a piece instead (SQL for a real delete).
 
 The page holds no secrets. It carries Supabase's public address and public key (the same ones any web app shows), and the browser only lets it talk to this service and to Supabase.

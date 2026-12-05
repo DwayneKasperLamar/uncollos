@@ -1,3 +1,4 @@
+import re
 from urllib.parse import urlparse
 
 from pydantic import field_validator
@@ -23,6 +24,14 @@ class Settings(BaseSettings):
     # nobody, and every Atelier address then answers "not found". Staff must also have confirmed their email.
     staff_emails: str = ""
 
+    # Photo storage: the Cloudinary account shared with Dwayne's other projects (Cloudinary dashboard > Settings > API Keys).
+    # Optional so the public catalogue still runs without them; an upload then says storage is not set up.
+    # Everything of ours goes under one root folder, so it never mixes with another project's files.
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
+    cloudinary_root_folder: str = "Uncollos"
+
     # The interactive /docs page lists every endpoint. Off unless asked for, so a public
     # deployment does not publish a map of the API.
     enable_docs: bool = False
@@ -35,6 +44,19 @@ class Settings(BaseSettings):
         cleaned = "".join(value.split())
         if not cleaned:
             raise ValueError("must not be empty")
+        return cleaned
+
+    @field_validator("cloudinary_cloud_name", "cloudinary_api_key", "cloudinary_api_secret")
+    @classmethod
+    def _no_whitespace_cloudinary(cls, value: str) -> str:
+        return "".join(value.split())  # same reason as above; empty is allowed (not set up)
+
+    @field_validator("cloudinary_root_folder")
+    @classmethod
+    def _root_folder(cls, value: str) -> str:
+        cleaned = value.strip().strip("/")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*", cleaned):
+            raise ValueError("CLOUDINARY_ROOT_FOLDER may hold only letters, digits, - and _ (and / between folders)")
         return cleaned
 
     @property

@@ -65,33 +65,3 @@ def update(table: str, params: dict[str, str], patch: dict) -> list[dict]:
     if resp.status_code != 200:
         raise _refused(table, resp)
     return resp.json()
-
-
-# Supabase Storage answers on its own address, with the same secret key.
-_storage = httpx.Client(
-    base_url=f"{settings.supabase_url}/storage/v1",
-    headers={"apikey": settings.supabase_service_key, "Authorization": f"Bearer {settings.supabase_service_key}"},
-    timeout=60,
-)
-
-
-def storage_upload(bucket: str, path: str, data: bytes, content_type: str) -> None:
-    """Put a file in a bucket. Never overwrites an existing file."""
-    try:
-        resp = _storage.post(f"/object/{bucket}/{path}", content=data, headers={"Content-Type": content_type, "x-upsert": "false"})
-    except httpx.HTTPError as exc:
-        raise _unreachable(f"storage {bucket}", exc)
-    if resp.status_code not in (200, 201):
-        raise _refused(f"storage {bucket}", resp)
-
-
-def storage_remove(bucket: str, paths: list[str]) -> None:
-    """Best effort: used only to tidy up after a failed save, so it never raises."""
-    try:
-        _storage.request("DELETE", f"/object/{bucket}", json={"prefixes": paths})
-    except httpx.HTTPError as exc:
-        log.warning("could not remove %s from %s: %s", paths, bucket, exc)
-
-
-def public_url(bucket: str, path: str) -> str:
-    return f"{settings.supabase_url}/storage/v1/object/public/{bucket}/{path}"

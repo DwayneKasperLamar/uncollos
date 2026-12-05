@@ -1,4 +1,4 @@
-"""The Atelier (staff) endpoints, with Supabase (sign-in, database, storage) faked."""
+"""The Atelier (staff) endpoints, with Supabase (sign-in, database) and Cloudinary (photo storage) faked."""
 
 import io
 
@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import catalogue, db
+from app import catalogue, cloudinary_store, db
 from app.deps import auth
 from app.main import app
 from tests.test_catalogue import TABLES
@@ -65,8 +65,13 @@ def fake(monkeypatch):
     monkeypatch.setattr(db, "select", select)
     monkeypatch.setattr(db, "insert", insert)
     monkeypatch.setattr(db, "update", update)
-    monkeypatch.setattr(db, "storage_upload", lambda bucket, path, data, ctype: f.uploads.append((bucket, path, ctype, len(data))))
-    monkeypatch.setattr(db, "storage_remove", lambda bucket, paths: f.removed.append((bucket, paths)))
+
+    def store_upload(kind, name, data, ctype, private=False):
+        f.uploads.append((kind, name, ctype, len(data), private))
+        return {"url": f"https://res.cloudinary.com/demo/image/upload/v1/Uncollos/{kind}/{name}.jpg", "public_id": f"Uncollos/{kind}/{name}"}
+
+    monkeypatch.setattr(cloudinary_store, "upload", store_upload)
+    monkeypatch.setattr(cloudinary_store, "destroy", lambda public_id, private=False: f.removed.append((public_id, private)))
     catalogue.clear_cache()
     yield f
     catalogue.clear_cache()
@@ -123,12 +128,14 @@ def test_an_upload_is_stored_twice_then_saved_as_a_draft(fake):
     resp = upload()
     assert resp.status_code == 201, resp.text
     body = resp.json()
-    assert [(b, c) for b, _, c, _ in fake.uploads] == [("artworks", "image/jpeg"), ("artwork-originals", "image/jpeg")]
+    # the shown copy is public, the original is private; both are named by the picture's id
+    assert [(kind, c, private) for kind, _, c, _, private in fake.uploads] == [("artworks", "image/jpeg", False), ("originals", "image/jpeg", True)]
     (table, row), = fake.inserted
     assert table == "artworks" and row["status"] == "draft" and (row["ratio_w"], row["ratio_h"]) == (3, 4)
     assert row["tags"] == ["sunset", "warm"] and row["creator_name"] == "[Creator name]" and (row["width_px"], row["height_px"]) == (1800, 2400)
-    assert row["image_url"] == f"http://supabase.test/storage/v1/object/public/artworks/{row['id']}.jpg"
-    assert row["original_path"] == f"{row['id']}.jpg"
+    assert row["image_url"] == f"https://res.cloudinary.com/demo/image/upload/v1/Uncollos/artworks/{row['id']}.jpg"
+    assert row["original_path"] == f"Uncollos/originals/{row['id']}"
+    assert all(name == row["id"] for _, name, _, _, _ in fake.uploads)
     assert body["ratio"] == [3, 4] and body["status"] == "draft" and body["category"] == "Landscape"
     # 1800 x 2400 px is 30.5 x 40.6 cm at 150 dpi: only the smallest (30 x 40) size is sharp
     assert (body["sizesSharp"], body["sizesTotal"], body["maxSharpCm"]) == (1, 2, [30.5, 40.6])
@@ -141,7 +148,8 @@ def test_publish_makes_it_live(fake):
 def test_upload_tidies_up_the_files_if_saving_the_row_fails(fake):
     fake.fail_insert = True
     assert upload().status_code == 503
-    assert [b for b, _ in fake.removed] == ["artworks", "artwork-originals"]
+    ids = [name for _, name, _, _, _ in fake.uploads]
+    assert fake.removed == [(f"Uncollos/artworks/{ids[0]}", False), (f"Uncollos/originals/{ids[0]}", True)]
 
 
 @pytest.mark.parametrize("data,words", [(b"nope", "not a picture"), (jpeg((3200, 1800)), "Crop it to"), (jpeg((800, 1000)), "at least")])
@@ -261,6 +269,6 @@ def test_the_atelier_page_is_served_with_the_public_keys_and_safe_headers():
     assert "test-service-key" not in resp.text  # the secret key must never reach a browser
     csp = resp.headers["content-security-policy"]
     assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp and "connect-src 'self' http://supabase.test" in csp
-    assert "img-src 'self' http://supabase.test data: blob:" in csp  # pictures only from our own Supabase, not any website
+    assert "img-src 'self' https://res.cloudinary.com http://supabase.test data: blob:" in csp  # pictures only from our own stores, not any website
     assert resp.headers["cache-control"] == "no-store"
     assert client.get("/atelier/atelier.js").status_code == 200

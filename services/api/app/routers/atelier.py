@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from app import catalogue, db, photos
+from app import catalogue, cloudinary_store, db, photos
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_staff
 
@@ -170,21 +170,23 @@ def upload_artwork(
         raise HTTPException(status_code=422, detail=str(exc))
 
     art_id = str(uuid.uuid4())
-    display_path, original_path = f"{art_id}.jpg", f"{art_id}.{done.original_ext}"
-    # Files first, then the row that points at them; if the row fails the files are tidied away, so no orphans.
-    db.storage_upload("artworks", display_path, done.display, "image/jpeg")
+    # Files first, then the row that points at them; if anything fails the files are tidied away, so no orphans.
+    # Cloudinary: Uncollos/artworks/<id> (public, what the app shows) and Uncollos/originals/<id> (private, for printing).
+    shown = cloudinary_store.upload(cloudinary_store.ARTWORKS, art_id, done.display, "image/jpeg")
+    original = None
     try:
-        db.storage_upload("artwork-originals", original_path, done.original, done.original_type)
+        original = cloudinary_store.upload(cloudinary_store.ORIGINALS, art_id, done.original, done.original_type, private=True)
         row = db.insert("artworks", {
             "id": art_id, "title": clean_title, "category_id": category_id,
             "tags": _clean_tags(tags.split(",")), "ratio_w": done.ratio[0], "ratio_h": done.ratio[1],
-            "image_url": db.public_url("artworks", display_path), "original_path": original_path,
+            "image_url": shown["url"], "original_path": original["public_id"],
             "width_px": done.width_px, "height_px": done.height_px,
             "creator_name": _creator(creator_name), "status": "live" if publish else "draft",
         })
     except HTTPException:
-        db.storage_remove("artworks", [display_path])
-        db.storage_remove("artwork-originals", [original_path])
+        cloudinary_store.destroy(shown["public_id"])
+        if original:
+            cloudinary_store.destroy(original["public_id"], private=True)
         raise
     log.info("artwork %s uploaded by %s", art_id, user.email)
 
