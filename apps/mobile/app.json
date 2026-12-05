@@ -51,6 +51,10 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
+    "runtimeVersion": "1",
+    "updates": {
+      "url": "https://u.expo.dev/e71bd343-83c9-4290-9266-40efd4436646"
+    },
     "owner": "blaxksheep",
     "extra": {
       "router": {
