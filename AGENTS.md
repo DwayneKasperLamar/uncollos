@@ -10,6 +10,7 @@ Uncollos is a phone app for buying framed art. Name and company are both Uncollo
 - Honest UI: anything not built is greyed out and says Soon. Placeholders are written in [brackets].
 - Plain words with Dwayne. New concepts get one plain sentence the first time.
 - Backend is Python (FastAPI, pydantic, pytest, uv) in `services/api`, modelled on Vulttra's `services/api`.
+- Database changes are numbered SQL files in `services/api/migrations` (safe to run twice, with a `.down.sql`). The server applies new ones itself on start (`app/migrate.py`, needs `DATABASE_URL`). Never ask Dwayne to paste SQL into Supabase; add the file and push.
 - Expo changes every release: read the matching docs (https://docs.expo.dev/versions/v58.0.0/) before using an Expo API. Run `npx tsc --noEmit` and `npx expo lint` in `apps/mobile` before calling anything done.
 
 ## Where things are

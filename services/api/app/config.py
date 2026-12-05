@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     fal_key: str = ""
     fal_model: str = "google/gemini-2.5-flash"
 
+    # How the server applies database migrations by itself (see app/migrate.py). Supabase: Connect > Session pooler > copy the URI,
+    # put your database password in it. Optional: without it, nothing is migrated automatically.
+    database_url: str = ""
+
     # The interactive /docs page lists every endpoint. Off unless asked for, so a public
     # deployment does not publish a map of the API.
     enable_docs: bool = False

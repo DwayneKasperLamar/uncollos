@@ -1,13 +1,22 @@
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import migrate
 from app.config import settings
 from app.deps.auth import CurrentUser, require_user
 from app.routers import atelier, atelier_ai, atelier_events, atelier_frames, atelier_page, atelier_prices, catalogue
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    migrate.start_in_background()  # applies any new migration file; does nothing without DATABASE_URL
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Uncollos API",
     # No public map of the API unless explicitly enabled (see config.enable_docs).
     docs_url="/docs" if settings.enable_docs else None,
@@ -38,7 +47,7 @@ app.include_router(atelier_page.router)
 def health():
     # The commit Railway built, so "is the new version running?" can be answered from outside.
     commit = os.environ.get("RAILWAY_GIT_COMMIT_SHA", "")[:7]
-    return {"status": "ok", **({"commit": commit} if commit else {})}
+    return {"status": "ok", **({"commit": commit} if commit else {}), "migrations": migrate.status()}
 
 
 @app.get("/v1/me")

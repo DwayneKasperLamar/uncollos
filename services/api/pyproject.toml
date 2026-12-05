@@ -8,6 +8,7 @@ dependencies = [
     "httpx>=0.28",
     "pillow>=13.0.0",
     "pydantic-settings>=2.6",
+    "psycopg[binary]>=3.2",
 ]
 
 [dependency-groups]

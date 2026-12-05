@@ -48,7 +48,9 @@ The app reads the address from one setting, `EXPO_PUBLIC_API_BASE_URL`: set per 
 
 ## The catalogue (store data)
 
-The store's data lives in Supabase tables made by the SQL files in `migrations/`. Run them in order in Supabase, **SQL Editor > New query > paste > Run** (each is safe to run twice):
+**Migrations run themselves.** Set one Railway variable, `DATABASE_URL` (Supabase: **Connect > Session pooler > URI**, with your database password in it; use the Session pooler, port 5432, not the Transaction one). On every start the server (`app/migrate.py`) applies any file in `migrations/` that is not yet recorded in the `schema_migrations` table, in order, each all-or-nothing, then tells Supabase to reload its schema. The first time ever, 0001 to 0008 are only recorded as already done. `/health` shows `migrations.status` (`up to date`, or `stopped at <file>` with the reason). To add a change, add the next numbered `.sql` file (safe to run twice, with a `.down.sql`) and push: nothing to paste. Without `DATABASE_URL` nothing is migrated and the old manual way below still works.
+
+The store's data lives in Supabase tables made by the SQL files in `migrations/`. By hand, run them in order in Supabase, **SQL Editor > New query > paste > Run** (each is safe to run twice):
 
 1. `0001_catalogue.sql` makes the tables (categories, artworks, print sizes, frame styles and colours, price rates) and locks them so only this server can read them.
 2. `0002_sample_catalogue.sql` fills them with sample art and sample rates, so the app has something to show. Replace these with real values before launch.
