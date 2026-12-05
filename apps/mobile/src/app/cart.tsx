@@ -4,6 +4,7 @@ import { FramedArt } from '@/components/FramedArt';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
 import { Button, GlassFill, Note, RoundButton, Text, money, tap } from '@/components/ui';
+import { deliveryLine, useFrames, useShipping } from '@/lib/frames';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useCartDetails } from '@/lib/useCartDetails';
@@ -13,6 +14,8 @@ export default function Cart() {
   const { c } = useTheme();
   const { cart, changeQty } = useStore();
   const { rows, loading, failed, items } = useCartDetails();
+  const frames = useFrames();
+  const delivery = useShipping();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
@@ -44,7 +47,7 @@ export default function Cart() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text weight={800} size={13}>{r.art.title}</Text>
                   <Text color="muted" size={11} weight={500} style={{ lineHeight: 16 }}>
-                    {r.quote.sizeIn[0]} × {r.quote.sizeIn[1]} in{'\n'}{r.art.framed ? 'Already framed' : `${l.style[0].toUpperCase() + l.style.slice(1)} frame, ${l.colour}`}
+                    {r.quote.sizeIn[0]} × {r.quote.sizeIn[1]} in{'\n'}{r.art.framed ? 'Already framed' : `${frames?.styles.find((x) => x.key === l.style)?.label ?? l.style} frame, ${(frames?.colours.find((x) => x.key === l.colour)?.label ?? l.colour).toLowerCase()}`}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
                     <Text weight={800} size={13}>{money(r.quote.total)}</Text>
@@ -60,9 +63,15 @@ export default function Cart() {
           })}
           <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14 }}>
             <Line k="Items" v={money(items)} />
-            <Line k="Delivery by Silkroad" v="added next" />
+            <Line k="Delivery" v="added at checkout" />
             <Line k="Subtotal" v={money(items)} bold />
           </View>
+          {delivery.length > 0 && (
+            <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 4 }}>
+              <Text weight={800} size={13}>Delivery</Text>
+              {delivery.map((a) => <Text key={a.id} color="muted" size={11} weight={500} style={{ lineHeight: 16 }}>{deliveryLine(a, money)}</Text>)}
+            </View>
+          )}
           <Button label="Go to pay" disabled={loading || rows.length === 0} onPress={() => router.push('/pay')} />
           <Note>Every piece is made to order, ready in [n] days. The prices are checked again when you pay.</Note>
         </ScrollView>

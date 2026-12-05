@@ -257,6 +257,45 @@ def search_artworks(query: str, limit: int, offset: int) -> list[Artwork]:
     return page_search(query, limit, offset)[0]
 
 
+class FrameColourOut(Camel):
+    key: str
+    label: str
+    hex: str
+
+
+class FrameStyleOut(Camel):
+    key: str
+    label: str
+
+
+class Frames(Camel):
+    """What the app offers for pictures that come without a frame. The first colour is the default."""
+
+    colours: list[FrameColourOut]
+    styles: list[FrameStyleOut]
+
+
+def list_frames() -> Frames:
+    colours = db.select("frame_colours", {"select": "key,label,hex", "active": "eq.true", "order": "sort_order,key"})
+    styles = db.select("frame_styles", {"select": "key,label", "active": "eq.true", "order": "sort_order,key"})
+    return Frames(colours=[FrameColourOut(**c) for c in colours], styles=[FrameStyleOut(**s) for s in styles])
+
+
+class ShippingArea(Camel):
+    id: str
+    name: str
+    how_long: str
+    fee: int  # naira
+
+
+def list_shipping() -> list[ShippingArea]:
+    """The delivery areas that are switched on. Empty before migration 0009 is run: the app then simply shows no delivery lines."""
+    if not db.table_exists("shipping_areas"):
+        return []
+    rows = db.select("shipping_areas", {"select": "id,name,how_long,fee", "published": "eq.true", "order": "position,name"})
+    return [ShippingArea(**r) for r in rows]
+
+
 EXAMPLE_COLUMNS = "id,title,ratio_w,ratio_h,image_url"
 
 

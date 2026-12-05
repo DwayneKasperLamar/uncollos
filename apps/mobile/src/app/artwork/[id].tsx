@@ -12,11 +12,8 @@ import { Button, Chip, GlassFill, Note, RoundButton, Text, money, tap } from '@/
 import { getArtwork, listSimilar, quote } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import { frameColours } from '@/lib/tokens';
-import type { Artwork, FrameColour, FrameStyle, Quote, Recipe } from '@/lib/types';
-
-const COLOURS: { id: FrameColour; label: string }[] = [{ id: 'oak', label: 'Oak' }, { id: 'walnut', label: 'Walnut' }, { id: 'black', label: 'Plain black' }, { id: 'white', label: 'Chalk white' }];
-const STYLES: { id: FrameStyle; label: string }[] = [{ id: 'slim', label: 'Slim' }, { id: 'classic', label: 'Classic' }, { id: 'gallery', label: 'Gallery' }];
+import { deliveryLine, loadFrames, loadShipping } from '@/lib/frames';
+import type { Artwork, Frames, Quote, Recipe, ShippingArea } from '@/lib/types';
 
 export default function ArtworkPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,16 +21,21 @@ export default function ArtworkPage() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { saved, toggleSaved, addToCart } = useStore();
-  const [data, setData] = useState<{ id: string; art: Artwork | null; similar: Artwork[]; failed: boolean } | null>(null);
+  const [data, setData] = useState<{ id: string; art: Artwork | null; similar: Artwork[]; frames: Frames | null; delivery: ShippingArea[]; failed: boolean } | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [q, setQ] = useState<Quote | null>(null);
   const [added, setAdded] = useState(false);
 
   useEffect(() => {
     let live = true;
-    Promise.all([getArtwork(id), listSimilar(id)])
-      .then(([a, s]) => { if (!live) return; setData({ id, art: a, similar: s, failed: false }); if (a) setRecipe({ artworkId: a.id, sizeIndex: Math.max(0, Math.min(1, a.sizes.length - 1)), colour: 'oak', style: 'classic' }); })
-      .catch(() => { if (live) setData({ id, art: null, similar: [], failed: true }); });
+    // The frame colours and styles are the server's to offer: the first colour is the default. Delivery lines are a bonus.
+    Promise.all([getArtwork(id), listSimilar(id), loadFrames(), loadShipping().catch(() => [] as ShippingArea[])])
+      .then(([a, s, f, d]) => {
+        if (!live) return;
+        setData({ id, art: a, similar: s, frames: f, delivery: d, failed: false });
+        if (a) setRecipe({ artworkId: a.id, sizeIndex: Math.max(0, Math.min(1, a.sizes.length - 1)), colour: f.colours[0]?.key ?? '', style: f.styles.find((x) => x.key === 'classic')?.key ?? f.styles[0]?.key ?? '' });
+      })
+      .catch(() => { if (live) setData({ id, art: null, similar: [], frames: null, delivery: [], failed: true }); });
     return () => { live = false; };
   }, [id]);
   useEffect(() => {
@@ -47,6 +49,8 @@ export default function ArtworkPage() {
   const art = loaded ? loaded.art : undefined;
   const similar = loaded?.similar ?? [];
   const failed = !!loaded?.failed;
+  const frames = loaded?.frames ?? { colours: [], styles: [] };
+  const delivery = loaded?.delivery ?? [];
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const set = (patch: Partial<Recipe>) => { tap(); setAdded(false); setRecipe((r) => (r ? { ...r, ...patch } : r)); };
 
@@ -110,17 +114,17 @@ export default function ArtworkPage() {
           ) : (
             <>
           <Group title="Frame" gap={12}>
-            {COLOURS.map((k) => (
-              <Pressable key={k.id} accessibilityRole="button" accessibilityLabel={k.label} accessibilityState={{ selected: recipe.colour === k.id }} onPress={() => set({ colour: k.id })} style={{ alignItems: 'center', gap: 5 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: frameColours[k.id], borderWidth: 1, borderColor: c.line }}>
-                  {recipe.colour === k.id && <View style={{ position: 'absolute', inset: -5, borderRadius: 25, borderWidth: 2, borderColor: c.ink }} />}
+            {frames.colours.map((k) => (
+              <Pressable key={k.key} accessibilityRole="button" accessibilityLabel={k.label} accessibilityState={{ selected: recipe.colour === k.key }} onPress={() => set({ colour: k.key })} style={{ alignItems: 'center', gap: 5 }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: k.hex, borderWidth: 1, borderColor: c.line }}>
+                  {recipe.colour === k.key && <View style={{ position: 'absolute', inset: -5, borderRadius: 25, borderWidth: 2, borderColor: c.ink }} />}
                 </View>
                 <Text size={10} color="muted" weight={600}>{k.label}</Text>
               </Pressable>
             ))}
           </Group>
           <Group title="Frame style">
-            {STYLES.map((s) => <Chip key={s.id} label={s.label} on={recipe.style === s.id} onPress={() => set({ style: s.id })} />)}
+            {frames.styles.map((s) => <Chip key={s.key} label={s.label} on={recipe.style === s.key} onPress={() => set({ style: s.key })} />)}
           </Group>
             </>
           )}
@@ -140,13 +144,19 @@ export default function ArtworkPage() {
             {q && (
               <>
                 <Kv k="Size" v={`${size[0]} × ${size[1]} in`} />
-                <Kv k="Frame" v={framed ? 'Already in the picture' : `${recipe.style[0].toUpperCase()}${recipe.style.slice(1)}, ${COLOURS.find((x) => x.id === recipe.colour)!.label.toLowerCase()}`} />
+                <Kv k="Frame" v={framed ? 'Already in the picture' : `${frames.styles.find((x) => x.key === recipe.style)?.label ?? recipe.style}, ${(frames.colours.find((x) => x.key === recipe.colour)?.label ?? recipe.colour).toLowerCase()}`} />
                 {q.lines.map((l) => <Kv key={l.label} k={l.label} v={money(l.amount)} />)}
                 <Kv k="Total" v={money(q.total)} bold />
-                <Kv k="Delivery" v="Added at checkout" />
               </>
             )}
           </View>
+          {delivery.length > 0 && (
+            <View style={{ gap: 4 }}>
+              <Text weight={800} size={15}>Delivery</Text>
+              {delivery.map((a) => <Text key={a.id} color="muted" size={12} weight={500} style={{ lineHeight: 18 }}>{deliveryLine(a, money)}</Text>)}
+              <Text color="muted" size={11} weight={500}>Added to your total at checkout.</Text>
+            </View>
+          )}
           <Note>Every piece is made to order. The price shown is for the size{framed ? '' : ' and frame'} you chose, and it is checked again when you pay.</Note>
 
           <View style={{ gap: 12 }}>

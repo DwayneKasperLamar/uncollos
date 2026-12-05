@@ -1,7 +1,7 @@
 // STANDS IN FOR THE SERVER. Delete this folder when the Python service answers these same questions.
 // Everything the real server decides (what art exists, what it costs, what is in stock) is decided here
 // and returned as plain data, so the screens are written the way they will work against the real thing.
-import type { Artwork, Example, FrameColour, FrameStyle, Page, Quote, Recipe } from '../types';
+import type { Artwork, Example, FrameColour, FrameStyle, Frames, Page, Quote, Recipe, ShippingArea } from '../types';
 
 const CATEGORIES = ['Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
 
@@ -31,7 +31,7 @@ const SIZES: Record<string, [number, number][]> = {
 
 // Sample prices in naira: a flat price per square inch, plus a small extra for the frame style and colour.
 const STYLE_EXTRA: Record<FrameStyle, number> = { slim: 2000, classic: 5000, gallery: 8000 };
-const COLOUR_EXTRA: Record<FrameColour, number> = { oak: 0, walnut: 3000, black: 0, white: 0 };
+const COLOUR_EXTRA: Record<FrameColour, number> = { black: 0, white: 0, gold: 3000, grey: 0 };
 const r100 = (n: number) => Math.round(n / 100) * 100;
 
 function sizesFor(s: Seed): [number, number][] {
@@ -47,7 +47,7 @@ function price(size: [number, number], style: FrameStyle, colour: FrameColour): 
 
 function toArtwork(s: Seed): Artwork {
   const sizes = sizesFor(s);
-  return { ...s, creatorName: '[Creator name]', sizes, fromPrice: price(sizes[0], 'slim', 'oak').total };
+  return { ...s, creatorName: '[Creator name]', sizes, fromPrice: price(sizes[0], 'slim', 'black').total };
 }
 
 const wait = <T,>(v: T, ms = 160) => new Promise<T>((res) => setTimeout(() => res(v), ms));
@@ -75,6 +75,20 @@ function paged(list: Seed[], offset: number, limit: number): Page<Artwork> {
 
 export async function listArtworks(category?: string, offset = 0, limit = PAGE_SIZE): Promise<Page<Artwork>> {
   return wait(paged(SEEDS.filter((s) => !category || category === 'All' || s.category === category), offset, limit));
+}
+
+export async function getFrames(): Promise<Frames> {
+  return wait({
+    colours: [{ key: 'black', label: 'Black', hex: '#1B1B1D' }, { key: 'white', label: 'White', hex: '#ECE8E0' }, { key: 'gold', label: 'Gold', hex: '#C9A24B' }, { key: 'grey', label: 'Grey', hex: '#8E9196' }],
+    styles: [{ key: 'slim', label: 'Slim' }, { key: 'classic', label: 'Classic' }, { key: 'gallery', label: 'Gallery' }],
+  });
+}
+
+export async function getShipping(): Promise<ShippingArea[]> {
+  return wait([
+    { id: 'ph', name: 'Port Harcourt and Rivers State', howLong: 'Same day or within 24 hours', fee: 1000 },
+    { id: 'ng', name: 'Rest of Nigeria', howLong: 'About 14 days', fee: 2500 },
+  ]);
 }
 
 export async function getArtwork(id: string): Promise<Artwork | null> {

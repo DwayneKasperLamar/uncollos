@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced'];
+  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -93,6 +93,8 @@
     if (v === 'upload') showAi();
     if (v === 'prices') showPrices();
     if (v === 'unpriced') showUnpriced();
+    if (v === 'frames') showFrames();
+    if (v === 'shipping') showShipping();
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
@@ -831,6 +833,72 @@
   $('pl-unframed').addEventListener('click', () => { prFramed = false; if (pr.ready) renderPrices(); });
   $('pl-framed').addEventListener('click', () => { prFramed = true; if (pr.ready) renderPrices(); });
   async function showPrices() { try { await loadPrices(); renderPrices(); } catch (e) { $('pr-banner').hidden = false; $('pr-banner').textContent = e.message; } }
+
+  // ---- Frames: colours and styles ----
+  const say = (id, text, kind) => { const p = $(id); p.textContent = text; p.className = kind || 'muted'; };
+  let frames = null;
+  function renderFrames() {
+    $('fr-colours').replaceChildren(...frames.colours.map((c) => {
+      const pub = el('input', { type: 'checkbox', checked: c.published, role: 'switch', ariaLabel: `${c.label} published` });
+      pub.addEventListener('change', () => frameChange(`/v1/atelier/frames/colours/${c.key}`, { published: pub.checked }, pub.checked ? `${c.label} is in the app.` : `${c.label} is out of the app.`, () => { pub.checked = !pub.checked; }));
+      const def = c.isDefault ? el('span', { className: 'badge live', textContent: 'Default' }) : el('button', { className: 'small', textContent: 'Make default' });
+      if (!c.isDefault) def.addEventListener('click', () => frameChange(`/v1/atelier/frames/colours/${c.key}`, { isDefault: true }, `${c.label} is now the default colour.`));
+      const swatch = el('span', { style: `width:22px;height:22px;border-radius:50%;background:${c.hex};border:1px solid var(--line);flex:none` });
+      return el('div', { className: 'row', style: 'justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)' },
+        el('span', { className: 'row' }, swatch, el('b', { textContent: c.label }), el('span', { className: 'muted', textContent: c.hex })),
+        el('label', { className: 'switch' }, pub, el('span', { textContent: c.published ? 'Published' : 'Off' })), def);
+    }));
+    $('fr-styles').replaceChildren(...frames.styles.map((s) => {
+      const pub = el('input', { type: 'checkbox', checked: s.published, role: 'switch', ariaLabel: `${s.label} published` });
+      pub.addEventListener('change', () => frameChange(`/v1/atelier/frames/styles/${s.key}`, { published: pub.checked }, pub.checked ? `${s.label} is in the app.` : `${s.label} is out of the app.`, () => { pub.checked = !pub.checked; }));
+      return el('div', { className: 'row', style: 'justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)' },
+        el('span', {}, el('b', { textContent: s.label }), el('span', { className: 'muted', textContent: `  ${s.widthCm} cm wide` })),
+        el('label', { className: 'switch' }, pub, el('span', { textContent: s.published ? 'Published' : 'Off' })));
+    }));
+  }
+  async function frameChange(path, body, done, undo) {
+    try { frames = await api(path, json('PATCH', body)); renderFrames(); say('fr-msg', done, 'good'); }
+    catch (e) { if (undo) undo(); say('fr-msg', e.message, 'bad'); }
+  }
+  async function showFrames() {
+    $('fr-banner').hidden = true;
+    try { frames = await api('/v1/atelier/frames'); renderFrames(); } catch (e) { $('fr-banner').hidden = false; $('fr-banner').textContent = e.message; }
+  }
+  $('fr-add').addEventListener('click', async () => {
+    try {
+      frames = await api('/v1/atelier/frames/colours', json('POST', { label: $('fr-new-name').value, hex: $('fr-new-hex').value }));
+      $('fr-new-name').value = ''; $('fr-new-hex').value = ''; renderFrames(); say('fr-msg', 'Colour added, switched off. Switch it on when it is ready.', 'good');
+    } catch (e) { say('fr-msg', e.message, 'bad'); }
+  });
+
+  // ---- Shipping: delivery areas ----
+  let areas = [];
+  function renderShipping() {
+    const cols = 'minmax(170px,1.3fr) minmax(170px,1.3fr) 120px 130px';
+    const head = el('div', { className: 'prow', style: `grid-template-columns:${cols}` }, ...['Area', 'How long it takes', 'Fee (naira)', 'Shown'].map((t) => el('span', { className: 'phead', style: 'text-align:left', textContent: t })));
+    const rows = areas.map((a) => {
+      const save = (patch, undo) => async () => { try { areas = await api(`/v1/atelier/shipping/${a.id}`, json('PATCH', patch())); renderShipping(); say('sh-msg', 'Saved.', 'good'); } catch (e) { if (undo) undo(); say('sh-msg', e.message, 'bad'); } };
+      const name = el('input', { type: 'text', value: a.name, maxLength: 60, ariaLabel: 'Area' }), how = el('input', { type: 'text', value: a.howLong, maxLength: 60, ariaLabel: `How long to ${a.name}` });
+      const fee = el('input', { type: 'number', min: 0, step: 100, value: String(a.fee), ariaLabel: `Fee for ${a.name}` }), pub = el('input', { type: 'checkbox', checked: a.published, role: 'switch', ariaLabel: `${a.name} shown` });
+      name.addEventListener('change', save(() => ({ name: name.value }), () => { name.value = a.name; }));
+      how.addEventListener('change', save(() => ({ howLong: how.value }), () => { how.value = a.howLong; }));
+      fee.addEventListener('change', save(() => ({ fee: Number(fee.value || 0) }), () => { fee.value = String(a.fee); }));
+      pub.addEventListener('change', save(() => ({ published: pub.checked }), () => { pub.checked = !pub.checked; }));
+      return el('div', { className: 'prow', style: `grid-template-columns:${cols}` }, name, how, fee, el('label', { className: 'switch' }, pub, el('span', { textContent: a.published ? 'Published' : 'Off' })));
+    });
+    $('sh-list').replaceChildren(head, ...rows);
+  }
+  async function showShipping() {
+    $('sh-banner').hidden = true; $('sh-body').hidden = false;
+    try { areas = await api('/v1/atelier/shipping'); renderShipping(); }
+    catch (e) { $('sh-banner').hidden = false; $('sh-banner').textContent = e.message; $('sh-body').hidden = true; }
+  }
+  $('sh-add').addEventListener('click', async () => {
+    try {
+      areas = await api('/v1/atelier/shipping', json('POST', { name: $('sh-new-name').value, howLong: $('sh-new-how').value, fee: Number($('sh-new-fee').value || 0) }));
+      $('sh-new-name').value = ''; $('sh-new-how').value = ''; $('sh-new-fee').value = ''; renderShipping(); say('sh-msg', 'Area added.', 'good');
+    } catch (e) { say('sh-msg', e.message, 'bad'); }
+  });
 
   // ================= unpriced =================
   async function showUnpriced() {

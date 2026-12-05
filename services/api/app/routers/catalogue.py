@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import Field
 
 from app import catalogue
-from app.catalogue import Artwork, Camel, Example, Quote
+from app.catalogue import Artwork, Camel, Example, Frames, Quote, ShippingArea
 
 router = APIRouter(prefix="/v1", tags=["catalogue"])
 
@@ -56,6 +56,16 @@ def artwork(artwork_id: str) -> Artwork:
 @router.get("/artworks/{artwork_id}/similar", response_model_exclude_none=True)
 def similar(artwork_id: str) -> list[Artwork]:
     return catalogue.list_similar(artwork_id)
+
+
+@router.get("/frames")
+def frames() -> Frames:
+    return catalogue.list_frames()
+
+
+@router.get("/shipping")
+def shipping() -> list[ShippingArea]:
+    return catalogue.list_shipping()
 
 
 @router.get("/examples")

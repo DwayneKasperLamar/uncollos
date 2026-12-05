@@ -175,8 +175,8 @@
     <div class="side-group">Selling</div>
     <a class="side-link" href="#prices" data-view="prices">Prices and sizes</a>
     <a class="side-link" href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
-    <div class="side-link" aria-disabled="true">Frames <em>Soon</em></div>
-    <div class="side-link" aria-disabled="true">Shipping <em>Soon</em></div>
+    <a class="side-link" href="#frames" data-view="frames">Frames</a>
+    <a class="side-link" href="#shipping" data-view="shipping">Shipping</a>
     <div class="side-group">Later</div>
     <div class="side-link" aria-disabled="true">Events <em>Soon</em></div>
     <div class="side-link" aria-disabled="true">Orders <em>Soon</em></div>
@@ -340,14 +340,55 @@
       <div class="about"><b>About this page</b>A picture is shown in the app only when it has a price. This page lists what is waiting. A category marked "Category unpriced" has no price on any of its pictures: give the category (or the starting price) a price in Prices and sizes and the whole shelf goes live. For the odd one out inside a priced category, press Set price to give that picture its own price.</div>
     </section>
 
+    <!-- Frames -->
+    <section id="view-frames" hidden>
+      <div class="pagehead"><div><h1>Frames</h1><span class="muted">The frame colours and styles people can choose for pictures that come without a frame. Switch one off and it leaves the app.</span></div></div>
+      <p id="fr-banner" class="bad" role="alert" hidden></p>
+      <div class="two" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+        <div>
+          <div class="card"><h2>Colours</h2><div id="fr-colours"></div>
+            <div class="row" style="margin-top:14px;align-items:flex-end">
+              <label style="flex:1;min-width:140px" class="muted">Name<input type="text" id="fr-new-name" placeholder="e.g. Forest green" maxlength="30"></label>
+              <label style="width:130px" class="muted">Colour code<input type="text" id="fr-new-hex" placeholder="#2F5238" maxlength="7"></label>
+              <button class="primary" id="fr-add">Add colour</button>
+            </div>
+            <p class="muted" style="margin:8px 0 0">A new colour starts switched off: switch it on when you are happy with it.</p>
+          </div>
+        </div>
+        <div>
+          <div class="card"><h2>Styles</h2><div id="fr-styles"></div></div>
+          <p id="fr-msg" class="muted" role="status" style="min-height:18px;margin:10px 2px"></p>
+        </div>
+      </div>
+      <div class="about"><b>About this page</b>Pictures that already have a frame are never given another one, so nothing here touches them. A colour or style you switch off leaves the app straight away; at least one of each always stays on, and the default colour (the one people see first) cannot be switched off until another is made the default. What a style or colour adds to the price is set in Prices and sizes. The three styles are fixed for now, because their shape is part of the 3D frame: you can switch them on and off, not add one yet.</div>
+    </section>
+
+    <!-- Shipping -->
+    <section id="view-shipping" hidden>
+      <div class="pagehead"><div><h1>Shipping</h1><span class="muted">How long delivery takes and what it costs, by area. Customers see it on every product page.</span></div></div>
+      <p id="sh-banner" class="bad" role="alert" hidden></p>
+      <div id="sh-body">
+        <div class="card"><div id="sh-list"></div><p id="sh-msg" class="muted" role="status" style="min-height:18px;margin:10px 2px 0"></p></div>
+        <div class="card" style="margin-top:14px"><h2>Add an area</h2>
+          <div class="row" style="align-items:flex-end">
+            <label style="flex:1;min-width:160px" class="muted">Area<input type="text" id="sh-new-name" placeholder="e.g. Abuja" maxlength="60"></label>
+            <label style="flex:1;min-width:160px" class="muted">How long<input type="text" id="sh-new-how" placeholder="e.g. 3 to 5 days" maxlength="60"></label>
+            <label style="width:130px" class="muted">Fee (naira)<input type="number" id="sh-new-fee" min="0" step="100" placeholder="0"></label>
+            <button class="primary" id="sh-add">Add area</button>
+          </div>
+        </div>
+      </div>
+      <div class="about"><b>About this page</b>Every picture is made to order and framed for the customer, then delivered. The fee is added to the total by the server, never worked out in the app. Until the app asks where a delivery is going, a product page shows every area that is switched on. Change a figure and it saves when you leave the box; switch an area off and it stops showing.</div>
+    </section>
+
   </main>
 
   </div>
   <div class="more" id="more" hidden>
     <a href="#prices" data-view="prices">Prices and sizes</a>
     <a href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
-    <div aria-disabled="true">Frames <em>Soon</em></div>
-    <div aria-disabled="true">Shipping <em>Soon</em></div>
+    <a href="#frames" data-view="frames">Frames</a>
+    <a href="#shipping" data-view="shipping">Shipping</a>
     <div aria-disabled="true">Events <em>Soon</em></div>
     <div aria-disabled="true">Orders <em>Soon</em></div>
     <div aria-disabled="true">Creators <em>Soon</em></div>

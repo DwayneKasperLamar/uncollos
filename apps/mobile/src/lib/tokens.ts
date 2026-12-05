@@ -23,5 +23,3 @@ export const lightColors: Record<ColorName, string> = {
 
 export const radius = { card: 14, field: 16, pill: 999, sheet: 26 } as const;
 
-// Frame colours are product data, not UI colours: the shop shows exactly these wood tones.
-export const frameColours: Record<string, string> = { oak: '#B98A52', walnut: '#5A3B27', black: '#1B1B1D', white: '#ECE8E0' };

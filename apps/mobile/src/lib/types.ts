@@ -35,8 +35,15 @@ export type Example = {
 /** One page of a long list. `next` is where the following page starts, or null when this was the last one. */
 export type Page<T> = { items: T[]; next: number | null };
 
-export type FrameColour = 'oak' | 'walnut' | 'black' | 'white';
-export type FrameStyle = 'slim' | 'classic' | 'gallery';
+/** Colours and styles are the server's to decide (the Atelier switches them on and off), so they are plain words here. */
+export type FrameColour = string;
+export type FrameStyle = string;
+
+/** What the shop offers for pictures that come without a frame. The first colour is the default. */
+export type Frames = { colours: { key: string; label: string; hex: string }[]; styles: { key: string; label: string }[] };
+
+/** Where Uncollos delivers, how long it takes and what it costs. The fee is the server's number, in naira. */
+export type ShippingArea = { id: string; name: string; howLong: string; fee: number };
 
 /** One choice of size and frame. The server prices it and checks it can be made. A framed picture ignores the frame choices. */
 export type Recipe = { artworkId: string; sizeIndex: number; colour: FrameColour; style: FrameStyle };

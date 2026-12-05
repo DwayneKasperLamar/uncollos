@@ -1,7 +1,7 @@
 // Asks the Uncollos server (services/api) the same questions the mock answers. The server decides what art
 // exists and what it costs; this file only carries the question there and the answer back.
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
-import type { Artwork, Example, Page, Quote, Recipe } from './types';
+import type { Artwork, Example, Frames, Page, Quote, Recipe, ShippingArea } from './types';
 
 // Read exactly like this: Expo only swaps in values written as process.env.EXPO_PUBLIC_NAME.
 export const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
@@ -43,6 +43,16 @@ export async function searchArtworks(query: string, offset = 0): Promise<Page<Ar
   const q = query.trim();
   if (!q) return { items: [], next: null };
   return getPage<Artwork>(`/v1/artworks/search?q=${encodeURIComponent(q)}&limit=${PAGE_SIZE}&offset=${offset}`);
+}
+
+export const getFrames = () => getJson<Frames>('/v1/frames');
+
+/** An old server without delivery areas answers 404, which means there are none to show. */
+export async function getShipping(): Promise<ShippingArea[]> {
+  const res = await call('/v1/shipping');
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  return (await res.json()) as ShippingArea[];
 }
 
 export async function getArtwork(id: string): Promise<Artwork | null> {
