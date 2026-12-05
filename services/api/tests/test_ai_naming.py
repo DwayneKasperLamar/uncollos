@@ -18,7 +18,7 @@ JPEG = b"\xff\xd8\xff\xe0fake-jpeg-bytes"
 IMG = "https://res.cloudinary.com/demo/image/upload/v1/Uncollos/artworks/x.jpg"
 
 
-def answer(title="Calm Harbour at Dusk", tags=("harbour", "dusk", "boats"), **extra):
+def answer(title="Calm Harbour", tags=("harbour", "dusk", "boats"), **extra):
     return {"output": json.dumps({"title": title, "tags": list(tags)}), "usage": {"prompt_tokens": 850, "completion_tokens": 50, "total_tokens": 900, "cost": 0.0005}, **extra}
 
 
@@ -84,7 +84,7 @@ def test_file_codes_need_a_name(title):
     assert ai_naming.looks_like_code(title)
 
 
-@pytest.mark.parametrize("title", ["Calm Harbour at Dusk", "Red Squares", "Two Moons", "Harbour Lights", "Golden Hour", "Bauhaus Album", "Dead Sea", "Bad Dad 1"])
+@pytest.mark.parametrize("title", ["Calm Harbour", "Red Squares", "Two Moons", "Harbour Lights", "Golden Hour", "Bauhaus Album", "Dead Sea", "Bad Dad 1"])
 def test_real_names_do_not(title):
     assert not ai_naming.looks_like_code(title)
 
@@ -133,7 +133,7 @@ def test_the_request_is_what_fal_expects(fw):
     assert body["model"] == "google/gemini-2.5-flash" and "response_format" not in body
     assert body["image_urls"] == [ai_naming.thumb_url(IMG)] and "/upload/w_640" in body["image_urls"][0]  # the small copy, not the 1600 px one
     assert "Seascapes" in body["prompt"] and "Never use the words photo" in body["system_prompt"] and "JSON" in body["system_prompt"]
-    assert (got.title, got.tags, got.tokens, got.cost) == ("Calm Harbour at Dusk", ["harbour", "dusk", "boats"], 900, 0.0005)
+    assert (got.title, got.tags, got.tokens, got.cost) == ("Calm Harbour", ["harbour", "dusk", "boats"], 900, 0.0005)
 
 
 def test_an_answer_with_no_output_is_a_plain_error(fw):
@@ -166,11 +166,18 @@ def test_fal_failures_become_plain_messages(fw, status, expect):
 
 # ---- the Atelier endpoints -----------------------------------------------------------------------------
 
+def test_a_long_name_is_cut_to_three_words_and_never_ends_on_a_linking_word():
+    assert ai_naming.clean_title("Yellow Circle With Squares") == "Yellow Circle"
+    assert ai_naming.clean_title("Red Sofa Under Print") == "Red Sofa Under"
+    assert ai_naming.clean_title("Golden Hour") == "Golden Hour"
+    assert "Never use more than 3 words" not in ai_naming.DEFAULT_RULES and "2 words" in ai_naming.LENGTH_RULE and "never more" in ai_naming.LENGTH_RULE
+
+
 def test_naming_saves_title_tags_and_who(world):
     r = client.post(f"/v1/atelier/artworks/{ART}/ai-name", headers=STAFF)
     assert r.status_code == 200
     out = r.json()
-    assert out["named"] is True and out["artwork"]["title"] == "Calm Harbour at Dusk" and out["artwork"]["titleBy"] == "ai"
+    assert out["named"] is True and out["artwork"]["title"] == "Seascapes - Calm Harbour" and out["artwork"]["titleBy"] == "ai"
     assert out["artwork"]["code"] == "UN-000412" and out["artwork"]["needsName"] is False
     assert world.updated[0]["tags"][:3] == ["harbour", "dusk", "boats"] and "warm" in world.updated[0]["tags"]
 
@@ -191,7 +198,7 @@ def test_a_failed_name_changes_nothing(world, fw):
 
 def test_the_test_button_saves_nothing(world):
     got = client.post("/v1/atelier/ai/test", headers=STAFF).json()  # a test never saves
-    assert got["title"] == "Calm Harbour at Dusk" and not world.updated
+    assert got["title"] == "Calm Harbour" and not world.updated
 
 
 def test_a_staff_edit_of_the_title_marks_it_typed(monkeypatch, world):
@@ -269,7 +276,7 @@ def test_batch_answers_that_are_not_a_list_are_plain_errors(text):
 
 
 def test_a_batch_sends_the_pictures_then_the_context_and_tells_the_ai_about_the_folder(world, fw):
-    fw.reply = (200, batch_answer((1, "Red Sofa Under Print", ["sofa"]), (2, "Teal Exhibition Poster", ["poster", "teal"])))
+    fw.reply = (200, batch_answer((1, "Red Sofa", ["sofa"]), (2, "Teal Poster", ["poster", "teal"])))
     r = client.post("/v1/atelier/ai/name-batch", headers=STAFF, json={"folder": "Bauhaus Album", "pictures": [{"key": "a", "image": SMALL}, {"key": "b", "image": SMALL + "AA"}, {"key": "c", "image": SMALL + "BB"}],
                                                                        "context": [SMALL + "CC"], "already": ["Earlier Title"]})
     assert r.status_code == 200, r.text
@@ -278,7 +285,7 @@ def test_a_batch_sends_the_pictures_then_the_context_and_tells_the_ai_about_the_
     prompt = body["system_prompt"]
     assert 'called "Bauhaus Album"' in prompt and "first 3 pictures" in prompt and "1 pictures after them" in prompt and "Earlier Title" in prompt and "Never use the words photo" in prompt
     out = r.json()
-    assert [(x["key"], x["title"]) for x in out["results"]] == [("a", "Red Sofa Under Print"), ("b", "Teal Exhibition Poster")]
+    assert [(x["key"], x["title"]) for x in out["results"]] == [("a", "Bauhaus - Red Sofa"), ("b", "Bauhaus - Teal Poster")]
     assert out["missing"] == ["c"] and out["tokens"] == 1500 and out["cost"] == 0.001
 
 

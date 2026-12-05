@@ -102,6 +102,26 @@ def _clean_title(value: str, what: str = "Title") -> str:
     return cleaned
 
 
+_ALBUM_ENDINGS = {"album", "albums", "collection", "collections", "folder", "set", "series", "pictures", "photos", "images"}
+
+
+def album_short(album: str) -> str:
+    """The folder's name without a generic ending: "Bauhaus Album" becomes "Bauhaus"."""
+    words = " ".join(album.split()).split()
+    while len(words) > 1 and words[-1].lower() in _ALBUM_ENDINGS:
+        words.pop()
+    return " ".join(words)[:30]
+
+
+def album_title(album: str, name: str) -> str:
+    """An AI-chosen name with the folder (category) it came from in front: "Bauhaus - Yellow Circle".
+    Always fits the 80-character limit. Left alone if the name already starts with the album."""
+    album, name = album_short(album), " ".join(name.split())
+    if not album or name.lower().startswith(album.lower()):
+        return name[:80]
+    return f"{album} - {name}"[:80].rstrip()
+
+
 def _clean_tags(tags: list[str]) -> list[str]:
     """Plain lower-case words, at most 12. Anything else could change what a database filter means later."""
     out: list[str] = []
@@ -225,8 +245,11 @@ def upload_artwork(
         row = db.insert("artworks", {
             "id": art_id, "title": clean_title, "category_id": category_id,
             "tags": _clean_tags(tags.split(",")), "ratio_w": done.ratio[0], "ratio_h": done.ratio[1],
-            "image_url": shown["url"], "original_path": original["public_id"],
-            "width_px": done.width_px, "height_px": done.height_px,
+            "image_url": shown["url"],
+            # The original's place and the picture's size are saved when the database has columns for them (migration 0003).
+            # Without them the picture is still saved: an upload is never refused over bookkeeping.
+            **{k: v for k, v in {"original_path": original["public_id"], "width_px": done.width_px, "height_px": done.height_px}.items()
+               if db.column_exists("artworks", k)},
             "creator_name": _creator(creator_name), "status": "live" if publish else "draft",
             **({"kind": "example"} if kind == "example" else {}),  # only sent when needed, so a print works before 0005 is run
             **({"is_framed": True} if framed else {}),  # likewise before 0007

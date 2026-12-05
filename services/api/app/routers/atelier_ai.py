@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from app import ai_naming, db
 from app.catalogue import Camel
 from app.deps.auth import require_staff
-from app.routers.atelier import ATELIER_COLUMNS, AtelierArtwork, _clean_tags, _shape
+from app.routers.atelier import ATELIER_COLUMNS, AtelierArtwork, _clean_tags, _shape, album_title
 
 log = logging.getLogger("uncollos.atelier.ai")
 router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
@@ -95,7 +95,8 @@ def name_batch(body: BatchRequest) -> BatchResult:
         if len(img) > 400_000 or not _JPEG_DATA.match(img):
             raise HTTPException(status_code=422, detail="Pictures must be small JPEG copies.")
     got = ai_naming.name_batch([p.image for p in body.pictures], body.context, " ".join(body.folder.split()), [a[:80] for a in body.already], ai_naming.load_settings())
-    results = [BatchResultItem(key=p.key, title=got.results[i][0], tags=got.results[i][1]) for i, p in enumerate(body.pictures, start=1) if i in got.results]
+    folder = " ".join(body.folder.split())
+    results = [BatchResultItem(key=p.key, title=album_title(folder, got.results[i][0]), tags=got.results[i][1]) for i, p in enumerate(body.pictures, start=1) if i in got.results]
     return BatchResult(results=results, missing=[p.key for i, p in enumerate(body.pictures, start=1) if i not in got.results],
                        seconds=got.seconds, model=got.model, tokens=got.tokens, cost=got.cost)
 
@@ -154,8 +155,9 @@ def ai_name(artwork_id: str, body: NameRequest | None = None) -> Named:
     if row.get("title_by", "upload") == "staff" and not force:
         return Named(artwork=_shape(row), named=False, reason="A person already named this one.")
 
-    got = ai_naming.name_picture(row["image_url"], (row.get("categories") or {}).get("name", ""), ai_naming.load_settings())
-    patch: dict = {"title": got.title, "tags": _clean_tags(got.tags + list(row.get("tags") or []))}
+    album = (row.get("categories") or {}).get("name", "")
+    got = ai_naming.name_picture(row["image_url"], album, ai_naming.load_settings())
+    patch: dict = {"title": album_title(album, got.title), "tags": _clean_tags(got.tags + list(row.get("tags") or []))}
     if db.column_exists("artworks", "title_by"):
         patch["title_by"] = "ai"
     rows = db.update("artworks", {"id": f"eq.{artwork_id}", "select": ATELIER_COLUMNS}, patch)

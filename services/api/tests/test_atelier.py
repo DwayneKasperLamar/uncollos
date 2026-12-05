@@ -345,6 +345,23 @@ def test_an_upload_can_be_marked_as_already_framed(fake):
     assert fake.inserted[0][1]["is_framed"] is True
 
 
+def test_an_upload_still_saves_when_the_photo_size_columns_are_missing(fake, monkeypatch):
+    monkeypatch.setattr(db, "column_exists", lambda table, column: column not in ("width_px", "height_px", "original_path"))
+    assert upload().status_code == 201
+    row = fake.inserted[0][1]
+    assert "width_px" not in row and "height_px" not in row and "original_path" not in row and row["image_url"]
+
+
+def test_album_title_puts_the_album_first_and_always_fits():
+    from app.routers.atelier import album_title
+    assert album_title("Bauhaus Album", "Yellow Circle") == "Bauhaus - Yellow Circle"
+    assert album_title("Abstract", "Red Sofa") == "Abstract - Red Sofa"
+    assert album_title("Bauhaus Album", "Bauhaus Red Sofa") == "Bauhaus Red Sofa"  # already starts with it
+    assert album_title("", "Red Sofa") == "Red Sofa"
+    long = album_title("A" * 90, "B" * 90)
+    assert len(long) <= 80 and long.startswith("A" * 30)
+
+
 def test_an_unframed_upload_does_not_send_the_framed_column(fake):
     assert upload().status_code == 201
     assert "is_framed" not in fake.inserted[0][1]  # so uploading works before migration 0007 is run
