@@ -266,7 +266,7 @@
 
 
   <div class="panel">
-    <h2>New this round (sections 9 to 13)</h2>
+    <h2>New this round (sections 9 to 15)</h2>
     <p class="lead">From your last message. Drawn only. Nothing below is built until you approve it.</p>
     <div class="tablebox"><table class="plain">
       <tr><th>Part</th><th>What it does</th><th>Why</th></tr>
@@ -377,7 +377,7 @@
           <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
           <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
           <div class="main"><div class="head"><div><h4>Upload</h4><span class="sub">Pictures or whole folders. Each folder becomes a category.</span></div></div>
-            <div class="card"><div class="drop"><b style="color:var(--w-ink)">Drop pictures or folders here</b><br>JPEG, PNG or WebP, up to 15 MB each, at least 1200 px on the long side.<br>A folder of folders works too: every folder with pictures in it becomes one category.<div class="btns"><span class="btn">Choose pictures</span><span class="btn pri">Choose a folder</span></div></div></div>
+            <div class="card"><div class="drop"><b style="color:var(--w-ink)">Drop pictures or folders here</b><br>JPEG, PNG or WebP, up to 15 MB each, any size: pictures go in exactly as they are.<br>A folder of folders works too: every folder with pictures in it becomes one category.<div class="btns"><span class="btn">Choose pictures</span><span class="btn pri">Choose a folder</span></div></div></div>
             <div class="card" style="margin-top:10px"><h5 style="margin-bottom:8px">Settings for this upload</h5>
               <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div><div class="sub">Category for loose pictures</div><div class="field">Abstract</div></div><div><div class="sub">Creator name (optional)</div><div class="field ph">[Creator name]</div></div><div><div class="sub">Tags for every picture</div><div class="field ph">warm, bold</div></div></div>
               <div style="display:flex;gap:18px;margin-top:8px"><div class="check"><span class="cbox"></span> Show in the app straight away</div><div class="check"><span class="cbox"></span> Skip a picture already in the library</div></div></div>
@@ -389,14 +389,14 @@
         <div class="win" data-look="dark"><div class="shell">
           <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
           <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library <span class="count">22</span></a><a>Categories</a><a>More</a></nav>
-          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub">3 new categories will be created. 1 picture has a warning but uploads anyway. 1 file ignored (not JPEG, PNG or WebP).</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn pri">Upload 8</span></div></div>
+          <div class="main"><div class="head"><div><h5>9 pictures in 5 categories</h5><span class="sub">3 new categories will be created. 1 file ignored (not JPEG, PNG or WebP).</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn pri">Upload 8</span></div></div>
             <div class="gh"><h5>Seascapes</h5><span class="sub">3 pictures</span><span class="badge new">New category</span><span class="swrow" style="margin-left:auto"><span class="sw on"><i></i></span>Publish this category</span></div>
             <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">Calm Bay</div><div class="st">1800×2400px</div></div><div class="tile"><div class="th"><i class="art" style="background:#F2B134"></i></div><div class="field">Harbour Lights</div><div class="st">1800×2400px</div></div><div class="tile"><div class="th"><i class="art wide" style="background:#2F5D8A"></i></div><div class="field">Low Tide Morning</div><div class="st">2400×1600px</div></div></div>
             <div class="gh"><h5>Night Skies</h5><span class="sub">2 pictures</span><span class="badge new">New category</span><span class="swrow" style="margin-left:auto"><span class="sw on"><i></i></span>Publish this category</span></div>
-            <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><div class="field">Two Moons</div><div class="st">1600×2400px</div></div><div class="tile"><div class="th"><i class="art" style="background:#3A2A2E"></i></div><div class="field">Tiny</div><div class="st warn">Small: 800 x 600 px, prints would look soft. It uploads anyway.</div></div></div>
+            <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#1D2A44"></i></div><div class="field">Two Moons</div><div class="st">1600×2400px</div></div><div class="tile"><div class="th"><i class="art" style="background:#3A2A2E"></i></div><div class="field">Tiny</div><div class="st">800×600px</div></div></div>
             <div class="gh"><h5>Abstract</h5><span class="sub">1 picture</span><span class="sub" style="margin-left:auto">Already in the app</span></div>
           </div></div>
-        <div class="explain">Dashed note: each new category has its own Publish switch, on to start. Switch it off to upload the pictures but keep that category out of the app until you publish it. A folder named "abstract" matches the existing Abstract (no new tag). A small picture shows a ▲ warning here and is still sent.</div></div>
+        <div class="explain">Dashed note: each new category has its own Publish switch, on to start. Switch it off to upload the pictures but keep that category out of the app until you publish it. A folder named "abstract" matches the existing Abstract (no new tag). Small pictures go in exactly as they are, with no warning.</div></div>
         <span class="cap">Grouped by folder, with new categories tagged</span></div>
 
       <div class="unit"><div class="label">Uploading</div>
@@ -823,7 +823,7 @@
 
   <!-- 14 -->
   <section>
-    <h2>14. AI naming settings (the page that was missing)</h2>
+    <h2>14. AI naming settings (superseded: they now sit inside Upload, see 15)</h2>
     <p class="lead">You asked for everything to be decided in the Atelier. The model, the rules and the on or off for naming live on one page under More. Only the secret key stays out of it.</p>
     <div class="scroller"><div class="row">
       <div class="unit"><div class="label">AI naming: ready</div>
@@ -861,6 +861,74 @@
         <div class="explain">Dashed note: the secret key is the one thing never shown or typed in the Atelier. It lives only in Railway, so it cannot leak from this page. This page only says whether it is there.</div></div>
         <span class="cap">Honest about what is missing</span></div>
     </div></div>
+  </section>
+
+  <!-- 15 -->
+  <section>
+    <h2>15. Naming with AI moves into Upload (replaces section 14's place under More)</h2>
+    <p class="lead">From your last message: naming happens while you upload a folder, not in More. Mark a whole folder, or tick single pictures, and choose the model from a list. The settings sit right there in Upload too, so nothing is hidden away.</p>
+    <div class="scroller"><div class="row">
+      <div class="unit"><div class="label">Upload: review, with naming marks</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library</a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h5>10 pictures in 1 category</h5><span class="sub">Pictures go in exactly as they are, any size.</span></div><div style="display:flex;gap:6px"><span class="btn">Clear</span><span class="btn pri">Upload 10</span></div></div>
+            <div class="card" style="margin-bottom:8px"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div><b>Naming with AI</b> <span class="sub">Model: google/gemini-2.5-flash</span></div><span class="btn">Settings ▾</span></div>
+              <div class="sub" style="margin-top:5px">Pictures whose names look like file codes are ticked for you. Untick any you want to keep as they are.</div></div>
+            <div class="gh"><h5>Bauhaus Album</h5><span class="sub">10 pictures</span><span class="badge new">New category</span><span class="swrow" style="margin-left:auto"><span class="sw on"><i></i></span>Name all with AI</span></div>
+            <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><div class="field">D4e1d690 0351 11f0…</div><span class="check" style="margin-top:4px"><span class="cbox"></span>Name with AI</span></div><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div class="field">D57e3da0 0351 11f0…</div><span class="check" style="margin-top:4px"><span class="cbox"></span>Name with AI</span></div><div class="tile"><div class="th"><i class="art" style="background:#2F5D8A"></i></div><div class="field">Bauhaus Exhibition</div><span class="check" style="margin-top:4px"><span class="cbox" style="background:var(--w-soft);border:1px solid var(--w-line)"></span>Leave as it is</span><div class="st">You named it</div></div></div>
+          </div></div>
+        <div class="explain">Dashed note: a switch on each folder marks the whole folder; the tick on a tile marks one picture. A name that already looks like a real name (Bauhaus Exhibition) starts unticked. Nothing is renamed until the upload has finished and saved everything, so a slow naming never costs an upload.</div></div>
+        <span class="cap">Mark a folder, or pick single pictures</span></div>
+
+      <div class="unit"><div class="label">Settings opened inside Upload</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          
+          <div class="main"><div class="head"><div><h4>Upload</h4></div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>Naming with AI: settings</b><span class="btn">Close ▴</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;align-items:start">
+    <div><div class="sub">Key</div><div style="margin-top:5px"><span class="good">Key found. Naming is on.</span></div></div>
+    <div><div class="sub">Model (pick from the list)</div><div class="field" style="margin-top:4px;display:flex;justify-content:space-between">google/gemini-2.5-flash <span>▾</span></div>
+      <div class="card" style="margin-top:3px;padding:4px 0;font-size:10px;line-height:1.7">
+        <div style="padding:0 8px;background:var(--w-soft)">google/gemini-2.5-flash <span class="sub">· fal's own example</span></div>
+        <div style="padding:0 8px">google/gemini-2.5-flash-lite <span class="sub">· lighter</span></div>
+        <div style="padding:0 8px">openai/gpt-4o-mini</div><div style="padding:0 8px">anthropic/claude-sonnet-4.5</div><div style="padding:0 8px">qwen/qwen2.5-vl-72b-instruct</div><div style="padding:0 8px">meta-llama/llama-4-maverick</div><div style="padding:0 8px">mistralai/pixtral-large-2411</div>
+        <div style="padding:0 8px;border-top:1px solid var(--w-line)">Other: type a name…</div></div></div>
+    <div><div class="sub">How many at a time</div><div class="field" style="margin-top:4px">8</div></div>
+    <div><div class="sub">Ticking</div><div style="margin-top:6px"><span class="swrow"><span class="sw on"><i></i></span>Tick pictures whose names look like file codes</span></div></div>
+  </div>
+  <div class="sub" style="margin-top:10px">Rules the namer follows (you can change them)</div>
+  <div class="field" style="white-space:normal;line-height:1.45;min-height:44px">Give a plain 2 to 5 word title in Title Case that says what the artwork shows. No artist, brand… Then 3 to 6 short lower-case tags.</div>
+  <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><span class="btn pri">Save</span><span class="btn">Put the rules back</span><span class="btn">Test</span><span class="sub">Calm Harbour at Dusk · 2.1 s · about $0.0005</span></div></div></div></div>
+        <div class="explain">Dashed note: the model is chosen from a list and "Other" lets you type any name fal accepts. Only google/gemini-2.5-flash is named in fal's own documents; the rest are well-known picture-reading models and the Test button tells you at once whether each works. The list can be changed later without touching the app.</div></div>
+        <span class="cap">Everything but the key is editable, here</span></div>
+
+      <div class="unit"><div class="label">After the upload: naming runs</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a class="on">Upload</a><a>Library</a><a>Categories</a><a>More</a></nav>
+          <div class="main"><div class="head"><div><h4>Upload</h4><span class="sub">10 saved in Bauhaus Album. Now naming the 9 you marked.</span></div></div>
+  <div class="bulk" style="display:block"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><b>Naming with AI: 4 of 9</b><span class="btn">Stop</span></div>
+    <div class="bar8" style="margin:7px 0 4px"><i style="width:44%"></i></div><div class="st">8 at a time. Each name is saved the moment it arrives, so Stop loses nothing.</div></div>
+  <div class="grid"><div class="tile"><div class="th"><i class="art" style="background:#E4572E"></i></div><div><span class="badge new">AI named</span></div><div class="field">Red Sofa Under Bauhaus Print</div></div><div class="tile"><div class="th"><i class="art" style="background:#3F7F86"></i></div><div><span class="badge new">AI named</span></div><div class="field">Teal Exhibition Poster</div></div><div class="tile"><div class="th"><i class="art" style="background:#2F5D8A"></i></div><div class="st">Naming…</div><div class="field">F703c8a0 0351 11f0…</div></div></div></div></div>
+        <div class="explain">Dashed note: the new names show on the tiles as they arrive. Leave the page if you like; whatever was saved stays.</div></div>
+        <span class="cap">Names fill in as they arrive</span></div>
+
+      <div class="unit"><div class="label">More, after this change</div>
+        <div class="win" data-look="dark"><div class="shell">
+          <header class="top"><div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div><div class="who"><span class="em">you@example.com</span><span class="btn">Sign out</span></div></header>
+          <nav class="float"><a>Overview</a><a>Upload</a><a>Library</a><a>Categories</a><a class="on">More</a></nav>
+          <div class="main"><div class="head"><div><h4>Overview</h4></div></div></div>
+          <div class="more"><div>Frames <em>Soon</em></div><div>Shipping <em>Soon</em></div><div>Sizes and prices <em>Soon</em></div><div>Events <em>Soon</em></div><div>Orders <em>Soon</em></div><div>Creators <em>Soon</em></div></div></div></div>
+        <div class="explain">Dashed note: AI naming no longer has an entry here. More keeps only the pages that are drawn and not built yet.</div></div>
+        <span class="cap">AI naming leaves More</span></div>
+    </div></div>
+    <div class="asks"><h3>What I need from you</h3><ol>
+      <li><b>The model list:</b> OK as a starting list? I can only confirm google/gemini-2.5-flash from fal's documents. Tell me the models you want and I put them in.</li>
+      <li><b>Ticked for you:</b> pictures whose names look like file codes start ticked, the rest unticked. Right, or should everything start ticked?</li>
+      <li><b>Pictures that already contain a frame</b> (like the Bauhaus ones): the app draws its own frame round every picture. Should these be sold as they are, with no frame choice? I will not change the product page until you say.</li>
+    </ol></div>
   </section>
 
   <div class="panel">

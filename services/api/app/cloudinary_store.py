@@ -67,7 +67,9 @@ def upload(kind: str, name: str, data: bytes, content_type: str, private: bool =
     if resp.status_code != 200:
         why = (body.get("error") or {}).get("message") or f"status {resp.status_code}"
         log.error("cloudinary refused an upload (%s): %s", resp.status_code, why)
-        raise _unavailable(f"The photo store refused the picture: {why}")
+        what = "the private original" if private else "the copy the app shows"
+        hint = " Cloudinary says this API key is not allowed to do that: open Cloudinary > Settings > API Keys, check what this key may do (it must be allowed to upload), or use a key that can." if "permission" in why.lower() else ""
+        raise _unavailable(f"The photo store refused {what}: {why}.{hint}")
     return {"url": body["secure_url"], "public_id": body["public_id"]}
 
 

@@ -79,12 +79,12 @@ def world(monkeypatch, fw):
 
 # ---- does a title still look like a file name? ---------------------------------------------------------
 
-@pytest.mark.parametrize("title", ["IMG_8841", "Img 8841", "DSC00457", "a3f9c2e1b7", "A3f9c2e1b7", "20241205 1432", "Screenshot 2026-12-01", "PXL_20260101_123456789", "Untitled 3", "1234"])
+@pytest.mark.parametrize("title", ["IMG_8841", "Img 8841", "DSC00457", "a3f9c2e1b7", "A3f9c2e1b7", "20241205 1432", "Screenshot 2026-12-01", "PXL_20260101_123456789", "Untitled 3", "1234", "D4e1d690 0351 11f0 9a43 0242ac120002", "F84e4a00 0351 11f0", "d57e3da0 0351 11f0 8c11"])
 def test_file_codes_need_a_name(title):
     assert ai_naming.looks_like_code(title)
 
 
-@pytest.mark.parametrize("title", ["Calm Harbour at Dusk", "Red Squares", "Two Moons", "Harbour Lights", "Golden Hour"])
+@pytest.mark.parametrize("title", ["Calm Harbour at Dusk", "Red Squares", "Two Moons", "Harbour Lights", "Golden Hour", "Bauhaus Album", "Dead Sea", "Bad Dad 1"])
 def test_real_names_do_not(title):
     assert not ai_naming.looks_like_code(title)
 

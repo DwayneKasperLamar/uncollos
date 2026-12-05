@@ -211,6 +211,10 @@ def looks_like_code(title: str) -> bool:
         return True
     if any(p.match(t) for p in _CODE_PATTERNS):
         return True
+    # pieces of a long id, such as D4e1d690 0351 11f0 9a43 (a file named with a UUID): only hex digits, with a digit somewhere
+    pieces = re.split(r"[\s._-]+", t)
+    if all(re.fullmatch(r"[0-9a-fA-F]+", k) for k in pieces) and sum(len(k) for k in pieces) >= 10 and any(re.search(r"\d", k) for k in pieces):
+        return True
     compact = t.replace(" ", "")
     # one long unbroken run mixing letters and digits (a3f9c2e1b7) is a code, not a name
     if " " not in t and len(compact) >= 8 and re.search(r"\d", compact) and re.search(r"[a-zA-Z]", compact):

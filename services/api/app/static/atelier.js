@@ -386,7 +386,6 @@
       const probe = new Image();
       probe.onload = () => {
         e.note = `${probe.naturalWidth}×${probe.naturalHeight}px`;
-        if (Math.max(probe.naturalWidth, probe.naturalHeight) < 1200) e.warn = `Small: ${probe.naturalWidth} x ${probe.naturalHeight} px, prints would look soft. It uploads anyway.`;
         if (file.size > 15 * 1048576) { e.state = 'error'; e.msg = 'Larger than 15 MB.'; }
         if (e.statusEl) paintStatus(e);
         updateQueueButtons();

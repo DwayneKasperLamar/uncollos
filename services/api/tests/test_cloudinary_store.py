@@ -126,3 +126,14 @@ def test_the_root_folder_setting_is_checked(value, ok, monkeypatch):
     else:
         with pytest.raises(ValueError):
             Settings()
+
+
+def test_a_permission_refusal_says_which_copy_and_where_to_look(cloud):
+    _, reply = cloud
+    reply["r"] = Reply(403, {"error": {"message": "[prodenv:abc] Request forbidden due to missing permissions"}})
+    with pytest.raises(HTTPException) as err:
+        store.upload(store.ARTWORKS, "x", b"b", "image/jpeg")
+    assert "the copy the app shows" in err.value.detail and "Settings > API Keys" in err.value.detail and "s3cret" not in err.value.detail
+    with pytest.raises(HTTPException) as err:
+        store.upload(store.ORIGINALS, "x", b"b", "image/jpeg", private=True)
+    assert "private original" in err.value.detail
