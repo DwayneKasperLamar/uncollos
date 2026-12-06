@@ -12,6 +12,7 @@ import { useTheme } from '@/lib/theme';
 // On Android the blur needs extra wiring (a BlurTargetView), so for now it is a see-through dark pill there.
 const TABS: { href: Href; path: string; icon: IconName; label: string }[] = [
   { href: '/', path: '/', icon: 'home', label: 'Home' },
+  { href: '/events' as Href, path: '/events', icon: 'ticket', label: 'Events' },
   { href: '/saved', path: '/saved', icon: 'heart', label: 'Saved' },
   { href: '/you', path: '/you', icon: 'user', label: 'You' },
 ];

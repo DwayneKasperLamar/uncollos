@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage } from '@/components/ArtImage';
 import { FramedArt } from '@/components/FramedArt';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
-import { Button, Chip, GlassFill, Note, RoundButton, Text, money, tap } from '@/components/ui';
+import { Button, Chip, Note, Text, money, tap } from '@/components/ui';
 import { getArtwork, listSimilar, quote } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -89,20 +90,25 @@ export default function ArtworkPage() {
   // A picture that already has its frame (or a room) in it fills the top area: edge to edge, as tall as its own shape needs (never more
   // than 62% of the screen), whole, never trimmed. Pictures to be framed by us keep the fixed-height area.
   const ratio = art.ratio[0] / art.ratio[1];
-  const heroH = art.framed ? Math.round(Math.max(HERO_H, Math.min(screenW / ratio + insets.top + 44, screenH * 0.62))) : HERO_H;
-  const fitH = heroH - insets.top - 44;
+  // A framed picture starts at the very top of the screen (behind the clock and the buttons) and runs edge to edge: the screen is the picture.
+  const heroH = art.framed ? Math.round(Math.min(screenW / ratio, screenH * 0.74)) : HERO_H;
+  const topPad = art.framed ? 0 : insets.top;
+  const fitH = heroH - topPad - (art.framed ? 0 : 44);
   const fitW = Math.min(screenW, fitH * ratio);
+  // The picture has its own light background, so the icons on it are dark whatever the app's theme is.
+  const onArt: 'artInk' | 'ink' = art.framed ? 'artInk' : 'ink';
   const size = art.sizes[recipe.sizeIndex];
   const framed = !!art.framed;
   const pictures = art.pictures ?? [];  // the frame is already in the picture: the app shows it as it is and never adds one
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {framed ? <StatusBar style="dark" /> : null}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
         <View style={{ height: heroH, backgroundColor: c.hero }}>
           {/* TODO(3D): the flat picture stays the first and main slide; the live three.js view opens from the "3D view" chip. Build plan step 6. */}
           <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / screenW))}>
-            <View style={{ width: screenW, height: heroH, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top }}>
+            <View style={{ width: screenW, height: heroH, alignItems: 'center', justifyContent: 'center', paddingTop: topPad }}>
               <Animated.View key={`${framed ? 'framed' : `${recipe.colour}-${recipe.style}`}-${art.id}`} entering={FadeIn.duration(300)}>
                 {framed
                   ? <View style={{ width: fitW, overflow: 'hidden' }}><ArtImage art={art} /></View>
@@ -110,7 +116,7 @@ export default function ArtworkPage() {
               </Animated.View>
             </View>
             {pictures.map((p) => (
-              <View key={p.id} style={{ width: screenW, height: heroH, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top }}>
+              <View key={p.id} style={{ width: screenW, height: heroH, alignItems: 'center', justifyContent: 'center', paddingTop: topPad }}>
                 <View style={{ width: Math.min(screenW, fitH * (p.ratio[0] / p.ratio[1])), overflow: 'hidden' }}><ArtImage art={{ imageUrl: p.imageUrl, thumbUrl: p.thumbUrl, ratio: p.ratio, title: `${art.title}, ${p.label}` }} /></View>
               </View>
             ))}
@@ -123,7 +129,7 @@ export default function ArtworkPage() {
           {pictures.length > 0 && (
             <>
               <View pointerEvents="none" style={{ position: 'absolute', bottom: 34, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
-                {[null, ...pictures].map((_, i) => <View key={i} style={{ width: i === slide ? 16 : 6, height: 6, borderRadius: 4, backgroundColor: i === slide ? c.ink : c.line }} />)}
+                {[null, ...pictures].map((_, i) => <View key={i} style={{ width: i === slide ? 16 : 6, height: 6, borderRadius: 4, backgroundColor: i === slide ? c[onArt] : c.line }} />)}
               </View>
               <View pointerEvents="none" style={{ position: 'absolute', bottom: 30, right: 14, backgroundColor: c.over, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}>
                 <Text size={10} weight={800} color="overInk">{slide + 1} / {pictures.length + 1}</Text>
@@ -223,15 +229,14 @@ export default function ArtworkPage() {
       </ScrollView>
 
       <View style={{ position: 'absolute', top: insets.top + 12, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="box-none">
-        <RoundButton label="Back" tone="over" size={40} onPress={goBack}><Icon name="back" size={19} color="overInk" /></RoundButton>
-        <RoundButton label="Share" tone="over" size={40}><Icon name="share" size={18} color="overInk" /></RoundButton>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => { tap(); goBack(); }} hitSlop={12} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={28} color={onArt} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Share" hitSlop={12} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="share" size={25} color={onArt} /></Pressable>
       </View>
 
-      <View style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 12) + 2, flexDirection: 'row', gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={isSaved ? 'Remove from saved' : 'Save'} accessibilityState={{ selected: isSaved }} onPress={() => { tap(); toggleSaved(art.id); }}
-          style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}>
-          <GlassFill round={26} />
-          <View pointerEvents="none"><Icon name="heart" size={21} fill={isSaved} /></View>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 2, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={isSaved ? 'Remove from saved' : 'Save'} accessibilityState={{ selected: isSaved }} onPress={() => { tap(); toggleSaved(art.id); }} hitSlop={8}
+          style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="heart" size={30} fill={isSaved} />
         </Pressable>
         <Button
           label={added ? 'Added to cart' : 'Add to cart'}
