@@ -312,6 +312,7 @@ class CheckoutQuote(Camel):
     items_total: int  # naira
     delivery: ShippingArea | None  # None until a state is chosen, or if no area covers it
     total: int | None  # items and delivery; None while delivery is unknown
+    payments_on: bool = False  # False: Pay says Soon (no Paystack key, or ordering is not set up)
 
 
 def delivery_area(state: str) -> ShippingArea | None:
@@ -325,16 +326,49 @@ def delivery_area(state: str) -> ShippingArea | None:
     return next((a for a in areas if named.search(a.name)), None) or next((a for a in areas if a.name.lower().startswith("rest")), None)
 
 
-def checkout_quote(items: list[tuple[str, int, str, str, int]], state: str | None) -> CheckoutQuote:
-    """The whole cart priced again, plus one delivery fee. Each item is (artwork id, size index, style, colour, how many)."""
-    items_total = 0
-    for artwork_id, size_index, style, colour, qty in items:
-        one = make_quote(artwork_id, size_index, style, colour)
-        if not one:
+@dataclass(frozen=True)
+class CartItem:
+    """What the phone asks to buy: a recipe and how many. It carries no price."""
+
+    artwork_id: str
+    size_index: int
+    style: str
+    colour: str
+    qty: int
+
+
+@dataclass(frozen=True)
+class PricedLine:
+    """The same thing as the server sees it: words for the order, and the price right now."""
+
+    kind: str
+    piece_id: str
+    title: str
+    detail: str
+    image_url: str | None
+    qty: int
+    unit_price: int
+
+
+def price_cart(cart: list[CartItem]) -> list[PricedLine]:
+    lines = []
+    for item in cart:
+        quote = make_quote(item.artwork_id, item.size_index, item.style, item.colour)
+        art = get_artwork(item.artwork_id) if quote else None
+        if not quote or not art:
             raise HTTPException(status_code=422, detail="Something in your cart is no longer available.")
-        items_total += one.total * qty
+        cfg = config()
+        frame = "framed" if art.framed else f"{cfg.colours.get(item.colour, '')} {cfg.styles.get(item.style, '')} frame"
+        w, h = quote.size_in
+        lines.append(PricedLine("art", art.id, art.title, f"{w:g} × {h:g} in · {frame}", art.thumb_url or art.image_url, item.qty, quote.total))
+    return lines
+
+
+def checkout_quote(cart: list[CartItem], state: str | None, payments_on: bool = False) -> CheckoutQuote:
+    """The whole cart priced again, plus one delivery fee."""
+    items_total = sum(line.unit_price * line.qty for line in price_cart(cart))
     delivery = delivery_area(state or "")
-    return CheckoutQuote(items_total=items_total, delivery=delivery, total=items_total + delivery.fee if delivery else None)
+    return CheckoutQuote(items_total=items_total, delivery=delivery, total=items_total + delivery.fee if delivery else None, payments_on=payments_on)
 
 
 EXAMPLE_COLUMNS = "id,title,ratio_w,ratio_h,image_url"

@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     fal_key: str = ""
     fal_model: str = "google/gemini-2.5-flash"
 
+    # Taking payment (Paystack dashboard > Settings > API Keys & Webhooks). The secret key only; it never leaves the server.
+    # Empty means payment is switched off and the app's Pay button says Soon.
+    paystack_secret_key: str = ""
+
     # How the server applies database migrations by itself (see app/migrate.py). Supabase: Connect > Session pooler > copy the URI,
     # put your database password in it. Optional: without it, nothing is migrated automatically.
     database_url: str = ""
@@ -60,7 +64,7 @@ class Settings(BaseSettings):
     def _no_whitespace_cloudinary(cls, value: str) -> str:
         return "".join(value.split())  # same reason as above; empty is allowed (not set up)
 
-    @field_validator("fal_key", "fal_model")
+    @field_validator("fal_key", "fal_model", "paystack_secret_key")
     @classmethod
     def _no_whitespace_fal(cls, value: str) -> str:
         return "".join(value.split())  # a pasted key can carry a line break; empty is allowed (not set up)

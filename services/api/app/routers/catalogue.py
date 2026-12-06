@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import Field
 
-from app import catalogue, events, media
+from app import catalogue, events, media, orders, paystack
 from app.catalogue import Artwork, Camel, CheckoutQuote, Example, Frames, Quote, ShippingArea
 
 router = APIRouter(prefix="/v1", tags=["catalogue"])
@@ -32,6 +32,10 @@ class CheckoutItem(QuoteRequest):
 class CheckoutRequest(Camel):
     items: list[CheckoutItem] = Field(min_length=1, max_length=50)
     state: str | None = Field(None, max_length=40)
+
+
+def to_cart(items: list[CheckoutItem]) -> list[catalogue.CartItem]:
+    return [catalogue.CartItem(i.artwork_id, i.size_index, i.style, i.colour, i.qty) for i in items]
 
 
 @router.get("/categories")
@@ -133,5 +137,4 @@ def quote(body: QuoteRequest) -> Quote:
 @router.post("/checkout/quote")
 def checkout_quote(body: CheckoutRequest) -> CheckoutQuote:
     """What the whole order costs, delivery included. The pay screen shows these numbers and adds nothing up itself."""
-    items = [(i.artwork_id, i.size_index, i.style, i.colour, i.qty) for i in body.items]
-    return catalogue.checkout_quote(items, body.state)
+    return catalogue.checkout_quote(to_cart(body.items), body.state, payments_on=paystack.configured() and orders.available())
