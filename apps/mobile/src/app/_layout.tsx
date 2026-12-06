@@ -33,6 +33,14 @@ function Routes() {
           <Stack.Screen name="notification-settings" />
           <Stack.Screen name="cart" />
           <Stack.Screen name="pay" />
+          <Stack.Screen name="paid" />
+          <Stack.Screen name="orders" />
+          <Stack.Screen name="order/[id]" />
+          <Stack.Screen name="address" />
+          <Stack.Screen name="events" />
+          <Stack.Screen name="categories" />
+          <Stack.Screen name="furniture/index" />
+          <Stack.Screen name="furniture/[id]" />
         </Stack.Protected>
       </Stack>
     </>

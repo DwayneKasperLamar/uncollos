@@ -1,7 +1,7 @@
 // STANDS IN FOR THE SERVER. Delete this folder when the Python service answers these same questions.
 // Everything the real server decides (what art exists, what it costs, what is in stock) is decided here
 // and returned as plain data, so the screens are written the way they will work against the real thing.
-import type { AppEvent, Artwork, Example, Film, FrameColour, FrameStyle, Frames, Page, Quote, Recipe, ShippingArea, CartLine, CheckoutQuote } from '../types';
+import type { Address, Album, AppEvent, Artwork, Example, Feed, Film, FrameColour, FrameStyle, Frames, Furniture, Order, Page, Quote, Recipe, ShippingArea, StartedOrder, CartLine, CheckoutQuote } from '../types';
 
 const CATEGORIES = ['Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
 
@@ -140,11 +140,46 @@ export async function quote(r: Recipe): Promise<Quote | null> {
   return wait(price(size, r.style, r.colour), 90);
 }
 
-export async function checkoutQuote(lines: CartLine[], state: string): Promise<CheckoutQuote | 'gone' | null> {
+export async function checkoutQuote(lines: CartLine[], state: string): Promise<CheckoutQuote | { problem: string } | null> {
   const quotes = await Promise.all(lines.map((l) => quote(l.recipe)));
-  if (quotes.some((q) => !q)) return 'gone';
+  if (quotes.some((q) => !q)) return { problem: 'Something in your cart can no longer be bought.' };
   const itemsTotal = quotes.reduce((sum, q, i) => sum + q!.total * lines[i].qty, 0);
   const areas = await getShipping();
   const delivery = state ? (state === 'Rivers' ? areas[0] : areas[1]) : null;
-  return { itemsTotal, delivery, total: delivery ? itemsTotal + delivery.fee : null };
+  return { itemsTotal, delivery, total: delivery ? itemsTotal + delivery.fee : null, paymentsOn: false };
+}
+
+export async function listAlbums(): Promise<Album[]> {
+  return wait(CATEGORIES.map((name) => ({ name, count: SEEDS.filter((s) => s.category === name).length, covers: [], isNew: false })));
+}
+
+export async function getFeed(): Promise<Feed> {
+  return { albums: await listAlbums(), art: SEEDS.slice(0, 8).map(toArtwork), furniture: [], events: [SAMPLE_EVENT] };
+}
+
+// The sample server sells no furniture and takes no orders.
+export async function listFurniture(): Promise<Furniture[]> {
+  return wait([]);
+}
+
+export async function getFurniture(_id: string): Promise<Furniture | null> {
+  return wait(null);
+}
+
+export async function listOrders(): Promise<Order[]> {
+  return wait([]);
+}
+
+const NO_ORDERS = 'Ordering needs the real server.';
+
+export async function checkOrder(_id: string): Promise<Order> {
+  throw new Error(NO_ORDERS);
+}
+
+export async function placeOrder(_lines: CartLine[], _address: Address, _expectedTotal: number, _returnUrl: string): Promise<StartedOrder> {
+  throw new Error(NO_ORDERS);
+}
+
+export async function payAgain(_id: string, _returnUrl: string): Promise<StartedOrder> {
+  throw new Error(NO_ORDERS);
 }

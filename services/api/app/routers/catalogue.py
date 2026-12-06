@@ -86,7 +86,7 @@ def similar(artwork_id: str) -> list[Artwork]:
     return catalogue.list_similar(artwork_id)
 
 
-@router.get("/feed", response_model_exclude_none=True)
+@router.get("/feed")
 def home_feed() -> feed.Feed:
     """The app's Home: new albums, new art, furniture, events and a film."""
     return feed.home()

@@ -11,7 +11,7 @@ import { useTheme } from '@/lib/theme';
 // The floating tab bar: just icons, no pill behind them. It slides away while you scroll down and returns when you scroll up.
 const TABS: { href: Href; path: string; icon: IconName; label: string }[] = [
   { href: '/', path: '/', icon: 'home', label: 'Home' },
-  { href: '/events' as Href, path: '/events', icon: 'ticket', label: 'Events' },
+  { href: '/art' as Href, path: '/art', icon: 'art', label: 'Art' },
   { href: '/saved', path: '/saved', icon: 'bookmark', label: 'Saved' },
   { href: '/you', path: '/you', icon: 'user', label: 'You' },
 ];

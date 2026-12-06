@@ -4,7 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-import { BASE_URL } from './http';
+import { BASE_URL } from './config';
 
 export type Session = { accessToken: string; refreshToken: string; expiresAt: number; name: string; email: string };
 export type SignUpResult = { session: Session } | { confirmEmail: true };

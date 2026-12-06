@@ -1,141 +1,203 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Image, Pressable, ScrollView, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { EventsStrip } from '@/components/Events';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Image, Pressable, RefreshControl, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { EventCard } from '@/components/Events';
 import { FilmBanner } from '@/components/FilmBanner';
 import { Icon } from '@/components/icons';
-import { ExampleMasonry, Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
+import { AlbumCard, ArtCard, BagButton, FurnitureCard, SectionHead, Whole } from '@/components/Shop';
 import { Button, Chip, GlassFill, Text, tap } from '@/components/ui';
-import { listArtworks, listCategories, listEvents, listExamples, listFilms } from '@/lib/api';
-import { useStore } from '@/lib/store';
+import { getFeed } from '@/lib/api';
+import { artTab, navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
-import type { AppEvent, Artwork, Example, Film } from '@/lib/types';
+import { radius } from '@/lib/tokens';
+import type { Album, Feed } from '@/lib/types';
 
-// The last chip: mock-up pictures (art in a room). It only exists while there is at least one.
-const IN_ROOM = 'In a room';
+const FILTERS = ['All', 'Albums', 'Events', 'Art', 'Furniture'] as const;
+type Filter = (typeof FILTERS)[number];
 
-type Status = 'loading' | 'ready' | 'offline';
-
+/** Home is a feed of what is going on: new albums, events, new art, furniture, a film. The server decides what is in it. */
 export default function Home() {
   const router = useRouter();
   const { c } = useTheme();
-  const { saved, toggleSaved, cart } = useStore();
-  const [cats, setCats] = useState<string[]>(['All']);
-  const [cat, setCat] = useState('All');
-  const [items, setItems] = useState<Artwork[]>([]);
-  const [next, setNext] = useState<number | null>(null); // where the following page starts; null = nothing more to load
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { width } = useWindowDimensions();
+  const [feed, setFeed] = useState<Feed | null>(null);
+  const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [examples, setExamples] = useState<Example[]>([]);
-  const [events, setEvents] = useState<AppEvent[]>([]);
-  const [film, setFilm] = useState<Film | null>(null);  // the film at the top of Home, if one is switched on
-  const [status, setStatus] = useState<Status>('loading');
-  // Answers that arrive after the person has already picked another category are ignored.
-  const request = useRef(0);
+  const [filter, setFilter] = useState<Filter>('All');
 
-  const load = useCallback(
-    (category: string) => {
-      const mine = ++request.current;
-      // Examples are a bonus: if asking for them fails, the shelves still show.
-      return Promise.all([category === IN_ROOM ? Promise.resolve(null) : listArtworks(category), listCategories(), listExamples().catch(() => [] as Example[]), listEvents().catch(() => [] as AppEvent[]), listFilms().catch(() => [] as Film[])])
-        .then(([page, categories, ex, evs, films]) => {
-          if (mine !== request.current) return;
-          if (page) { setItems(page.items); setNext(page.next); }
-          setCats(['All', ...categories]); setExamples(ex); setEvents(evs); setFilm(films[0] ?? null); setStatus('ready');
-        })
-        .catch(() => { if (mine === request.current) setStatus('offline'); })
-        .finally(() => { if (mine === request.current) setRefreshing(false); });
-    },
-    [],
-  );
-  useEffect(() => { void load('All'); }, [load]);
-  const pick = (category: string) => { setCat(category); setStatus('loading'); setNext(null); void load(category); };
+  const load = useCallback(() =>
+    getFeed()
+      .then((f) => { setFeed(f); setOffline(false); })
+      .catch(() => setOffline(true))
+      .finally(() => setRefreshing(false)), []);
+  useEffect(() => { void load(); }, [load]);
 
-  // The next page, when the person scrolls near the end of what is loaded.
-  const more = () => {
-    if (next === null || loadingMore || cat === IN_ROOM || status !== 'ready') return;
-    const mine = request.current;
-    setLoadingMore(true);
-    listArtworks(cat, next)
-      .then((page) => { if (mine !== request.current) return; setItems((old) => [...old, ...page.items.filter((a) => !old.some((o) => o.id === a.id))]); setNext(page.next); })
-      .catch(() => {}) // a failed page just stops here; scrolling to the end again tries once more
-      .finally(() => setLoadingMore(false));
-  };
-
-  // Android's back button: inside a category it goes back to All; only on All does it leave the app.
+  // Android's back button: from a filter it goes back to All; only on All does it leave the app.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (cat === 'All') return false;
-        pick('All');
+        if (filter === 'All') return false;
+        setFilter('All');
         return true;
       });
       return () => sub.remove();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [cat]),
+    }, [filter]),
   );
 
-  const count = cart.reduce((a, l) => a + l.qty, 0);
+  const go = (href: object | string) => router.push(href as unknown as Href);
+  // Switches to the Art tab with that album chosen.
+  const openAlbum = (name: string) => router.navigate(artTab(name));
+  const openArt = (id: string) => go({ pathname: '/artwork/[id]', params: { id } });
+  const openPiece = (id: string) => go({ pathname: '/furniture/[id]', params: { id } });
+  const openEvent = (id: string) => go({ pathname: '/event/[id]', params: { id } });
+  const shows = (f: Filter) => filter === 'All' || filter === f;
+  const half = (width - 16 * 2 - 10) / 2;
 
   return (
     <Screen bottom={false}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
           <Image source={require('../../../assets/images/logo.png')} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.accent }} accessibilityLabel="Uncollos logo" />
           <Text weight={800} size={20}>Uncollos</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open cart, ${count} items`} onPress={() => { tap(); router.push('/cart'); }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
-          <GlassFill round={20} />
-          <View pointerEvents="none"><Icon name="bag" size={19} /></View>
-          {count > 0 && (
-            <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-              <Text weight={800} size={10} color="onPrimary">{count}</Text>
-            </View>
-          )}
-        </Pressable>
-      </View>
-      <View style={{ height: 46 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, alignItems: 'center' }}>
-          {[...cats, ...(examples.length ? [IN_ROOM] : [])].map((k) => <Chip key={k} label={k} on={k === cat} onPress={() => pick(k)} />)}
-        </ScrollView>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => { tap(); go('/notification-settings'); }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+            <GlassFill round={20} />
+            <View pointerEvents="none"><Icon name="bell" size={19} /></View>
+          </Pressable>
+          <BagButton />
+        </View>
       </View>
 
-      {status === 'offline' ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 }}>
-          <Icon name="wifiOff" size={40} color="muted" />
-          <Text weight={800} size={16}>You are offline</Text>
-          <Text color="muted" size={12} weight={500} align="center">Art you already opened is still here. New art needs a connection.</Text>
-          <Button label="Try again" variant="soft" height={42} onPress={() => { setStatus('loading'); void load(cat); }} style={{ paddingHorizontal: 28 }} />
-        </View>
-      ) : status === 'loading' && (cat === IN_ROOM ? examples : items).length === 0 ? (
-        <Skeleton />
-      ) : (cat === IN_ROOM ? examples : items).length === 0 ? (
-        <View style={{ flex: 1, alignItems: 'center', paddingTop: 80, gap: 6 }}>
-          <Text weight={800} size={15}>Nothing here yet</Text>
-          <Text color="muted" size={12} weight={500}>No art in this category. Try another one.</Text>
-        </View>
-      ) : cat === IN_ROOM ? (
-        <ExampleMasonry items={examples} onOpen={(e) => router.push({ pathname: '/example/[id]', params: { id: e.id } })} />
-      ) : (
-        <Masonry
-          items={items} saved={saved}
-          onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)}
-          header={cat === 'All' ? <>{film ? <FilmBanner film={film} /> : null}<EventsStrip events={events} onOpen={(e) => router.push({ pathname: '/event/[id]', params: { id: e.id } })} /></> : null}
-          onEndReached={more} loadingMore={loadingMore}
-          refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(cat); }}
-        />
-      )}
+      <ScrollView onScroll={navScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130, gap: 14 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={c.muted} colors={[c.muted]} />}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Search art, albums, furniture" onPress={() => { tap(); router.navigate('/search'); }}
+          style={{ marginHorizontal: 16, height: 48, borderRadius: radius.field, backgroundColor: c.soft, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+          <Icon name="search" size={18} color="muted" />
+          <Text size={14} color="muted">Search art, albums, furniture</Text>
+        </Pressable>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
+          {FILTERS.map((f) => <Chip key={f} label={f} on={filter === f} onPress={() => setFilter(f)} />)}
+        </ScrollView>
+
+        {!feed ? (
+          offline ? (
+            <View style={{ alignItems: 'center', padding: 32, gap: 10 }}>
+              <Icon name="wifiOff" size={40} color="muted" />
+              <Text weight={800} size={16}>You are offline</Text>
+              <Button label="Try again" variant="soft" height={42} onPress={() => { setOffline(false); void load(); }} style={{ paddingHorizontal: 28 }} />
+            </View>
+          ) : (
+            <View style={{ paddingHorizontal: 16, gap: 12 }} accessibilityLabel="Loading">{[230, 190, 150].map((h) => <View key={h} style={{ height: h, borderRadius: radius.card, backgroundColor: c.soft }} />)}</View>
+          )
+        ) : (
+          <>
+            {filter === 'All' && feed.albums.length > 0 && <Featured albums={feed.albums.slice(0, 3)} width={width} onOpen={openAlbum} />}
+
+            {shows('Albums') && feed.albums.length > 0 && (
+              <>
+                <SectionHead title={filter === 'All' ? 'New albums' : 'Albums'} onSeeAll={filter === 'All' ? () => go('/categories') : undefined} />
+                {filter === 'All' ? (
+                  <Shelf>{feed.albums.slice(0, 8).map((a) => <AlbumCard key={a.name} album={a} onPress={() => openAlbum(a.name)} />)}</Shelf>
+                ) : (
+                  <Tiles>{feed.albums.map((a) => <AlbumCard key={a.name} album={a} width={half} onPress={() => openAlbum(a.name)} />)}</Tiles>
+                )}
+              </>
+            )}
+
+            {shows('Events') && (
+              <>
+                <SectionHead title="Events and tickets" onSeeAll={filter === 'All' && feed.events.length > 1 ? () => go('/events') : undefined} />
+                <View style={{ paddingHorizontal: 16, gap: 12 }}>
+                  {feed.events.length === 0 ? (
+                    <View style={{ borderRadius: radius.card, backgroundColor: c.card, padding: 14, gap: 2 }}>
+                      <Text weight={800} size={15}>No events yet</Text>
+                      <Text weight={500} size={12} color="muted">When we host one, it shows here with its tickets.</Text>
+                    </View>
+                  ) : (
+                    (filter === 'All' ? feed.events.slice(0, 1) : feed.events).map((e) => <EventCard key={e.id} event={e} onPress={() => openEvent(e.id)} />)
+                  )}
+                </View>
+              </>
+            )}
+
+            {shows('Art') && feed.art.length > 0 && (
+              <>
+                <SectionHead title="New art" onSeeAll={() => router.navigate('/art' as Href)} />
+                {filter === 'All' ? (
+                  <Shelf>{feed.art.map((a) => <ArtCard key={a.id} art={a} onPress={() => openArt(a.id)} />)}</Shelf>
+                ) : (
+                  <Tiles>{feed.art.map((a) => <ArtCard key={a.id} art={a} width={half} onPress={() => openArt(a.id)} />)}</Tiles>
+                )}
+              </>
+            )}
+
+            {shows('Furniture') && (feed.furniture.length > 0 || filter === 'Furniture') && (
+              <>
+                <SectionHead title="Furniture" onSeeAll={feed.furniture.length ? () => go('/furniture') : undefined} />
+                {feed.furniture.length === 0 ? (
+                  <Text color="muted" size={12} weight={500} style={{ paddingHorizontal: 16 }}>No furniture yet.</Text>
+                ) : filter === 'All' ? (
+                  <Shelf>{feed.furniture.map((f) => <FurnitureCard key={f.id} piece={f} onPress={() => openPiece(f.id)} />)}</Shelf>
+                ) : (
+                  <Tiles>{feed.furniture.map((f) => <FurnitureCard key={f.id} piece={f} width={half} onPress={() => openPiece(f.id)} />)}</Tiles>
+                )}
+              </>
+            )}
+
+            {filter === 'All' && feed.film ? (
+              <>
+                <SectionHead title="Film" />
+                <FilmBanner film={feed.film} />
+              </>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
     </Screen>
   );
 }
 
-function Skeleton() {
+/** A sideways row. */
+function Shelf({ children }: { children: React.ReactNode }) {
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>{children}</ScrollView>;
+}
+
+/** Two columns, for one filter on its own. */
+function Tiles({ children }: { children: React.ReactNode }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, gap: 10 }}>{children}</View>;
+}
+
+/** The newest albums, large, one per swipe, with its pictures. */
+function Featured({ albums, width, onOpen }: { albums: Album[]; width: number; onOpen: (name: string) => void }) {
   const { c } = useTheme();
-  const o = useSharedValue(0.55);
-  useEffect(() => { o.value = withRepeat(withSequence(withTiming(1, { duration: 650 }), withTiming(0.55, { duration: 650 })), -1); }, [o]);
-  const st = useAnimatedStyle(() => ({ opacity: o.value }));
-  const col = (hs: number[]) => <View style={{ flex: 1, gap: 14 }}>{hs.map((h, i) => <Animated.View key={i} style={[{ height: h, borderRadius: 14, backgroundColor: c.soft }, st]} />)}</View>;
-  return <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 4 }} accessibilityLabel="Loading art">{col([200, 140, 180])}{col([150, 210, 130])}</View>;
+  const [slide, setSlide] = useState(0);
+  const card = width - 32;
+  return (
+    <View style={{ gap: 8 }}>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}>
+        {albums.map((a) => (
+          <View key={a.name} style={{ width, paddingHorizontal: 16 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${a.isNew ? 'New album: ' : 'Album: '}${a.name}`} onPress={() => { tap(); onOpen(a.name); }}
+              style={({ pressed }) => ({ width: card, backgroundColor: c.card, borderRadius: 20, padding: 10, gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+              <Whole uri={a.covers[0]} height={230} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text weight={900} size={17} lines={1}>{a.isNew ? `New album: ${a.name}` : a.name}</Text>
+                  <Text color="muted" size={11} weight={600}>{`${a.count} ${a.count === 1 ? 'piece' : 'pieces'}`}</Text>
+                </View>
+                {a.covers.slice(1).map((uri) => <View key={uri} style={{ width: 40 }}><Whole uri={uri} height={46} /></View>)}
+              </View>
+            </Pressable>
+          </View>
+        ))}
+      </ScrollView>
+      {albums.length > 1 && (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
+          {albums.map((a, i) => <View key={a.name} style={{ width: i === slide ? 16 : 6, height: 6, borderRadius: 4, backgroundColor: i === slide ? c.accent : c.line }} />)}
+        </View>
+      )}
+    </View>
+  );
 }

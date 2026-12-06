@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import type { ColorName } from '@/lib/tokens';
-import { ArrowLeft, Bell, Bookmark, Ticket, X, Check, CircleHelp, Heart, House, LogOut, MapPin, Moon, Plus, Search, Share, ShoppingBag, User, WifiOff, ChevronRight, Eye, EyeOff } from 'lucide-react-native';
+import { ArrowLeft, Bell, Bookmark, Ticket, X, Check, CircleHelp, Heart, House, LogOut, MapPin, Moon, Plus, Search, Share, ShoppingBag, LayoutGrid, Image as Picture, User, WifiOff, ChevronRight, Eye, EyeOff } from 'lucide-react-native';
 
-const MAP = { back: ArrowLeft, bell: Bell, ticket: Ticket, close: X, bookmark: Bookmark, check: Check, help: CircleHelp, heart: Heart, home: House, out: LogOut, pin: MapPin, moon: Moon, plus: Plus, search: Search, share: Share, bag: ShoppingBag, user: User, wifiOff: WifiOff, next: ChevronRight, eye: Eye, eyeOff: EyeOff } as const;
+const MAP = { back: ArrowLeft, bell: Bell, ticket: Ticket, close: X, bookmark: Bookmark, check: Check, help: CircleHelp, heart: Heart, home: House, out: LogOut, pin: MapPin, moon: Moon, plus: Plus, search: Search, share: Share, bag: ShoppingBag, grid: LayoutGrid, art: Picture, user: User, wifiOff: WifiOff, next: ChevronRight, eye: Eye, eyeOff: EyeOff } as const;
 export type IconName = keyof typeof MAP;
 
 /** `halo`: a thin edge in another colour round the icon, so an icon with no circle behind it still reads over any picture. */

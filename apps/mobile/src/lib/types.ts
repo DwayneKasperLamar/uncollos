@@ -70,8 +70,9 @@ export type AppEvent = {
 /** Where Uncollos delivers, how long it takes and what it costs. The fee is the server's number, in naira. */
 export type ShippingArea = { id: string; name: string; howLong: string; fee: number };
 
-/** One choice of size and frame. The server prices it and checks it can be made. A framed picture ignores the frame choices. */
-export type Recipe = { artworkId: string; sizeIndex: number; colour: FrameColour; style: FrameStyle };
+/** One thing to buy. Art: a size and a frame (a framed picture ignores the frame choices). Furniture: `furnitureId` is set, `artworkId`
+ * is empty and `colour` is the colour's name. The server prices it and checks it can be had. */
+export type Recipe = { artworkId: string; furnitureId?: string; sizeIndex: number; colour: FrameColour; style: FrameStyle };
 
 export type Quote = {
   /** The size in inches. */
@@ -83,8 +84,40 @@ export type Quote = {
 
 export type CartLine = { recipe: Recipe; qty: number };
 
-/** Where an order goes. Kept on the phone until orders exist on the server. */
+/** Where an order goes. Kept on the phone and sent with each order. */
 export type Address = { name: string; phone: string; street: string; city: string; state: string };
 
 /** The server's price for the whole cart. `delivery` and `total` are null until it knows the state. */
-export type CheckoutQuote = { itemsTotal: number; delivery: ShippingArea | null; total: number | null };
+export type CheckoutQuote = { itemsTotal: number; delivery: ShippingArea | null; total: number | null; paymentsOn?: boolean };
+
+export type OrderItem = { kind: 'art' | 'furniture'; pieceId: string; title: string; detail: string; imageUrl?: string | null; qty: number; unitPrice: number };
+
+/** An order as the server holds it. `status`: waiting (not paid), paid, made, ready, sent, delivered or cancelled.
+ * `steps` says when each step happened. */
+export type Order = {
+  id: string; number: string; status: string; createdAt: string; paidAt?: string | null;
+  itemsTotal: number; deliveryFee: number; total: number; deliveryTime: string;
+  name: string; phone: string; street: string; city: string; state: string;
+  steps: Record<string, string>; items: OrderItem[];
+};
+
+/** A new order, saved but not paid: `payUrl` is Paystack's page for it. */
+export type StartedOrder = { order: Order; payUrl: string };
+
+export type Furniture = {
+  id: string; name: string; category: string; price: number;
+  /** Width, depth, height in inches. */
+  sizeIn: [number, number, number];
+  colours: { name: string; hex: string }[];
+  about: string; madeToOrder: boolean;
+  /** How many are left; nothing when made to order. */
+  stock?: number | null;
+  /** The first is the main one. Never empty. */
+  pictures: { imageUrl: string; thumbUrl?: string | null; ratio: [number, number] }[];
+};
+
+/** A folder of art, as the shop shows it. */
+export type Album = { name: string; count: number; covers: string[]; isNew: boolean };
+
+/** The app's Home: what is new. The server picks and orders everything in it. */
+export type Feed = { albums: Album[]; art: Artwork[]; furniture: Furniture[]; events: AppEvent[]; film?: Film | null };

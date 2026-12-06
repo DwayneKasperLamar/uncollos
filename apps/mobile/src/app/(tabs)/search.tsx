@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { ArtImage } from '@/components/ArtImage';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
+import { FurnitureCard } from '@/components/Shop';
 import { Field, Text, tap } from '@/components/ui';
-import { listArtworks, listCategories, searchArtworks } from '@/lib/api';
+import { listArtworks, listCategories, listFurniture, searchArtworks } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
-import type { Artwork } from '@/lib/types';
+import type { Artwork, Furniture } from '@/lib/types';
 
 export default function Search() {
   const router = useRouter();
@@ -22,6 +23,11 @@ export default function Search() {
   const [next, setNext] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const results = q.trim() ? found : null;
+  // Furniture is a short list, so it is matched here, by name or kind.
+  const [furniture, setFurniture] = useState<Furniture[]>([]);
+  useEffect(() => { listFurniture().then(setFurniture).catch(() => {}); }, []);
+  const word = q.trim().toLowerCase();
+  const pieces = word ? furniture.filter((f) => `${f.name} ${f.category} furniture`.toLowerCase().includes(word)) : [];
 
   // One picture per category for its tile: asked for exactly (one small request each) rather than loading the whole shop to look through it.
   useEffect(() => {
@@ -66,15 +72,22 @@ export default function Search() {
       <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 12 }}>
         <Text weight={800} size={24} accessibilityRole="header">Search</Text>
         <View>
-          <Field placeholder="Search art, categories, tags" value={q} onChangeText={setQ} returnKeyType="search" autoCapitalize="none" style={{ paddingLeft: 42 } as never} />
+          <Field placeholder="Search art, albums, furniture" value={q} onChangeText={setQ} returnKeyType="search" autoCapitalize="none" style={{ paddingLeft: 42 } as never} />
           <View style={{ position: 'absolute', left: 14, top: 16 }} pointerEvents="none"><Icon name="search" size={18} color="muted" /></View>
         </View>
       </View>
       {results ? (
-        results.length === 0 ? (
+        results.length === 0 && pieces.length === 0 ? (
           <Text color="muted" size={13} weight={500} align="center" style={{ marginTop: 40 }}>Nothing matches &ldquo;{q}&rdquo;. Try another word.</Text>
         ) : (
           <View style={{ flex: 1, marginTop: 12 }}>
+            {pieces.length > 0 && (
+              <View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8 }}>
+                  {pieces.map((p) => <FurnitureCard key={p.id} piece={p} onPress={() => router.push({ pathname: '/furniture/[id]', params: { id: p.id } } as unknown as Href)} />)}
+                </ScrollView>
+              </View>
+            )}
             <Masonry items={results} saved={saved} onOpen={open} onToggleSave={(a) => toggleSaved(a.id)} onEndReached={more} loadingMore={loadingMore} tapsKeepKeyboard />
           </View>
         )

@@ -1,11 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { endSession, keepSession, loadSession, onSessionLost, type Session } from './session';
-import type { Address, CartLine, Recipe } from './types';
+import type { Address, CartLine, Order, Recipe } from './types';
 
 type Profile = { name: string; email: string };
-type State = { signedIn: boolean; profile: Profile | null; saved: string[]; cart: CartLine[]; notificationsAsked: boolean; address: Address | null };
-const EMPTY: State = { signedIn: false, profile: null, saved: [], cart: [], notificationsAsked: false, address: null };
+/** An order sent to Paystack and not yet known to be paid: what was in it, so those things leave the cart once the money arrives.
+ * `key` describes cart, address and total, so pressing Pay again for the same thing reuses the order. */
+type Pending = { orderId: string; key: string; lines: CartLine[] };
+type State = { signedIn: boolean; profile: Profile | null; saved: string[]; cart: CartLine[]; notificationsAsked: boolean; address: Address | null; pending: Pending | null; lastOrder: string | null };
+const EMPTY: State = { signedIn: false, profile: null, saved: [], cart: [], notificationsAsked: false, address: null, pending: null, lastOrder: null };
 const KEY = 'uncollos.state.v1';
 
 type Store = State & {
@@ -21,11 +24,15 @@ type Store = State & {
   toggleSaved: (id: string) => void;
   addToCart: (r: Recipe) => void;
   changeQty: (index: number, delta: number) => void;
+  /** An order is about to be paid for. */
+  startOrder: (orderId: string, key: string) => void;
+  /** Tell the store how an order stands: a paid one takes its things out of the cart. */
+  settleOrder: (order: Order) => void;
 };
 const Ctx = createContext<Store | null>(null);
 
 const same = (a: Recipe, b: Recipe) =>
-  a.artworkId === b.artworkId && a.sizeIndex === b.sizeIndex && a.colour === b.colour && a.style === b.style;
+  a.artworkId === b.artworkId && a.furnitureId === b.furnitureId && a.sizeIndex === b.sizeIndex && a.colour === b.colour && a.style === b.style;
 
 // Phone-side state only: who is signed in, what is saved, what is in the cart. The sign-in itself is in secure storage (./session).
 // The cart holds recipes, never prices. The server prices them again when you pay.
@@ -79,9 +86,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const changeQty = useCallback((index: number, delta: number) =>
     setState((s) => ({ ...s, cart: s.cart.flatMap((l, k) => (k !== index ? [l] : l.qty + delta < 1 ? [] : [{ ...l, qty: l.qty + delta }])) })), []);
 
+  const startOrder = useCallback((orderId: string, key: string) =>
+    setState((s) => ({ ...s, lastOrder: orderId, pending: s.pending?.orderId === orderId ? s.pending : { orderId, key, lines: s.cart } })), []);
+  const settleOrder = useCallback((order: Order) =>
+    setState((s) => {
+      const p = s.pending;
+      if (!p || p.orderId !== order.id || order.status === 'waiting') return s;
+      if (order.status === 'cancelled') return { ...s, pending: null };
+      // Only what was ordered leaves the cart: anything added since stays.
+      const cart = s.cart.flatMap((l) => {
+        const left = l.qty - p.lines.filter((x) => same(x.recipe, l.recipe)).reduce((n, x) => n + x.qty, 0);
+        return left > 0 ? [{ ...l, qty: left }] : [];
+      });
+      return { ...s, pending: null, cart };
+    }), []);
+
   const value = useMemo<Store>(
-    () => ({ ...state, ready, holdSession, signIn, signOut, markNotificationsAsked, setProfile, setAddress, toggleSaved, addToCart, changeQty }),
-    [state, ready, holdSession, signIn, signOut, markNotificationsAsked, setProfile, setAddress, toggleSaved, addToCart, changeQty],
+    () => ({ ...state, ready, holdSession, signIn, signOut, markNotificationsAsked, setProfile, setAddress, toggleSaved, addToCart, changeQty, startOrder, settleOrder }),
+    [state, ready, holdSession, signIn, signOut, markNotificationsAsked, setProfile, setAddress, toggleSaved, addToCart, changeQty, startOrder, settleOrder],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

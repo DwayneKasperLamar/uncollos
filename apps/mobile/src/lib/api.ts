@@ -7,6 +7,8 @@ import * as mock from './mock/server';
 
 const impl = http.BASE_URL ? http : mock;
 
+export { ApiError } from './http';
+
 export const listCategories = impl.listCategories;
 export const listArtworks = impl.listArtworks;
 export const searchArtworks = impl.searchArtworks;
@@ -20,5 +22,12 @@ export const listSimilar = impl.listSimilar;
 export const listExamples = impl.listExamples;
 export const getExample = impl.getExample;
 export const quote = impl.quote;
-
 export const checkoutQuote = impl.checkoutQuote;
+export const getFeed = impl.getFeed;
+export const listAlbums = impl.listAlbums;
+export const listFurniture = impl.listFurniture;
+export const getFurniture = impl.getFurniture;
+export const listOrders = impl.listOrders;
+export const checkOrder = impl.checkOrder;
+export const placeOrder = impl.placeOrder;
+export const payAgain = impl.payAgain;

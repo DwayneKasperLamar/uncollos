@@ -1,16 +1,26 @@
 // Asks the Uncollos server (services/api) the same questions the mock answers. The server decides what art
 // exists and what it costs; this file only carries the question there and the answer back.
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
-import type { AppEvent, Artwork, CartLine, CheckoutQuote, Example, Film, Frames, Page, Quote, Recipe, ShippingArea } from './types';
+import { BASE_URL } from './config';
+import { accessToken, rejected } from './session';
+import type { Address, Album, AppEvent, Artwork, CartLine, CheckoutQuote, Example, Feed, Film, Frames, Furniture, Order, Page, Quote, Recipe, ShippingArea, StartedOrder } from './types';
 
-// Read exactly like this: Expo only swaps in values written as process.env.EXPO_PUBLIC_NAME.
-export const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+export { BASE_URL };
 
 const TIMEOUT_MS = 15000;
 
-async function call(path: string, init?: RequestInit): Promise<Response> {
+/** A refusal from the server, with its own words for it. */
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function call(path: string, init?: RequestInit, timeout = TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     return await fetch(`${BASE_URL}${path}`, { ...init, signal: controller.signal, headers: { Accept: 'application/json', ...(init?.headers ?? {}) } });
   } finally {
@@ -114,16 +124,62 @@ export async function quote(r: Recipe): Promise<Quote | null> {
   return (await res.json()) as Quote;
 }
 
-/** The whole cart priced by the server, delivery included. 'gone': something in it can no longer be bought.
+const detailOf = (data: unknown, otherwise: string) => {
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  return typeof detail === 'string' ? detail : otherwise;
+};
+
+/** The whole cart priced by the server, delivery included. `problem`: why it cannot be bought as it stands.
  * null: an older server that cannot do this yet. */
-export async function checkoutQuote(lines: CartLine[], state: string): Promise<CheckoutQuote | 'gone' | null> {
+export async function checkoutQuote(lines: CartLine[], state: string): Promise<CheckoutQuote | { problem: string } | null> {
   const res = await call('/v1/checkout/quote', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ items: lines.map((l) => ({ ...l.recipe, qty: l.qty })), state: state || null }),
   });
   if (res.status === 404) return null;
-  if (res.status === 422) return 'gone';
+  if (res.status === 422) return { problem: detailOf(await res.json().catch(() => null), 'Something in your cart can no longer be bought.') };
   if (!res.ok) throw new Error(`Server answered ${res.status}`);
   return (await res.json()) as CheckoutQuote;
 }
+
+export const getFeed = () => getJson<Feed>('/v1/feed');
+export const listAlbums = () => getJson<Album[]>('/v1/albums');
+export const listFurniture = () => getJson<Furniture[]>('/v1/furniture');
+
+export async function getFurniture(id: string): Promise<Furniture | null> {
+  const res = await call(`/v1/furniture/${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  return (await res.json()) as Furniture;
+}
+
+/** A question only the signed-in person may ask. A `body` makes it a POST. */
+async function mine<T>(path: string, body?: object): Promise<T> {
+  const token = await accessToken();
+  if (!token) throw new ApiError('Log in again.', 401);
+  let res: Response;
+  try {
+    res = await call(path, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    }, 30000);
+  } catch {
+    throw new ApiError('You seem to be offline. Check your connection and try again.', 0);
+  }
+  if (res.status === 401) { await rejected(); throw new ApiError('Log in again.', 401); }
+  const data: unknown = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(detailOf(data, 'Something went wrong. Try again.'), res.status);
+  return data as T;
+}
+
+export const listOrders = () => mine<Order[]>('/v1/orders');
+
+/** The order as it stands now. For one that is not paid, the server first asks Paystack: the phone's word is not enough. */
+export const checkOrder = (id: string) => mine<Order>(`/v1/orders/${encodeURIComponent(id)}/check`, {});
+
+export const placeOrder = (lines: CartLine[], address: Address, expectedTotal: number, returnUrl: string) =>
+  mine<StartedOrder>('/v1/orders', { items: lines.map((l) => ({ ...l.recipe, qty: l.qty })), address, expectedTotal, returnUrl });
+
+export const payAgain = (id: string, returnUrl: string) => mine<StartedOrder>(`/v1/orders/${encodeURIComponent(id)}/pay`, { returnUrl });

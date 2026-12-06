@@ -1,6 +1,7 @@
 // The floating tab bar gets out of the way while you scroll down to look, and comes back as soon as you scroll up or reach the top.
 import { useSyncExternalStore } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import type { Href } from 'expo-router';
 
 let hidden = false;
 let lastY = 0;
@@ -20,3 +21,6 @@ export function navScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
 }
 
 export const useNavHidden = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => hidden, () => false);
+
+/** The Art tab with one category chosen. `at` makes choosing the same one twice count. */
+export const artTab = (cat: string) => ({ pathname: '/art', params: { cat, at: String(Date.now()) } }) as unknown as Href;

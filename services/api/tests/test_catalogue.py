@@ -462,6 +462,6 @@ def test_the_home_feed_lists_albums_newest_first(monkeypatch):
     assert body["albums"][0]["count"] == 1 and body["albums"][0]["covers"] == ["https://x/b.jpg"]
     assert body["albums"][1]["covers"] == []
     assert [a["title"] for a in body["art"]] == ["Red Horizon", "Harmattan Sun"]
-    assert body["furniture"] == [] and body["events"] == [] and "film" not in body
+    assert body["furniture"] == [] and body["events"] == [] and body["film"] is None
     assert client.get("/v1/albums").json() == body["albums"]
     feed.clear_cache()

@@ -1,8 +1,10 @@
+import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Group, Row } from '@/components/Settings';
 import { Note, Text } from '@/components/ui';
+import { listOrders } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
@@ -10,15 +12,17 @@ import { useTheme } from '@/lib/theme';
 export default function You() {
   const { c, appearance } = useTheme();
   const router = useRouter();
-  const { profile, signOut } = useStore();
+  const { profile, address, signOut } = useStore();
   const name = profile?.name ?? 'Your account';
+  const [orders, setOrders] = useState<number | null>(null);
+  useFocusEffect(useCallback(() => { listOrders().then((list) => setOrders(list.length)).catch(() => {}); }, []));
   return (
     <Screen bottom={false}>
       <ScrollView onScroll={navScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, paddingBottom: 130, gap: 14 }} showsVerticalScrollIndicator={false}>
         <Text weight={800} size={24} accessibilityRole="header">You</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Text weight={900} size={20} style={{ color: '#0B0B0C' }}>{name.charAt(0).toUpperCase()}</Text>
+            <Text weight={900} size={20} color="artInk">{name.charAt(0).toUpperCase()}</Text>
           </View>
           <View>
             <Text weight={800} size={15}>{name}</Text>
@@ -26,8 +30,9 @@ export default function You() {
           </View>
         </View>
         <Group>
-          <Row icon="bag" label="Orders" hint="Soon" dim />
-          <Row icon="pin" label="Delivery addresses" hint="Soon" dim />
+          <Row icon="bag" label="Orders" hint={orders ? String(orders) : undefined} onPress={() => router.push('/orders' as Href)} />
+          <Row icon="ticket" label="My tickets" hint="Soon" dim />
+          <Row icon="pin" label="Delivery address" hint={address?.city || undefined} onPress={() => router.push('/address' as Href)} />
           <Row icon="bell" label="Notifications" onPress={() => router.push('/notification-settings')} />
           <Row icon="moon" label="Appearance" hint={appearance === 'system' ? 'Follows your phone' : appearance === 'dark' ? 'Dark' : 'Light'} onPress={() => router.push('/appearance')} last />
         </Group>

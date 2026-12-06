@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { getArtwork, quote } from './api';
+import { getArtwork, getFurniture, quote } from './api';
 import { useStore } from './store';
-import type { Artwork, Quote } from './types';
+import type { Artwork, Furniture, Quote } from './types';
 
-export type CartDetail = { art: Artwork; quote: Quote; qty: number; index: number };
+/** `unit` is the server's price for one. */
+export type CartDetail = { qty: number; index: number; unit: number } & ({ kind: 'art'; art: Artwork; quote: Quote } | { kind: 'furniture'; piece: Furniture });
 
-// For each cart line, asks the server for the artwork and the price. The cart itself stores only recipes.
+// For each cart line, asks the server for the piece and the price. The cart itself stores only recipes.
 export function useCartDetails() {
   const { cart } = useStore();
   const [rows, setRows] = useState<CartDetail[]>([]);
@@ -15,9 +16,13 @@ export function useCartDetails() {
 
   useEffect(() => {
     let live = true;
-    Promise.all(cart.map(async (l, index) => {
+    Promise.all(cart.map(async (l, index): Promise<CartDetail | null> => {
+      if (l.recipe.furnitureId) {
+        const piece = await getFurniture(l.recipe.furnitureId);
+        return piece ? { kind: 'furniture', piece, unit: piece.price, qty: l.qty, index } : null;
+      }
       const [art, q] = await Promise.all([getArtwork(l.recipe.artworkId), quote(l.recipe)]);
-      return art && q ? ({ art, quote: q, qty: l.qty, index } as CartDetail) : null;
+      return art && q ? { kind: 'art', art, quote: q, unit: q.total, qty: l.qty, index } : null;
     }))
       .then((r) => { if (live) { setRows(r.filter((x): x is CartDetail => !!x)); setFailed(false); } })
       .catch(() => { if (live) setFailed(true); })
@@ -27,6 +32,6 @@ export function useCartDetails() {
   }, [key]);
 
   const loading = doneKey !== key;
-  const items = rows.reduce((a, r) => a + r.quote.total * r.qty, 0);
+  const items = rows.reduce((a, r) => a + r.unit * r.qty, 0);
   return { rows, loading, failed, items };
 }
