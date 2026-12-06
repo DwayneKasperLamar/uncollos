@@ -51,7 +51,7 @@
   .more a:hover { background:var(--hover); }
   .aigrid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; } @media (max-width:640px) { .aigrid { grid-template-columns:1fr; } }
   .float .count { font-style:normal; font-size:11px; font-weight:700; padding:1px 8px; border-radius:999px; background:var(--soft); color:var(--muted); } .float .count:empty { display:none; }
-  .more { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(max(16px, env(safe-area-inset-bottom)) + 62px); z-index:20; width:min(240px, calc(100vw - 24px)); padding:6px; border-radius:20px;
+  .more { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(max(16px, env(safe-area-inset-bottom)) + 62px); z-index:20; width:min(240px, calc(100vw - 24px)); max-height:calc(100vh - 110px); overflow-y:auto; padding:6px; border-radius:20px;
     background:var(--glass); -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6); border:1px solid var(--glass-line); box-shadow:0 10px 30px var(--glass-shadow); }
   .more div { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; color:var(--muted); font-weight:600; cursor:default; }
   .more em { font-style:normal; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--soft); }
@@ -186,6 +186,8 @@
     <a class="side-link" href="#upload" data-view="upload">Upload</a>
     <a class="side-link" href="#library" data-view="library">Library <em class="side-count"></em></a>
     <a class="side-link" href="#categories" data-view="categories">Categories</a>
+    <a class="side-link" href="#furniture" data-view="furniture">Furniture</a>
+    <a class="side-link" href="#3d" data-view="3d">3D test</a>
     <div class="side-group">Selling</div>
     <a class="side-link" href="#prices" data-view="prices">Prices and sizes</a>
     <a class="side-link" href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
@@ -481,6 +483,58 @@
       <div class="about"><b>About this page</b>Every order placed in the app. An order is marked Paid only when Paystack confirms the money, never by hand. Move a paid order along as it is made: the buyer sees each step. Handing an order to Silkroad automatically is not built yet. These are people's addresses and phone numbers, so only staff can open this page.</div>
     </section>
 
+    <!-- Furniture -->
+    <section id="view-furniture" hidden>
+      <div class="pagehead"><div><h1>Furniture</h1><span class="muted" id="fu-count"></span></div><button class="small" id="fu-new">New piece</button></div>
+      <p id="fu-banner" class="bad" role="alert" hidden></p>
+      <p id="fu-msg" class="muted" role="status" style="min-height:18px;margin:0 2px 10px"></p>
+      <div id="fu-body" class="two">
+        <div class="card"><h2 id="fu-form-title">Add a piece</h2>
+          <div style="display:grid;gap:10px">
+            <div><label for="fu-name">Name</label><input type="text" id="fu-name" maxlength="80" placeholder="e.g. Oak lounge chair"></div>
+            <div class="cols"><div><label for="fu-category">Kind</label><input type="text" id="fu-category" maxlength="40" list="fu-kinds" placeholder="e.g. Chairs"><datalist id="fu-kinds"></datalist></div>
+              <div><label for="fu-price">Price (naira)</label><input type="number" id="fu-price" min="1" step="500"></div></div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+              <div><label for="fu-w">Width (in)</label><input type="number" id="fu-w" min="1" step="0.5"></div>
+              <div><label for="fu-d">Depth (in)</label><input type="number" id="fu-d" min="1" step="0.5"></div>
+              <div><label for="fu-h">Height (in)</label><input type="number" id="fu-h" min="1" step="0.5"></div></div>
+            <div><label>Colours (leave empty if there is only one)</label><div id="fu-colours" style="display:grid;gap:6px"></div><button type="button" class="small" id="fu-add-colour" style="margin-top:6px">Add a colour</button></div>
+            <label class="switch"><input type="checkbox" id="fu-made" role="switch"><span>Made to order (no stock count)</span></label>
+            <div id="fu-stock-box"><label for="fu-stock">How many in stock</label><input type="number" id="fu-stock" min="0" step="1" value="1"></div>
+            <div><label for="fu-about">About it</label><textarea id="fu-about" rows="3" maxlength="600" placeholder="Wood, finish, what it is good for."></textarea></div>
+            <div><label for="fu-files">Pictures (up to 6, the first is the main one)</label><div id="fu-pictures" class="row" style="margin-bottom:6px"></div><input type="file" id="fu-files" accept="image/*" multiple></div>
+            <div class="row"><button class="primary" id="fu-save">Save</button></div>
+          </div>
+        </div>
+        <div id="fu-list"></div>
+      </div>
+      <div class="about"><b>About this page</b>Furniture sold in the app. A piece needs a picture before it can be switched on. Sizes are in inches: width, depth, height. A paid order takes a piece out of stock by itself; made-to-order pieces never run out. Delivery costs the same as for art, as set in Shipping.</div>
+    </section>
+
+    <!-- 3D test -->
+    <section id="view-3d" hidden>
+      <div class="pagehead"><div><h1>3D test</h1><span class="muted">See a picture in 3D with any size, frame and colour, drawn the same way the app draws it.</span></div></div>
+      <p id="d3-msg" class="muted" role="status" style="min-height:18px;margin:0 2px 10px"></p>
+      <div class="two">
+        <div class="card" style="display:grid;gap:12px">
+          <div><label for="d3-find">Find a picture</label><input type="search" id="d3-find" placeholder="Name or category"></div>
+          <div><label for="d3-pick">Picture</label><select id="d3-pick"></select></div>
+          <div><label for="d3-size">Size</label><select id="d3-size"></select></div>
+          <label class="switch"><input type="checkbox" id="d3-framed" role="switch"><span>The picture already has its frame</span></label>
+          <div id="d3-frame-box" style="display:grid;gap:12px">
+            <div><label>Frame style</label><div id="d3-styles" class="tabs" style="margin:0"></div></div>
+            <div><label>Frame colour</label><div id="d3-colours" class="tabs" style="margin:0"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div id="d3-stage" tabindex="0" aria-label="3D view. Drag to turn, scroll to zoom." style="height:min(68vh,620px);background:var(--soft);border-radius:12px;overflow:hidden;cursor:grab;touch-action:none"></div>
+          <div class="row" style="justify-content:center;margin-top:10px"><span class="seg" id="d3-angles"><button type="button" data-angle="Front" aria-pressed="false">Front</button><button type="button" data-angle="Corner" aria-pressed="true">Corner</button><button type="button" data-angle="Side" aria-pressed="false">Side</button></span><span class="muted">Drag to turn, scroll to zoom</span></div>
+        </div>
+      </div>
+      <div class="card soonbox" style="margin-top:14px"><h2>Furniture in 3D <span class="badge">Soon</span></h2><p class="muted" style="margin:0">Each piece needs its own 3D model, checked here at its real width, depth and height before it is switched on.</p></div>
+      <div class="about"><b>About this page</b>For checking only: nothing here is saved or changes the app. The moulding shapes are our best drawing of the three styles; send real measurements of your mouldings and they will match.</div>
+    </section>
+
     <!-- Videos -->
     <section id="view-videos" hidden>
       <div class="pagehead"><div><h1>Videos</h1><span class="muted">Films for show and marketing, up to 2 minutes. They are not products: nothing to buy, no price.</span></div></div>
@@ -538,6 +592,8 @@
 
   </div>
   <div class="more" id="more" hidden>
+    <a href="#furniture" data-view="furniture">Furniture</a>
+    <a href="#3d" data-view="3d">3D test</a>
     <a href="#prices" data-view="prices">Prices and sizes</a>
     <a href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
     <a href="#frames" data-view="frames">Frames</a>
@@ -559,6 +615,7 @@
   </nav>
 </div>
 <aside id="panel" hidden aria-label="One picture"></aside>
+<script src="/atelier/frame3d.js"></script>
 <script src="/atelier/atelier.js"></script>
 </body>
 </html>

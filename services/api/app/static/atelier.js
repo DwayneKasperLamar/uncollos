@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'orders', 'users', 'email', 'notifications'];
+  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -99,6 +99,8 @@
     if (v === 'videos') showVideos();
     if (v === 'users') showUsers();
     if (v === 'orders') showOrders();
+    if (v === 'furniture') showFurniture();
+    if (v === '3d') show3d();
     if (v === 'overview') renderReport();
     window.scrollTo(0, 0);
   }
@@ -118,7 +120,7 @@
   }
   function renderAll() {
     document.querySelectorAll('.side-count').forEach((n) => { n.textContent = items.length ? String(items.length) : ''; });
-    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); renderReport(); if (!$('view-videos').hidden && videoList.length) renderVideos(); if (openId) refreshPanelRow();
+    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); renderReport(); if (!$('view-videos').hidden && videoList.length) renderVideos(); if (!$('view-3d').hidden && d3.frames) fillPictures(); if (openId) refreshPanelRow();
   }
 
   // ================= overview =================
@@ -1301,6 +1303,204 @@
   }
   $('or-filter').addEventListener('change', renderOrders);
   $('or-reload').addEventListener('click', showOrders);
+
+  // ================= furniture =================
+  let furn = { ready: true, items: [] }, editing = null;  // editing: the id of the piece in the form, or null for a new one
+  const fuPiece = () => furn.items.find((x) => x.id === editing);
+  const colourRow = (c = { name: '', hex: '#8a6544' }) => {
+    const name = el('input', { type: 'text', value: c.name, maxLength: 30, placeholder: 'e.g. Oak', ariaLabel: 'Colour name' });
+    const hex = el('input', { type: 'color', value: c.hex.toLowerCase(), ariaLabel: 'Colour', style: 'width:52px' });
+    const remove = el('button', { type: 'button', className: 'small', textContent: 'Remove' });
+    const row = el('div', { style: 'display:grid;grid-template-columns:minmax(0,1fr) 52px auto;gap:8px;align-items:center' }, name, hex, remove);
+    remove.addEventListener('click', () => row.remove());
+    return row;
+  };
+  function renderFormPictures() {
+    const piece = fuPiece();
+    $('fu-pictures').replaceChildren(...(piece ? piece.pictures : []).map((p) => {
+      const remove = el('button', { type: 'button', className: 'small', textContent: 'Remove' });
+      remove.addEventListener('click', async () => {
+        remove.disabled = true;
+        try { furn = await api(`/v1/atelier/furniture/${editing}/pictures/${p.id}`, { method: 'DELETE' }); renderFurniture(); renderFormPictures(); }
+        catch (e) { say('fu-msg', e.message, 'bad'); remove.disabled = false; }
+      });
+      return el('span', { style: 'display:grid;gap:4px;justify-items:center' }, el('img', { src: p.imageUrl, alt: '', style: 'width:76px;height:76px;object-fit:contain;background:var(--soft);border-radius:8px' }), remove);
+    }));
+  }
+  function fillForm(piece) {
+    editing = piece ? piece.id : null;
+    $('fu-form-title').textContent = piece ? `Edit ${piece.name}` : 'Add a piece';
+    $('fu-name').value = piece ? piece.name : '';
+    $('fu-category').value = piece ? piece.category : '';
+    $('fu-price').value = piece ? piece.price : '';
+    $('fu-w').value = piece ? piece.widthIn : '';
+    $('fu-d').value = piece ? piece.depthIn : '';
+    $('fu-h').value = piece ? piece.heightIn : '';
+    $('fu-made').checked = !!(piece && piece.madeToOrder);
+    $('fu-stock').value = piece ? piece.stock : 1;
+    $('fu-stock-box').hidden = $('fu-made').checked;
+    $('fu-about').value = piece ? piece.about : '';
+    $('fu-files').value = '';
+    $('fu-colours').replaceChildren(...(piece ? piece.colours : []).map(colourRow));
+    renderFormPictures();
+  }
+  function renderPiece(p) {
+    const on = el('input', { type: 'checkbox', checked: p.published, role: 'switch', ariaLabel: `${p.name} in the app` });
+    on.addEventListener('change', async () => {
+      try { furn = await api(`/v1/atelier/furniture/${p.id}`, json('PATCH', { published: on.checked })); renderFurniture(); say('fu-msg', on.checked ? `${p.name} is in the app.` : `${p.name} is out of the app.`, 'good'); }
+      catch (e) { on.checked = !on.checked; say('fu-msg', e.message, 'bad'); }
+    });
+    const edit = el('button', { className: 'small', textContent: 'Edit' }), del = el('button', { className: 'small', textContent: 'Delete' });
+    edit.addEventListener('click', () => { fillForm(p); $('fu-form-title').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    del.addEventListener('click', async () => {
+      if (!window.confirm(`Delete "${p.name}" and its pictures for good? Switch it off instead if you may want it back. Past orders keep their record of it.`)) return;
+      try { furn = await api(`/v1/atelier/furniture/${p.id}`, { method: 'DELETE' }); if (editing === p.id) fillForm(null); renderFurniture(); say('fu-msg', 'Deleted.', 'good'); }
+      catch (e) { say('fu-msg', e.message, 'bad'); }
+    });
+    const stock = p.madeToOrder ? 'Made to order' : p.stock ? `${p.stock} in stock` : 'Sold out';
+    const first = p.pictures[0];
+    return el('div', { className: `evcard${p.published ? '' : ' off'}` },
+      el('div', { style: 'display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start' },
+        first ? el('img', { src: first.imageUrl, alt: p.name, style: 'width:96px;height:96px;object-fit:contain;background:var(--soft);border-radius:10px' }) : el('div', { className: 'muted', textContent: 'No picture', style: 'width:96px;height:96px;background:var(--soft);border-radius:10px;display:grid;place-items:center' }),
+        el('div', { style: 'display:grid;gap:6px' },
+          el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: p.name }), el('label', { className: 'switch' }, on, el('span', { textContent: p.published ? 'In the app' : 'Off' }))),
+          el('span', { className: 'muted', textContent: `${p.category} · ${naira(p.price)} · ${p.widthIn} × ${p.depthIn} × ${p.heightIn} in` }),
+          el('div', { className: 'row' }, el('span', { className: 'badge', textContent: stock }), edit, del))));
+  }
+  function renderFurniture() {
+    $('fu-count').textContent = `${plural(furn.items.length, 'piece', 'pieces')}, ${furn.items.filter((x) => x.published).length} in the app.`;
+    $('fu-kinds').replaceChildren(...[...new Set(['Chairs', 'Tables', 'Shelves', 'Beds', ...furn.items.map((x) => x.category)])].map((v) => el('option', { value: v })));
+    $('fu-list').replaceChildren(...(furn.items.length ? furn.items.map(renderPiece) : [el('p', { className: 'empty', textContent: 'No furniture yet. Add the first piece with the form.' })]));
+  }
+  async function showFurniture() {
+    $('fu-banner').hidden = true; $('fu-body').hidden = false; $('fu-msg').textContent = '';
+    try {
+      furn = await api('/v1/atelier/furniture');
+      if (!furn.ready) throw new Error('Furniture is being set up: reload in a minute.');
+      renderFurniture(); if (editing && !fuPiece()) fillForm(null);
+    } catch (e) { $('fu-banner').hidden = false; $('fu-banner').textContent = e.message; $('fu-body').hidden = true; }
+  }
+  $('fu-new').addEventListener('click', () => { fillForm(null); $('fu-name').focus(); });
+  $('fu-made').addEventListener('change', () => { $('fu-stock-box').hidden = $('fu-made').checked; });
+  $('fu-add-colour').addEventListener('click', () => $('fu-colours').append(colourRow()));
+  $('fu-save').addEventListener('click', async () => {
+    const number = (id) => Number($(id).value);
+    const body = {
+      name: $('fu-name').value.trim(), category: $('fu-category').value.trim() || 'Other', price: Math.round(number('fu-price')),
+      widthIn: number('fu-w'), depthIn: number('fu-d'), heightIn: number('fu-h'), madeToOrder: $('fu-made').checked, stock: Math.round(number('fu-stock')) || 0, about: $('fu-about').value,
+      colours: [...$('fu-colours').children].map((row) => ({ name: row.querySelector('input[type=text]').value.trim(), hex: row.querySelector('input[type=color]').value })),
+    };
+    if (!body.name) { say('fu-msg', 'Give the piece a name.', 'bad'); return; }
+    if (!(body.price > 0)) { say('fu-msg', 'Give it a price in naira.', 'bad'); return; }
+    if (!(body.widthIn > 0 && body.depthIn > 0 && body.heightIn > 0)) { say('fu-msg', 'Give its width, depth and height in inches.', 'bad'); return; }
+    const files = [...$('fu-files').files];
+    $('fu-save').disabled = true; say('fu-msg', 'Saving…');
+    try {
+      if (editing) furn = await api(`/v1/atelier/furniture/${editing}`, json('PUT', body));
+      else { const added = await api('/v1/atelier/furniture', json('POST', body)); furn = added.page; editing = added.id; }
+      for (let i = 0; i < files.length; i++) {
+        say('fu-msg', `Adding picture ${i + 1} of ${files.length}…`);
+        const form = new FormData(); form.append('file', files[i]);
+        furn = await api(`/v1/atelier/furniture/${editing}/pictures`, { method: 'POST', body: form });
+      }
+      const done = fuPiece();
+      fillForm(done); renderFurniture();
+      say('fu-msg', done.published ? 'Saved.' : done.pictures.length ? 'Saved. Switch it on to show it in the app.' : 'Saved. Add a picture, then switch it on.', 'good');
+    } catch (e) { renderFurniture(); if (editing) { $('fu-form-title').textContent = `Edit ${body.name}`; renderFormPictures(); } say('fu-msg', e.message, 'bad'); }
+    $('fu-save').disabled = false;
+  });
+
+  // ================= 3D test =================
+  const ANGLES = { Front: { yaw: 0, pitch: 0 }, Corner: { yaw: -0.62, pitch: 0.16 }, Side: { yaw: -1.32, pitch: 0 } };
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const d3 = { frames: null, id: '', ratio: 1, uri: '', style: '', colour: '', look: { ...ANGLES.Corner, zoom: 1 }, drag: null, load: 0 };
+  const svg = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
+  const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+  const smaller = (url) => (url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/c_limit,w_1024,h_1024,q_85,f_jpg/') : url);
+
+  function draw3d() {
+    const stage = $('d3-stage');
+    if (!d3.uri || !window.Frame3D) { stage.replaceChildren(); return; }
+    const width = stage.clientWidth, height = stage.clientHeight;
+    if (!width || !height) return;
+    const [shortIn, longIn] = $('d3-size').value.split('x').map(Number);
+    const wood = d3.frames.colours.find((c) => c.key === d3.colour);
+    const scene = { ratio: d3.ratio, longCm: longIn * 2.54, shortCm: shortIn * 2.54, frame: $('d3-framed').checked ? null : { style: d3.style, hex: wood ? wood.hex : '#1B1B1D' } };
+    const d = window.Frame3D.draw(window.Frame3D.buildModel(scene), d3.look, width, height, d3.ratio);
+    const piece = (s) => svg('polygon', { points: s.points, fill: s.fill, stroke: s.fill, 'stroke-width': 0.7, 'stroke-linejoin': 'round' });
+    const picture = svg('g', { transform: `matrix(${d.picture.join(' ')})` });
+    picture.append(svg('image', { href: d3.uri, x: 0, y: 0, width: window.Frame3D.PICTURE_UNITS, height: window.Frame3D.PICTURE_UNITS / d3.ratio, preserveAspectRatio: 'none' }));
+    const all = svg('svg', { width, height });
+    all.append(...d.mat.map(piece), picture);
+    if (d.shade > 0.01) all.append(svg('polygon', { points: d.outline, fill: '#000', opacity: d.shade }));
+    all.append(...d.faces.map(piece));
+    stage.replaceChildren(all);
+  }
+  function chips(box, list, chosen, pick) {
+    $(box).replaceChildren(...list.map((x) => {
+      const b = el('button', { type: 'button' }, x.hex ? el('i', { style: `display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:${x.hex}` }) : '', x.label);
+      b.setAttribute('aria-pressed', String(x.key === chosen));
+      b.addEventListener('click', () => pick(x.key));
+      return b;
+    }));
+  }
+  function frameChips() {
+    chips('d3-styles', d3.frames.styles, d3.style, (k) => { d3.style = k; frameChips(); draw3d(); });
+    chips('d3-colours', d3.frames.colours, d3.colour, (k) => { d3.colour = k; frameChips(); draw3d(); });
+  }
+  function fillPictures() {
+    const q = $('d3-find').value.trim().toLowerCase();
+    const found = items.filter((a) => a.imageUrl && a.kind === 'print' && (!q || `${a.title} ${a.category}`.toLowerCase().includes(q))).slice(0, 200);
+    $('d3-pick').replaceChildren(...found.map((a) => el('option', { value: a.id, textContent: `${a.title} · ${a.category}`, selected: a.id === d3.id })));
+    if (!found.length) say('d3-msg', items.length ? 'No picture matches.' : 'The library is empty or still loading.');
+    else if ($('d3-pick').value !== d3.id) choosePicture($('d3-pick').value);
+  }
+  async function choosePicture(id) {
+    const art = items.find((a) => a.id === id);
+    if (!art) return;
+    d3.id = id; const load = ++d3.load;
+    say('d3-msg', 'Loading the picture…');
+    $('d3-framed').checked = !!art.framed; $('d3-frame-box').hidden = !!art.framed;
+    // The sizes it is really sold in, when it is in the app; otherwise a few common ones in its shape.
+    let sizes = [];
+    try { const r = await fetch(`/v1/artworks/${encodeURIComponent(id)}`); if (r.ok) sizes = (await r.json()).sizes || []; } catch { sizes = []; }
+    const uri = smaller(art.imageUrl);
+    const image = new Image();
+    image.onload = () => {
+      if (load !== d3.load) return;
+      d3.ratio = image.naturalWidth / image.naturalHeight; d3.uri = uri;
+      if (!sizes.length) sizes = [12, 20, 30].map((long) => { const short = Math.round(long * Math.min(d3.ratio, 1 / d3.ratio)); return d3.ratio >= 1 ? [long, short] : [short, long]; });
+      $('d3-size').replaceChildren(...sizes.map(([w, h]) => el('option', { value: `${Math.min(w, h)}x${Math.max(w, h)}`, textContent: `${w} × ${h} in` })));
+      say('d3-msg', ''); draw3d();
+    };
+    image.onerror = () => { if (load === d3.load) { d3.uri = ''; draw3d(); say('d3-msg', 'That picture could not be loaded.', 'bad'); } };
+    image.src = uri;
+  }
+  async function show3d() {
+    if (!window.Frame3D) { say('d3-msg', 'The 3D part did not load. Reload the page.', 'bad'); return; }
+    try {
+      d3.frames = await api('/v1/atelier/frames');
+      d3.frames = { colours: d3.frames.colours.filter((c) => c.published), styles: d3.frames.styles.filter((s) => s.published) };
+      if (!d3.frames.styles.some((s) => s.key === d3.style)) d3.style = d3.frames.styles[0] ? d3.frames.styles[0].key : 'classic';
+      if (!d3.frames.colours.some((c) => c.key === d3.colour)) d3.colour = d3.frames.colours[0] ? d3.frames.colours[0].key : '';
+      frameChips(); fillPictures(); draw3d();
+    } catch (e) { say('d3-msg', e.message, 'bad'); }
+  }
+  const setAngle = (name) => { $('d3-angles').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.angle === name))); };
+  $('d3-find').addEventListener('input', fillPictures);
+  $('d3-pick').addEventListener('change', () => choosePicture($('d3-pick').value));
+  $('d3-size').addEventListener('change', draw3d);
+  $('d3-framed').addEventListener('change', () => { $('d3-frame-box').hidden = $('d3-framed').checked; draw3d(); });
+  $('d3-angles').addEventListener('click', (e) => { const name = e.target.dataset.angle; if (!name) return; d3.look = { ...ANGLES[name], zoom: 1 }; setAngle(name); draw3d(); });
+  $('d3-stage').addEventListener('pointerdown', (e) => { d3.drag = { x: e.clientX, y: e.clientY, yaw: d3.look.yaw, pitch: d3.look.pitch }; $('d3-stage').setPointerCapture(e.pointerId); });
+  $('d3-stage').addEventListener('pointermove', (e) => {
+    if (!d3.drag) return;
+    d3.look = { ...d3.look, yaw: clamp(d3.drag.yaw + (e.clientX - d3.drag.x) / 160, -1.45, 1.45), pitch: clamp(d3.drag.pitch + (e.clientY - d3.drag.y) / 220, -0.7, 0.7) };
+    setAngle(''); draw3d();
+  });
+  ['pointerup', 'pointercancel'].forEach((name) => $('d3-stage').addEventListener(name, () => { d3.drag = null; }));
+  $('d3-stage').addEventListener('wheel', (e) => { e.preventDefault(); d3.look = { ...d3.look, zoom: clamp(d3.look.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.7, 3.5) }; draw3d(); }, { passive: false });
+  window.addEventListener('resize', () => { if (!$('view-3d').hidden) draw3d(); });
 
   // ================= start =================
   async function enter() {

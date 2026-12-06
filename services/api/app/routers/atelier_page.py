@@ -1,4 +1,4 @@
-"""The staff web page (a single HTML file and one script). It holds no secrets: it signs staff in with Supabase's
+"""The staff web page (a single HTML file and its scripts). It holds no secrets: it signs staff in with Supabase's
 public address and public key (the same ones any web app shows its visitors), then calls /v1/atelier with the token."""
 
 from pathlib import Path
@@ -34,3 +34,9 @@ def atelier_page() -> HTMLResponse:
 @router.get("/atelier/atelier.js")
 def atelier_script() -> FileResponse:
     return FileResponse(STATIC / "atelier.js", media_type="text/javascript", headers=SECURITY)
+
+
+@router.get("/atelier/frame3d.js")
+def atelier_3d_script() -> FileResponse:
+    """The app's own 3D frame maths (made from apps/mobile by scripts/build_atelier_3d.js)."""
+    return FileResponse(STATIC / "frame3d.js", media_type="text/javascript", headers=SECURITY)
