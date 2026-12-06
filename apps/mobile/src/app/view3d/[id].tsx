@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, View, type GestureResponderEvent } from 'react-native';
-import { Asset } from 'expo-asset';
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArtImage } from '@/components/ArtImage';
+import { Frame3D } from '@/components/Frame3D';
 import { Icon } from '@/components/icons';
 import { Text, tap } from '@/components/ui';
 import { getArtwork } from '@/lib/api';
-import { startFrame, type View as Look } from '@/lib/frame3d';
+import type { Scene, View as Look } from '@/lib/frame3d';
 import { loadFrames } from '@/lib/frames';
 import { useTheme } from '@/lib/theme';
 import type { Artwork, Frames } from '@/lib/types';
@@ -20,78 +18,69 @@ const spread = (e: GestureResponderEvent) => {
   const [a, b] = e.nativeEvent.touches;
   return a && b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
 };
-// A copy no bigger than 1024 pixels: sharp enough to zoom into, small enough for every phone's graphics memory.
-const forTexture = (url: string) => (url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/c_limit,w_1024,h_1024,q_85,f_jpg/') : url);
+// A copy no bigger than 1024 pixels: sharp enough to zoom into, light enough to redraw smoothly.
+const smaller = (url: string) => (url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/c_limit,w_1024,h_1024,q_85,f_jpg/') : url);
 
-/** The piece in 3D: drag to turn, pinch to zoom, or jump to Front, Corner or Side. If 3D cannot run, the flat picture shows instead. */
+type Loaded = { art: Artwork; frames: Frames; uri: string; ratio: number };
+
+/** The piece in 3D: drag to turn, pinch to zoom, or jump to Front, Corner or Side. */
 export default function View3D() {
   const { id, colour, style, longIn, shortIn } = useLocalSearchParams<{ id: string; colour?: string; style?: string; longIn?: string; shortIn?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { c } = useTheme();
-  const [data, setData] = useState<{ art: Artwork; frames: Frames; picture: Asset; width: number; height: number } | null>(null);
+  const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [angle, setAngle] = useState<Angle | null>('Corner');
-  const look = useRef<Look>({ ...ANGLES.Corner, zoom: 1 });
-  const draw = useRef<((view: Look) => void) | null>(null);
-  const frame = useRef(0);
+  const [look, setLook] = useState<Look>({ ...ANGLES.Corner, zoom: 1 });
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const [, setPictureShown] = useState(false); // one more drawing once the picture has arrived
   const touch = useRef({ x: 0, y: 0, yaw: 0, pitch: 0, spread: 0, zoom: 1 });
-
-  const redraw = () => {
-    cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() => draw.current?.(look.current));
-  };
 
   useEffect(() => {
     let live = true;
     (async () => {
       const [art, frames] = await Promise.all([getArtwork(id), loadFrames()]);
       if (!art?.imageUrl) throw new Error('no picture');
-      const picture = await Asset.fromURI(forTexture(art.imageUrl)).downloadAsync();
+      const uri = smaller(art.imageUrl);
+      await Image.prefetch(uri).catch(() => {});
       // The picture's own pixels give its true shape; the shape on file is only the nearest one it is sold in.
-      const { width, height } = await Image.getSize(picture.localUri ?? picture.uri).catch(() => ({ width: art.ratio[0], height: art.ratio[1] }));
-      if (live) setData({ art, frames, picture, width, height });
+      const { width, height } = await Image.getSize(uri).catch(() => ({ width: art.ratio[0], height: art.ratio[1] }));
+      if (live) setData({ art, frames, uri, ratio: width / height });
     })().catch(() => { if (live) setFailed(true); });
-    return () => { live = false; cancelAnimationFrame(frame.current); draw.current = null; };
+    return () => { live = false; };
   }, [id]);
 
-  const onContextCreate = (gl: ExpoWebGLRenderingContext) => {
-    if (!data?.picture.localUri) return;
-    try {
-      const { art, frames, picture, width, height } = data;
-      const wood = frames.colours.find((x) => x.key === colour) ?? frames.colours[0];
-      draw.current = startFrame(gl, {
-        ratio: width / height,
-        longCm: (Number(longIn) || 20) * 2.54,
-        shortCm: Number(shortIn) ? Number(shortIn) * 2.54 : undefined,
-        frame: art.framed ? null : { style: style ?? 'classic', hex: wood?.hex ?? '#1B1B1D' },
-        background: c.bg,
-      }, { localUri: picture.localUri!, width, height });
-      redraw();
-    } catch {
-      setFailed(true);
-    }
-  };
+  const scene = useMemo<Scene | null>(() => {
+    if (!data) return null;
+    const wood = data.frames.colours.find((x) => x.key === colour) ?? data.frames.colours[0];
+    return {
+      ratio: data.ratio,
+      longCm: (Number(longIn) || 20) * 2.54,
+      shortCm: Number(shortIn) ? Number(shortIn) * 2.54 : undefined,
+      frame: data.art.framed ? null : { style: style ?? 'classic', hex: wood?.hex ?? '#1B1B1D' },
+    };
+  }, [data, colour, style, longIn, shortIn]);
 
   // One finger turns the piece, two fingers zoom. `touch` remembers where the gesture began.
   const begin = (e: GestureResponderEvent) => {
-    touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, yaw: look.current.yaw, pitch: look.current.pitch, spread: spread(e), zoom: look.current.zoom };
+    touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, yaw: look.yaw, pitch: look.pitch, spread: spread(e), zoom: look.zoom };
   };
   const move = (e: GestureResponderEvent) => {
     const t = touch.current, now = spread(e), { pageX, pageY } = e.nativeEvent;
     if (now) {
-      if (!t.spread) { t.spread = now; t.zoom = look.current.zoom; }
-      look.current = { ...look.current, zoom: clamp((t.zoom * now) / t.spread, 0.7, 3.5) };
+      if (!t.spread) { t.spread = now; t.zoom = look.zoom; }
+      const zoom = clamp((t.zoom * now) / t.spread, 0.7, 3.5);
+      setLook((v) => ({ ...v, zoom }));
     } else {
-      if (t.spread) begin(e); // a finger lifted: carry on turning from here
-      const s = touch.current;
-      look.current = { ...look.current, yaw: clamp(s.yaw + (pageX - s.x) / 140, -1.45, 1.45), pitch: clamp(s.pitch + (pageY - s.y) / 200, -0.7, 0.7) };
+      if (t.spread) { begin(e); return; } // a finger lifted: carry on turning from here
+      const yaw = clamp(t.yaw + (pageX - t.x) / 140, -1.45, 1.45), pitch = clamp(t.pitch + (pageY - t.y) / 200, -0.7, 0.7);
+      setLook((v) => ({ ...v, yaw, pitch }));
       setAngle(null);
     }
-    redraw();
   };
 
-  const goTo = (a: Angle) => { tap(); setAngle(a); look.current = { ...ANGLES[a], zoom: 1 }; redraw(); };
+  const goTo = (a: Angle) => { tap(); setAngle(a); setLook({ ...ANGLES[a], zoom: 1 }); };
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
@@ -104,16 +93,19 @@ export default function View3D() {
         </Pressable>
       </View>
 
-      {failed ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }}>
-          {data ? <View style={{ width: '100%' }}><ArtImage art={data.art} /></View> : null}
-          <Text weight={700} size={13} color="muted" align="center">3D could not start on this phone. Close this to see the picture.</Text>
-        </View>
-      ) : (
-        <View style={{ flex: 1 }} onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderGrant={begin} onResponderMove={move} accessible accessibilityLabel="3D view of the piece. Drag to turn, pinch to zoom.">
-          {data ? <GLView style={{ flex: 1 }} onContextCreate={onContextCreate} /> : null}
-        </View>
-      )}
+      <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+        onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false} onResponderGrant={begin} onResponderMove={move}
+        accessible accessibilityLabel="3D view of the piece. Drag to turn, pinch to zoom.">
+        {failed ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+            <Text weight={700} size={13} color="muted" align="center">The picture could not be loaded. Close this and try again.</Text>
+          </View>
+        ) : scene && data && box.width > 0 ? (
+          <View pointerEvents="none">
+            <Frame3D scene={scene} view={look} picture={data.uri} width={box.width} height={box.height} shadeColor={c.shadow} onPictureLoad={() => setPictureShown(true)} />
+          </View>
+        ) : null}
+      </View>
 
       {!failed && (
         <View style={{ alignItems: 'center', gap: 10, paddingTop: 10 }}>

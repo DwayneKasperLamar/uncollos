@@ -1,7 +1,9 @@
-// The 3D frame, drawn with plain WebGL on expo-gl. No 3D library: a frame is a few flat pieces, so we build them ourselves.
+// The 3D frame: our own small 3D maths, drawn as flat shapes (SVG). A frame is a handful of flat pieces, so no 3D engine is needed.
+// It does NOT use the phone's 3D chip (expo-gl): that crashes the app in our Android release build.
 // The moulding cross-sections come from the browser drawing (docs/artifacts/frame3d/frame3d.js). Units are centimetres.
 // A picture that already has its frame is shown as a thick board with the picture on its face: nothing is ever added to it.
-import type { ExpoWebGLRenderingContext } from 'expo-gl';
+// Edges stay parallel (no perspective narrowing), which is what lets the picture sit on its face exactly.
+// The Atelier's 3D page runs this same file (services/api/scripts/build_atelier_3d.js turns it into JavaScript).
 
 type RGB = [number, number, number];
 export type Scene = {
@@ -12,7 +14,6 @@ export type Scene = {
   shortCm?: number;
   /** A frame to add, or null when the picture already has one. */
   frame: { style: string; hex: string } | null;
-  background: string;
 };
 export type View = { yaw: number; pitch: number; zoom: number };
 
@@ -23,7 +24,7 @@ const PROFILES: Record<string, [number, number][]> = {
   gallery: [[3.0, 0], [3.0, 4.85], [2.85, 5.0], [0.15, 5.0], [0, 4.85], [0, 4.1]],
 };
 const MAT_HEX = '#F1ECE0'; // the ivory mount board round an unframed print
-const SIDE_HEX = '#2B2B2E'; // the edges and back of a picture that already has its frame
+const SIDE_HEX = '#2B2B2E'; // the edges of a picture that already has its frame
 
 export function hexRgb(hex: string): RGB {
   const h = hex.replace('#', '');
@@ -31,151 +32,109 @@ export function hexRgb(hex: string): RGB {
   return Number.isFinite(n) ? [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255] : [0.1, 0.1, 0.1];
 }
 
-// One vertex: position (3), normal (3), colour (3), texture position (2), textured (1).
-const STRIDE = 12;
 type Pt = [number, number, number];
-
-function quad(out: number[], p: [Pt, Pt, Pt, Pt], colour: RGB, uv?: [number, number][]) {
-  const [a, b, c] = p;
-  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  const len = Math.hypot(n[0], n[1], n[2]) || 1;
-  for (const i of [0, 1, 2, 0, 2, 3]) out.push(...p[i], n[0] / len, n[1] / len, n[2] / len, ...colour, ...(uv ? uv[i] : [0, 0]), uv ? 1 : 0);
-}
+type Face = { pts: Pt[]; colour: RGB };
+export type Model = {
+  /** The mount board: always behind the moulding, so it is drawn first. */
+  mat: Face[];
+  /** The picture's corners: top left, top right, bottom left. */
+  picture: [Pt, Pt, Pt];
+  /** Moulding and sides, drawn back to front. */
+  faces: Face[];
+  /** Half the outside width and height. */
+  halfWidth: number;
+  halfHeight: number;
+};
 
 // The four corners of a rectangle at depth z, anticlockwise seen from the front: bottom left, bottom right, top right, top left.
-const rect = (hw: number, hh: number, z: number): [Pt, Pt, Pt, Pt] => [[-hw, -hh, z], [hw, -hh, z], [hw, hh, z], [-hw, hh, z]];
-// The picture's first row is its top, so the top corners take texture row 0.
-const FACE_UV: [number, number][] = [[0, 1], [1, 1], [1, 0], [0, 0]];
+const rect = (hw: number, hh: number, z: number): Pt[] => [[-hw, -hh, z], [hw, -hh, z], [hw, hh, z], [-hw, hh, z]];
 
 /** Joins two rectangles into four sloped sides: with several in a row this is a moulding with true mitred corners. */
-function band(out: number[], a: [Pt, Pt, Pt, Pt], b: [Pt, Pt, Pt, Pt], colour: RGB) {
+function band(out: Face[], a: Pt[], b: Pt[], colour: RGB) {
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
-    quad(out, [a[i], a[j], b[j], b[i]], colour);
+    out.push({ pts: [a[i], a[j], b[j], b[i]], colour });
   }
 }
 
-export function buildMesh(s: Scene): { data: Float32Array; radius: number } {
-  const out: number[] = [];
+export function buildModel(s: Scene): Model {
+  const mat: Face[] = [], faces: Face[] = [];
   const wide = s.ratio >= 1;
   // The picture itself, never stretched or cropped: its own shape, fitted inside the sold size.
   // A framed picture is the object itself, so only its longer side comes from the size.
   const short = s.frame && s.shortCm ? s.shortCm : s.longCm / (wide ? s.ratio : 1 / s.ratio);
   const sheetW = wide ? s.longCm : short, sheetH = wide ? short : s.longCm;
   const w = Math.min(sheetW, sheetH * s.ratio), h = w / s.ratio;
-  let hw = w / 2, hh = h / 2, depth: number;
+  let hw = w / 2, hh = h / 2, front: number, depth: number;
   if (s.frame) {
     const profile = PROFILES[s.frame.style] ?? PROFILES.classic;
     const wood = hexRgb(s.frame.hex);
-    const mat = Math.max(3, s.longCm * 0.08);
-    const lip = profile[profile.length - 1][1]; // how far forward the print sits
-    quad(out, rect(hw, hh, lip), [1, 1, 1], FACE_UV);
+    const border = Math.max(3, s.longCm * 0.08);
+    front = profile[profile.length - 1][1]; // how far forward the print sits
     // The mount runs from the sold size plus its border down to the picture's edge, so any difference in shape is mount too.
-    band(out, rect(sheetW / 2 + mat, sheetH / 2 + mat, lip), rect(hw, hh, lip), hexRgb(MAT_HEX)); // outer edge first, so it faces the front
-    hw = sheetW / 2 + mat; hh = sheetH / 2 + mat;
-    const rings = profile.map(([r, z]) => rect(hw + r, hh + r, z));
-    for (let i = 0; i + 1 < rings.length; i++) band(out, rings[i], rings[i + 1], wood);
-    const outer = profile[0][0];
-    hw += outer; hh += outer; depth = Math.max(...profile.map((p) => p[1]));
-    quad(out, [[hw, -hh, 0], [-hw, -hh, 0], [-hw, hh, 0], [hw, hh, 0]], hexRgb(SIDE_HEX));
+    const inW = sheetW / 2 + border, inH = sheetH / 2 + border;
+    band(mat, rect(inW, inH, front), rect(hw, hh, front), hexRgb(MAT_HEX));
+    const rings = profile.map(([r, z]) => rect(inW + r, inH + r, z));
+    for (let i = 0; i + 1 < rings.length; i++) band(faces, rings[i], rings[i + 1], wood);
+    hw = inW + profile[0][0]; hh = inH + profile[0][0]; depth = Math.max(...profile.map((p) => p[1]));
   } else {
-    depth = 3;
-    const side = hexRgb(SIDE_HEX);
-    quad(out, rect(hw, hh, depth), [1, 1, 1], FACE_UV);
-    band(out, rect(hw, hh, 0), rect(hw, hh, depth), side);
-    quad(out, [[hw, -hh, 0], [-hw, -hh, 0], [-hw, hh, 0], [hw, hh, 0]], side);
+    front = depth = 3;
+    band(faces, rect(hw, hh, 0), rect(hw, hh, depth), hexRgb(SIDE_HEX));
   }
   // Centre it front to back, so it turns about its own middle.
-  for (let i = 2; i < out.length; i += STRIDE) out[i] -= depth / 2;
-  return { data: new Float32Array(out), radius: Math.max(hw, hh) };
+  const z = front - depth / 2;
+  const centre = (list: Face[]) => list.map((f) => ({ ...f, pts: f.pts.map(([x, y, d]): Pt => [x, y, d - depth / 2]) }));
+  return { mat: centre(mat), faces: centre(faces), picture: [[-w / 2, h / 2, z], [w / 2, h / 2, z], [-w / 2, -h / 2, z]], halfWidth: hw, halfHeight: hh };
 }
 
-const VERTEX = `
-attribute vec3 aPos; attribute vec3 aNormal; attribute vec3 aColour; attribute vec2 aUv; attribute float aTex;
-uniform mat4 uMatrix; uniform mat3 uTurn;
-varying vec3 vColour; varying vec2 vUv; varying float vTex; varying float vLight;
-void main() {
-  vec3 n = normalize(uTurn * aNormal);
-  float key = max(dot(n, normalize(vec3(-0.45, 0.6, 0.66))), 0.0);
-  float fill = abs(dot(n, normalize(vec3(0.7, 0.1, 0.7))));
-  vLight = 0.42 + 0.5 * key + 0.16 * fill;
-  vColour = aColour; vUv = aUv; vTex = aTex;
-  gl_Position = uMatrix * vec4(aPos, 1.0);
-}`;
-const FRAGMENT = `
-precision mediump float;
-uniform sampler2D uPicture;
-varying vec3 vColour; varying vec2 vUv; varying float vTex; varying float vLight;
-void main() {
-  // The picture keeps its true colours (only a touch of shade as it turns); the frame is lit like an object.
-  if (vTex > 0.5) { gl_FragColor = vec4(texture2D(uPicture, vUv).rgb * clamp(0.28 + 0.8 * vLight, 0.0, 1.05), 1.0); }
-  else { gl_FragColor = vec4(vColour * vLight, 1.0); }
-}`;
+export type Shape = { points: string; fill: string };
+export type Drawing = {
+  mat: Shape[];
+  /** Maps a picture PICTURE_UNITS wide and PICTURE_UNITS / ratio high onto its place: an SVG "matrix(a b c d e f)". */
+  picture: [number, number, number, number, number, number];
+  /** The picture's outline, and how much to darken it as it turns away from the light (0 to 1). */
+  outline: string;
+  shade: number;
+  faces: Shape[];
+};
+export const PICTURE_UNITS = 1000;
 
-function shader(gl: ExpoWebGLRenderingContext, type: number, source: string) {
-  const s = gl.createShader(type);
-  if (!s) throw new Error('3D is not available');
-  gl.shaderSource(s, source);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('3D shader failed');
-  return s;
-}
+const normalise = ([x, y, z]: Pt): Pt => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+const KEY = normalise([-0.45, 0.6, 0.66]), FILL = normalise([0.7, 0.1, 0.7]);
+const dot = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const lightOn = (n: Pt) => 0.42 + 0.5 * Math.max(dot(n, KEY), 0) + 0.16 * Math.abs(dot(n, FILL));
 
-/** Sets everything up once and returns a function that draws one view. `picture` is a picture already saved on the phone. */
-export function startFrame(gl: ExpoWebGLRenderingContext, scene: Scene, picture: { localUri: string; width: number; height: number }): (view: View) => void {
-  const program = gl.createProgram();
-  if (!program) throw new Error('3D is not available');
-  gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, shader(gl, gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('3D program failed');
-  gl.useProgram(program);
+/** One view of the model, fitted into a box `width` by `height`. */
+export function draw(model: Model, view: View, width: number, height: number, ratio: number): Drawing {
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cx = Math.cos(view.pitch), sx = Math.sin(view.pitch);
+  // Turn about the upright axis, then tip towards or away.
+  const turn = ([x, y, z]: Pt): Pt => [cy * x + sy * z, sx * sy * x + cx * y - sx * cy * z, -cx * sy * x + sx * y + cx * cy * z];
+  const scale = Math.min(width / (2 * model.halfWidth), height / (2 * model.halfHeight)) * 0.8 * view.zoom;
+  const screen = (p: Pt): [number, number] => [width / 2 + p[0] * scale, height / 2 - p[1] * scale];
+  const points = (pts: Pt[]) => pts.map((p) => screen(p).map((v) => v.toFixed(2)).join(',')).join(' ');
 
-  const mesh = buildMesh(scene);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW);
-  const attrib = (name: string, size: number, offset: number) => {
-    const at = gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, size, gl.FLOAT, false, STRIDE * 4, offset * 4);
+  const shaded = (f: Face) => {
+    const t = f.pts.map(turn);
+    const [a, b, c, d] = t;
+    // The way the face looks, from its two diagonals.
+    const u: Pt = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v: Pt = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
+    const n = normalise([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
+    const light = lightOn(n);
+    const fill = `rgb(${f.colour.map((k) => Math.round(Math.min(1, k * light) * 255)).join(',')})`;
+    return { n, depth: (a[2] + b[2] + c[2] + d[2]) / 4, shape: { points: points(t), fill } };
   };
-  attrib('aPos', 3, 0); attrib('aNormal', 3, 3); attrib('aColour', 3, 6); attrib('aUv', 2, 9); attrib('aTex', 1, 11);
 
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  // expo-gl reads a picture straight from a file on the phone when given an object with its `localUri`.
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture as unknown as TexImageSource);
-  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  gl.uniform1i(gl.getUniformLocation(program, 'uPicture'), 0);
-
-  const uMatrix = gl.getUniformLocation(program, 'uMatrix');
-  const uTurn = gl.getUniformLocation(program, 'uTurn');
-  const bg = hexRgb(scene.background);
-  const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
-  gl.viewport(0, 0, width, height);
-  gl.enable(gl.DEPTH_TEST);
-
-  return ({ yaw, pitch, zoom }: View) => {
-    const fov = (30 * Math.PI) / 180, f = 1 / Math.tan(fov / 2), aspect = width / height;
-    // Far enough back that the whole frame fits both ways, then closer as the person pinches in.
-    const distance = (mesh.radius * 1.25 * f) / Math.min(1, aspect) / zoom;
-    const near = distance / 20, far = distance * 3;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
-    // Turn about the upright axis, then tip towards or away. Columns, as WebGL wants them.
-    const turn = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
-    const p = [f / aspect, f, (far + near) / (near - far), (2 * far * near) / (near - far)];
-    const m: number[] = [];
-    for (let col = 0; col < 3; col++) {
-      const [x, y, z] = [turn[col * 3], turn[col * 3 + 1], turn[col * 3 + 2]];
-      m.push(p[0] * x, p[1] * y, p[2] * z, -z);
-    }
-    m.push(0, 0, p[2] * -distance + p[3], distance);
-    gl.clearColor(bg[0], bg[1], bg[2], 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniformMatrix4fv(uMatrix, false, new Float32Array(m));
-    gl.uniformMatrix3fv(uTurn, false, new Float32Array(turn));
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.data.length / STRIDE);
-    gl.endFrameEXP();
+  const faces = model.faces.map(shaded).filter((f) => f.n[2] > 0.001).sort((a, b) => a.depth - b.depth).map((f) => f.shape);
+  const [tl, tr, bl] = model.picture.map(turn);
+  const br: Pt = [tr[0] + bl[0] - tl[0], tr[1] + bl[1] - tl[1], tr[2] + bl[2] - tl[2]];
+  const [p0, p1, p2] = [tl, tr, bl].map(screen);
+  const unitsHigh = PICTURE_UNITS / ratio;
+  return {
+    mat: model.mat.map((f) => shaded(f).shape),
+    picture: [(p1[0] - p0[0]) / PICTURE_UNITS, (p1[1] - p0[1]) / PICTURE_UNITS, (p2[0] - p0[0]) / unitsHigh, (p2[1] - p0[1]) / unitsHigh, p0[0], p0[1]],
+    outline: points([tl, tr, br, bl]),
+    // The picture keeps its true colours; it only dims a little as it turns from the light.
+    shade: Math.max(0, Math.min(0.5, 1 - (0.28 + 0.8 * lightOn(turn([0, 0, 1]))))),
+    faces,
   };
 }
