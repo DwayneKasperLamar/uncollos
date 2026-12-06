@@ -200,7 +200,7 @@
     <div class="side-group">People</div>
     <a class="side-link" href="#users" data-view="users">Users</a>
     <div class="side-group">Business</div>
-    <div class="side-link" aria-disabled="true">Sales <em>Soon</em></div>
+    <a class="side-link" href="#orders" data-view="orders">Orders</a>
     <div class="side-link" aria-disabled="true">Creators <em>Soon</em></div>
     <div class="me"><span class="muted" id="who-side"></span><button id="signout-side" class="small">Sign out</button></div>
   </aside>
@@ -221,11 +221,10 @@
         <div class="two even" style="margin-top:20px">
           <div class="card"><h2>Top sales</h2><p class="muted" style="margin:0 0 8px">The pictures that sold most this month.</p><div id="ov-top"></div></div>
           <div class="stack">
-            <div class="card"><h2>Sales by category</h2><div id="ov-bycat"></div></div>
             <div class="card"><h2>Where orders go</h2><p class="muted" style="margin:0" id="ov-where"></p></div>
           </div>
         </div>
-        <div class="about"><b>About this tab</b>Shows the money coming in once people can buy. Until buying works there is nothing to count, so these boxes say [0] and no figure is invented. The Sales page in the menu (greyed, Soon) will become the full list of orders; this tab is the summary on top of it.</div>
+        <div class="about"><b>About this tab</b>The money from paid orders this month. The full list is on the Orders page.</div>
       </div>
 
       <div data-ovpane="app" hidden>
@@ -472,6 +471,16 @@
       <div class="about"><b>About this page</b>Everyone who has signed up to the app, newest first, as Sign-in (our sign-in service) holds them: email, how they signed up, when, and when they last came back. It is for looking only: nothing here changes or removes a person. These are people's personal details, so only staff can open this page, and it should stay that way. Their orders and delivery addresses will show here once buying is built.</div>
     </section>
 
+    <!-- Orders -->
+    <section id="view-orders" hidden>
+      <div class="pagehead"><div><h1>Orders</h1><span class="muted" id="or-count"></span></div>
+        <div class="row"><select id="or-filter" aria-label="Show orders at one step" style="width:auto"><option value="">All</option><option value="waiting">Waiting for payment</option><option value="paid">Paid</option><option value="made">Printed and framed</option><option value="ready">Ready for Silkroad</option><option value="sent">On its way</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select><button class="small" id="or-reload">Reload</button></div></div>
+      <p id="or-banner" class="bad" role="alert" hidden></p>
+      <p id="or-msg" role="status"></p>
+      <div class="card"><div class="ptable" id="or-grid"></div></div>
+      <div class="about"><b>About this page</b>Every order placed in the app. An order is marked Paid only when Paystack confirms the money, never by hand. Move a paid order along as it is made: the buyer sees each step. Handing an order to Silkroad automatically is not built yet. These are people's addresses and phone numbers, so only staff can open this page.</div>
+    </section>
+
     <!-- Videos -->
     <section id="view-videos" hidden>
       <div class="pagehead"><div><h1>Videos</h1><span class="muted">Films for show and marketing, up to 2 minutes. They are not products: nothing to buy, no price.</span></div></div>
@@ -538,7 +547,7 @@
     <a href="#email" data-view="email">Email</a>
     <a href="#notifications" data-view="notifications">Notifications</a>
     <a href="#users" data-view="users">Users</a>
-    <div aria-disabled="true">Sales <em>Soon</em></div>
+    <a href="#orders" data-view="orders">Orders</a>
     <div aria-disabled="true">Creators <em>Soon</em></div>
   </div>
   <nav class="float" id="nav" aria-label="Sections">

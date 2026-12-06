@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'users', 'email', 'notifications'];
+  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'orders', 'users', 'email', 'notifications'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -98,6 +98,7 @@
     if (v === 'events') showEvents();
     if (v === 'videos') showVideos();
     if (v === 'users') showUsers();
+    if (v === 'orders') showOrders();
     if (v === 'overview') renderReport();
     window.scrollTo(0, 0);
   }
@@ -1046,16 +1047,26 @@
   }
 
   // ================= overview: a report with three tabs =================
-  // Sales and Marketing have nothing to count until people can buy and messages can be sent, so they show [0] honestly.
-  let ovTab = 'sales';
+  // Sales comes from paid orders. Marketing has nothing to count until messages can be sent, so it shows [0] honestly.
+  let ovTab = 'sales', salesData = null;
+  const stat = (label, big, sub) => el('div', { className: 'stat' }, el('b', { textContent: big }), el('span', { className: 'muted', textContent: label }), sub ? el('div', { className: 'muted', textContent: sub }) : '');
+  const line = (left, right) => el('div', { className: 'row', style: 'justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)' }, el('span', { textContent: left }), el('span', { className: 'muted', textContent: right }));
+  function renderSales() {
+    const s = salesData;
+    if (!s) return;
+    $('ov-sales-stats').replaceChildren(
+      stat('Sales this month', `₦${s.monthTotal.toLocaleString('en-US')}`, s.monthOrders ? 'delivery included' : 'nothing sold yet'),
+      stat('Orders this month', String(s.monthOrders)),
+      stat('Paid, waiting to be made', String(s.waitingToMake)),
+      stat('Not paid', String(s.unpaid)));
+    $('ov-top').replaceChildren(...(s.top.length ? s.top.map((t, i) => line(`${i + 1}.  ${t.title}`, `${t.qty} sold · ₦${t.total.toLocaleString('en-US')}`)) : [el('span', { className: 'muted', textContent: 'Nothing sold this month.' })]));
+    $('ov-where').textContent = s.states.length ? s.states.map((x) => `${x.state}: ${x.orders}`).join(' · ') : 'No orders this month.';
+  }
   function renderReport() {
     document.querySelectorAll('[data-ovtab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ovtab === ovTab)));
     document.querySelectorAll('[data-ovpane]').forEach((p) => { p.hidden = p.dataset.ovpane !== ovTab; });
-    const stat = (label, big, sub) => el('div', { className: 'stat' }, el('b', { textContent: big }), el('span', { className: 'muted', textContent: label }), sub ? el('div', { className: 'muted', textContent: sub }) : '');
-    $('ov-sales-stats').replaceChildren(stat('Sales this month', '₦[0]', 'nothing sold yet'), stat('Orders', '[0]'), stat('Average order', '₦[0]'), stat('Pictures sold', '[0]'));
-    $('ov-top').replaceChildren(...[1, 2, 3].map((n) => el('div', { className: 'row', style: 'justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)' }, el('span', { className: 'muted', textContent: `${n}.  [picture]` }), el('span', { className: 'muted', textContent: '[n] sold · ₦[amount]' }))));
-    $('ov-bycat').replaceChildren(...(categories.length ? categories.slice(0, 6).map((c) => el('div', { style: 'margin-bottom:8px' }, el('div', { className: 'muted', textContent: c.name }), el('div', { style: 'height:8px;border-radius:5px;background:var(--soft)' }))) : [el('span', { className: 'muted', textContent: 'No categories yet.' })]));
-    $('ov-where').textContent = 'Port Harcourt and Rivers State: [0] · Rest of Nigeria: [0]';
+    renderSales();
+    if (ovTab === 'sales' && session) api('/v1/atelier/sales').then((s) => { salesData = s; renderSales(); }).catch((e) => { $('ov-where').textContent = e.message; });
     $('ov-mkt-stats').replaceChildren(stat('Emails sent', '[0]', 'this month'), stat('Notifications sent', '[0]', 'this month'), stat('Opened', '[–]'), stat('People who can be reached', '[0]'));
   }
   document.querySelectorAll('[data-ovtab]').forEach((b) => b.addEventListener('click', () => { ovTab = b.dataset.ovtab; renderReport(); }));
@@ -1236,6 +1247,60 @@
   // ================= notifications: the preview follows what is typed =================
   const ntPreview = () => { $('nt-prev-title').textContent = $('nt-title').value.trim() || 'Title'; $('nt-prev-text').textContent = $('nt-text').value.trim() || 'Message'; };
   ['nt-title', 'nt-text'].forEach((id) => $(id).addEventListener('input', ntPreview));
+
+  // ================= orders =================
+  // An order is "paid" only on Paystack's word. Here staff only move it along as it is made.
+  const STEP_NAMES = { waiting: 'Waiting for payment', paid: 'Paid', made: 'Printed and framed', ready: 'Ready for Silkroad', sent: 'On its way', delivered: 'Delivered', cancelled: 'Cancelled' };
+  const MOVABLE = ['paid', 'made', 'ready', 'sent', 'delivered'];
+  let orderPage = { ready: true, paymentsOn: false, orders: [] };
+  const naira = (n) => `₦${Number(n).toLocaleString('en-US')}`;
+  const shortDay = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
+
+  function stepControl(o) {
+    if (o.status === 'cancelled') return el('span', { className: 'muted', textContent: STEP_NAMES.cancelled });
+    const choices = o.status === 'waiting' ? ['waiting', 'cancelled'] : [...MOVABLE, 'cancelled'];
+    const select = el('select', { ariaLabel: `Step of order ${o.number}` }, ...choices.map((s) => el('option', { value: s, textContent: STEP_NAMES[s], selected: s === o.status })));
+    select.addEventListener('change', async () => {
+      const to = select.value;
+      if (to === 'cancelled' && !window.confirm(`Cancel order ${o.number}?${o.status === 'waiting' ? '' : ' It has been paid, so you will need to refund it in Paystack.'}`)) { select.value = o.status; return; }
+      select.disabled = true;
+      try { orderPage = await api(`/v1/atelier/orders/${o.id}`, json('PATCH', { status: to })); renderOrders(); }
+      catch (e) { $('or-msg').className = 'bad'; $('or-msg').textContent = e.message; select.value = o.status; select.disabled = false; }
+    });
+    return select;
+  }
+
+  function renderOrders() {
+    const want = $('or-filter').value;
+    const shown = orderPage.orders.filter((o) => !want || o.status === want);
+    $('or-count').textContent = `${plural(orderPage.orders.length, 'order', 'orders')}, newest first.`;
+    $('or-banner').hidden = orderPage.ready && orderPage.paymentsOn;
+    $('or-banner').textContent = !orderPage.ready ? 'Orders are being set up: reload in a minute.' : 'Payment is switched off, so nobody can order yet. Add PAYSTACK_SECRET_KEY in Railway.';
+    const head = ['Order', 'Buyer', 'Items', 'Total', 'Paid', 'Step'].map((t) => el('b', { className: 'muted', textContent: t }));
+    const rows = shown.flatMap((o) => {
+      const paid = !!o.paidAt;
+      return [
+        el('span', {}, el('b', { textContent: o.number }), el('div', { className: 'muted', textContent: shortDay(o.createdAt) }), o.note ? el('div', { className: 'bad', textContent: o.note }) : ''),
+        el('span', {}, el('b', { textContent: o.name }), el('div', { className: 'muted', textContent: `${o.street}, ${o.city}, ${o.state}` }), el('div', { className: 'muted', textContent: `${o.phone} · ${o.email}` })),
+        el('span', {}, ...o.items.map((i) => el('div', {}, el('span', { textContent: `${i.qty} × ${i.title}` }), el('div', { className: 'muted', textContent: i.detail })))),
+        el('span', {}, el('b', { textContent: naira(o.total) }), el('div', { className: 'muted', textContent: `delivery ${naira(o.deliveryFee)}` })),
+        el('span', {}, el('span', { className: paid ? 'badge live' : 'badge', textContent: paid ? 'Paid' : 'Not paid' })),
+        stepControl(o)];
+    });
+    const grid = $('or-grid');
+    grid.style.gridTemplateColumns = 'minmax(90px,.8fr) minmax(170px,1.4fr) minmax(170px,1.4fr) minmax(90px,.6fr) 80px minmax(170px,1fr)';
+    grid.style.rowGap = '14px';
+    grid.style.alignItems = 'start';
+    grid.replaceChildren(...head, ...rows);
+    if (!rows.length) grid.replaceChildren(el('p', { className: 'empty', style: 'grid-column:1/-1', textContent: orderPage.orders.length ? 'No orders at that step.' : 'No orders yet.' }));
+  }
+  async function showOrders() {
+    $('or-msg').textContent = '';
+    try { orderPage = await api('/v1/atelier/orders'); renderOrders(); }
+    catch (e) { $('or-msg').className = 'bad'; $('or-msg').textContent = e.message; }
+  }
+  $('or-filter').addEventListener('change', renderOrders);
+  $('or-reload').addEventListener('click', showOrders);
 
   // ================= start =================
   async function enter() {
