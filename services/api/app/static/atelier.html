@@ -197,6 +197,8 @@
     <div class="side-group">Marketing</div>
     <a class="side-link" href="#email" data-view="email">Email</a>
     <a class="side-link" href="#notifications" data-view="notifications">Notifications</a>
+    <div class="side-group">People</div>
+    <a class="side-link" href="#users" data-view="users">Users</a>
     <div class="side-group">Business</div>
     <div class="side-link" aria-disabled="true">Sales <em>Soon</em></div>
     <div class="side-link" aria-disabled="true">Creators <em>Soon</em></div>
@@ -456,6 +458,20 @@
       <div class="about"><b>About this page</b>Each event has a title, venue, time, a few lines, a cover colour and ticket types (for example General and VIP) with a price in naira and how many exist. The app shows the soonest events on Home and lets people open one to see its tickets. Buying a ticket is not built yet, so the app shows "Get tickets" greyed out as Soon and nothing is sold. Nothing is deleted: switch an event off and it leaves the app.</div>
     </section>
 
+    <!-- Users -->
+    <section id="view-users" hidden>
+      <div class="pagehead"><div><h1>Users</h1><span class="muted" id="us-count"></span></div></div>
+      <p id="us-banner" class="bad" role="alert" hidden></p>
+      <div id="us-body">
+        <div class="card" style="margin-bottom:14px">
+          <div class="row" style="align-items:center"><input type="search" id="us-q" placeholder="Find by name or email" aria-label="Find a person" style="max-width:320px"><span class="muted" id="us-week"></span></div>
+          <div class="ptable" id="us-grid" style="margin-top:10px"></div>
+          <div class="row" style="margin-top:10px;align-items:center"><button class="small" id="us-more" hidden>Show more</button><span class="muted" id="us-msg" role="status"></span></div>
+        </div>
+      </div>
+      <div class="about"><b>About this page</b>Everyone who has signed up to the app, newest first, as Sign-in (our sign-in service) holds them: email, how they signed up, when, and when they last came back. It is for looking only: nothing here changes or removes a person. These are people's personal details, so only staff can open this page, and it should stay that way. Their orders and delivery addresses will show here once buying is built.</div>
+    </section>
+
     <!-- Videos -->
     <section id="view-videos" hidden>
       <div class="pagehead"><div><h1>Videos</h1><span class="muted">Films for show and marketing, up to 2 minutes. They are not products: nothing to buy, no price.</span></div></div>
@@ -521,6 +537,7 @@
     <a href="#videos" data-view="videos">Videos</a>
     <a href="#email" data-view="email">Email</a>
     <a href="#notifications" data-view="notifications">Notifications</a>
+    <a href="#users" data-view="users">Users</a>
     <div aria-disabled="true">Sales <em>Soon</em></div>
     <div aria-disabled="true">Creators <em>Soon</em></div>
   </div>

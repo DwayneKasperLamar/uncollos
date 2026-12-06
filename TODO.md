@@ -72,5 +72,5 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [ ] UN-035 Check client_secret json files in the sibling project folders are git-ignored or moved (added 2026-12-04) !med
 
 - [ ] UN-058 Build the app again (EAS, runtimeVersion 2) so phones get the Home film banner; until then phones stay on runtime 1 and get no more updates !high
-- [ ] UN-059 Users page in the Atelier (who signed up, when, last seen; read-only first). Cost talked through 2026-12-06; needs a drawing first, and a privacy line (Nigeria Data Protection Act) !med
+- [x] UN-059 Users page in the Atelier BUILT 2026-12-06 (read-only: who signed up, how, joined, last in, confirmed; search; 50 at a time). Built before its drawing at Dwayne's word: draw it as section 23 and check it in a browser once signed in. (Orders and addresses come with buying.) Cost talked through 2026-12-06; needs a drawing first, and a privacy line (Nigeria Data Protection Act) !med
 - [x] UN-060 Delete in the Atelier: a picture (panel), many pictures (bulk), a folder (empty, or with its pictures after a warning); migration 0013 sets Port Harcourt delivery to N1,500 to match Silkroad (2026-12-06)

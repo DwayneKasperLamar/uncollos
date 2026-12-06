@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'email', 'notifications'];
+  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'users', 'email', 'notifications'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -97,6 +97,7 @@
     if (v === 'shipping') showShipping();
     if (v === 'events') showEvents();
     if (v === 'videos') showVideos();
+    if (v === 'users') showUsers();
     if (v === 'overview') renderReport();
     window.scrollTo(0, 0);
   }
@@ -1114,6 +1115,45 @@
       eventList = await api('/v1/atelier/events', json('POST', { title: $('ev-new-title').value, venue: $('ev-new-venue').value, startsAt: fromLocal($('ev-new-when').value), coverColour: $('ev-new-colour').value }));
       $('ev-new-title').value = ''; $('ev-new-venue').value = ''; $('ev-new-when').value = ''; renderEvents(); say('ev-msg', 'Event added, switched off. Add its tickets, then switch it on.', 'good');
     } catch (e) { say('ev-msg', e.message, 'bad'); }
+  });
+
+  // ================= users =================
+  // Everyone who has signed up, newest first, 50 at a time. Read only.
+  let people = [], peoplePage = 0, peopleTotal = 0;
+  const when = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never');
+  function renderUsers() {
+    const q = $('us-q').value.trim().toLowerCase();
+    const shown = people.filter((p) => !q || `${p.name || ''} ${p.email || ''}`.toLowerCase().includes(q));
+    $('us-count').textContent = `${plural(peopleTotal, 'person', 'people')} signed up`;
+    const head = ['Person', 'Signed up with', 'Joined', 'Last in', 'Email'].map((t) => el('b', { className: 'muted', textContent: t }));
+    const rows = shown.flatMap((p) => [
+      el('span', {}, el('b', { textContent: p.name || p.email || 'No email' }), p.name && p.email ? el('div', { className: 'muted', textContent: p.email }) : '', p.staff ? el('span', { className: 'badge live', textContent: 'Staff' }) : ''),
+      el('span', { textContent: p.signedUpWith }), el('span', { textContent: when(p.createdAt) }), el('span', { textContent: when(p.lastSignInAt) }),
+      el('span', { className: p.emailConfirmed ? 'good' : 'muted', textContent: p.emailConfirmed ? 'Confirmed' : 'Not confirmed' })]);
+    const grid = $('us-grid');
+    grid.style.gridTemplateColumns = 'minmax(180px,2fr) repeat(4,minmax(90px,1fr))';
+    grid.replaceChildren(...head, ...(rows.length ? rows : []));
+    if (!rows.length) grid.replaceChildren(el('p', { className: 'empty', style: 'grid-column:1/-1', textContent: people.length ? 'Nobody matches that.' : 'Nobody has signed up yet.' }));
+    $('us-more').hidden = people.length >= peopleTotal;
+    $('us-msg').textContent = people.length < peopleTotal ? `Showing ${people.length} of ${peopleTotal}.` : '';
+  }
+  async function loadPeople(page) {
+    const r = await api(`/v1/atelier/users?page=${page}&per_page=50`);
+    people = page === 1 ? r.people : [...people, ...r.people.filter((p) => !people.some((o) => o.id === p.id))];
+    peoplePage = page; peopleTotal = r.total;
+    if (page === 1) $('us-week').textContent = `${plural(r.newThisWeek, 'person', 'people')} joined in the last 7 days${r.total > r.perPage ? ' (of the newest 50)' : ''}.`;
+    renderUsers();
+  }
+  async function showUsers() {
+    $('us-banner').hidden = true; $('us-body').hidden = false;
+    try { await loadPeople(1); }
+    catch (e) { $('us-banner').hidden = false; $('us-banner').textContent = e.message; $('us-body').hidden = true; }
+  }
+  $('us-q').addEventListener('input', renderUsers);
+  $('us-more').addEventListener('click', async () => {
+    $('us-more').disabled = true;
+    try { await loadPeople(peoplePage + 1); } catch (e) { $('us-msg').className = 'bad'; $('us-msg').textContent = e.message; }
+    $('us-more').disabled = false;
   });
 
   // ================= videos =================
