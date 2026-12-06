@@ -17,6 +17,7 @@ ART_A, ART_B, ART_NOSIZE = (
     "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "cccccccc-cccc-cccc-cccc-cccccccccccc")
 
 TABLES = {
+    "artwork_pictures": [], "videos": [],  # migration 0012: none yet
     "categories": [{"id": CAT_LAND, "name": "Landscape"}, {"id": CAT_MIN, "name": "Minimal"}],
     "size_options": [
         {"id": S1, "ratio_w": 3, "ratio_h": 4, "width_in": 9, "height_in": 12, "is_default": True, "published": True, "position": 0},

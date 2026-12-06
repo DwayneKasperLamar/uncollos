@@ -99,7 +99,7 @@ def test_a_connection_problem_is_reported_not_raised(folder):
     def boom(url):
         raise OSError("connection refused")
     migrate.run("postgresql://x", connect=boom)
-    assert migrate.status()["status"] == "could not connect or migrate" and "refused" in migrate.status()["failed"]
+    assert migrate.status()["status"] == "could not connect or migrate" and "OSError" in migrate.status()["failed"] and "refused" not in migrate.status()["failed"]
 
 
 def test_when_another_copy_holds_the_lock_this_one_does_nothing(folder):
@@ -117,3 +117,21 @@ def test_health_shows_the_migration_status():
 def test_the_real_migration_files_are_all_found():
     names = [p.name for p in Path(migrate.__file__).resolve().parent.parent.joinpath("migrations").glob("*.sql") if not p.name.endswith(".down.sql")]
     assert "0010_events.sql" in names and "0011_picture_size_columns.sql" in names
+
+
+def test_a_password_with_an_at_sign_is_made_safe_and_nothing_secret_reaches_health():
+    from urllib.parse import urlsplit, unquote
+    from app import migrate
+
+    raw = "postgresql://postgres.abc:pa@ss/w#rd@aws-0-eu-west-1.pooler.supabase.com:5432/postgres"
+    fixed = migrate.normalise(raw)
+    parts = urlsplit(fixed)
+    assert parts.hostname == "aws-0-eu-west-1.pooler.supabase.com" and parts.port == 5432 and parts.path == "/postgres"
+    assert unquote(parts.password) == "pa@ss/w#rd" and parts.username == "postgres.abc"
+    assert migrate.normalise("postgresql://u:plain@host:5432/postgres") == "postgresql://u:plain@host:5432/postgres"
+
+    def refuse(u):
+        raise OSError("failed to resolve host 'secretpart@aws-0'")
+
+    migrate.run(url=raw, connect=refuse)
+    assert "secretpart" not in str(migrate.status()) and migrate.status()["status"] == "could not connect or migrate"

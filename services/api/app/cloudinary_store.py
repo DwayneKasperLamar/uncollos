@@ -14,7 +14,9 @@ never sent. We only ever create or remove files inside our own root folder, beca
 
 import hashlib
 import logging
+import re
 import time
+import uuid
 
 import httpx
 from fastapi import HTTPException
@@ -79,6 +81,71 @@ def upload(kind: str, name: str, data: bytes, content_type: str, private: bool =
         hint = " Cloudinary says this API key is not allowed to do that: open Cloudinary > Settings > API Keys, check what this key may do (it must be allowed to upload), or use a key that can." if "permission" in why.lower() else ""
         raise _unavailable(f"The photo store refused {what}: {why}.{hint}")
     return {"url": body["secure_url"], "public_id": body["public_id"]}
+
+
+VIDEOS = "videos"
+TRANSFORM_LIMIT_BYTES = 90 * 1024 * 1024  # bigger films are served as uploaded: Cloudinary may refuse to convert very large video on the fly
+
+
+def _ext(url: str, ext: str) -> str:
+    return re.sub(r"\.[A-Za-z0-9]{2,5}$", f".{ext}", url)
+
+
+def video_play_url(url: str, size: int | None) -> str:
+    """What the phone plays: a 720 px wide MP4 made by Cloudinary (light on data), or the file as uploaded when it is too big to convert."""
+    if "res.cloudinary.com" in url and "/video/upload/" in url and size and size <= TRANSFORM_LIMIT_BYTES:
+        return _ext(url, "mp4").replace("/video/upload/", "/video/upload/c_limit,w_720,q_auto,f_mp4/", 1)
+    return url
+
+
+def video_poster_url(url: str, width: int = 640) -> str | None:
+    """A still picture of the first frame, for grids and for before the film starts. None when the address is not Cloudinary's."""
+    if "res.cloudinary.com" in url and "/video/upload/" in url:
+        return _ext(url, "jpg").replace("/video/upload/", f"/video/upload/so_0,c_limit,w_{width},q_auto,f_jpg/", 1)
+    return None
+
+
+def video_upload_ticket() -> dict:
+    """Everything the Atelier page needs to send a film straight to Cloudinary (films are too big to pass through this server).
+    The signature only allows our own folder and one new name; the secret never leaves the server."""
+    if not configured():
+        raise _unavailable("Video storage is not set up yet. Add the Cloudinary settings in Railway.")
+    name = str(uuid.uuid4())
+    signed = {"folder": folder(VIDEOS), "public_id": name, "timestamp": int(time.time())}
+    return {"uploadUrl": f"https://api.cloudinary.com/v1_1/{settings.cloudinary_cloud_name}/video/upload", "apiKey": settings.cloudinary_api_key,
+            "signature": signature(signed, settings.cloudinary_api_secret), "publicId": f"{folder(VIDEOS)}/{name}", **signed}
+
+
+def video_info(public_id: str) -> dict:
+    """What Cloudinary says about a film we were just sent: {duration, width, height, bytes, url}. Raises 422 if it is not there."""
+    if not configured():
+        raise _unavailable("Video storage is not set up yet. Add the Cloudinary settings in Railway.")
+    url = f"https://api.cloudinary.com/v1_1/{settings.cloudinary_cloud_name}/resources/video/upload/{public_id}"
+    try:
+        resp = _client.get(url, auth=(settings.cloudinary_api_key, settings.cloudinary_api_secret))
+    except httpx.HTTPError as exc:
+        log.error("cloudinary unreachable: %s", exc)
+        raise _unavailable("Could not reach the video store. Try again.")
+    if resp.status_code == 404:
+        raise HTTPException(status_code=422, detail="That film did not arrive. Upload it again.")
+    if resp.status_code != 200:
+        log.error("cloudinary refused a video lookup (%s): %s", resp.status_code, resp.text[:200])
+        raise _unavailable("The video store did not answer. Try again.")
+    body = resp.json()
+    return {"duration": float(body.get("duration") or 0), "width": int(body.get("width") or 0), "height": int(body.get("height") or 0),
+            "bytes": int(body.get("bytes") or 0), "url": body.get("secure_url", "")}
+
+
+def destroy_video(public_id: str) -> None:
+    """Best effort, like destroy(): only inside our own folder."""
+    if not configured() or not public_id.startswith(f"{settings.cloudinary_root_folder}/{VIDEOS}/"):
+        return
+    signed = {"invalidate": "true", "public_id": public_id, "timestamp": int(time.time())}
+    form = {**signed, "api_key": settings.cloudinary_api_key, "signature": signature(signed, settings.cloudinary_api_secret)}
+    try:
+        _client.post(f"https://api.cloudinary.com/v1_1/{settings.cloudinary_cloud_name}/video/destroy", data=form)
+    except httpx.HTTPError as exc:
+        log.warning("could not remove %s from the video store: %s", public_id, exc)
 
 
 def destroy(public_id: str, private: bool = False) -> None:

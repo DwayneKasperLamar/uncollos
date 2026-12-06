@@ -295,7 +295,7 @@ def test_the_atelier_page_is_served_with_the_public_keys_and_safe_headers():
     assert 'data-supabase-url="http://supabase.test"' in resp.text and 'data-supabase-key="test-anon-key"' in resp.text
     assert "test-service-key" not in resp.text  # the secret key must never reach a browser
     csp = resp.headers["content-security-policy"]
-    assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp and "connect-src 'self' http://supabase.test" in csp
+    assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp and "connect-src 'self' http://supabase.test https://api.cloudinary.com" in csp
     assert "img-src 'self' https://res.cloudinary.com http://supabase.test data: blob:" in csp  # pictures only from our own stores, not any website
     assert resp.headers["cache-control"] == "no-store"
     assert client.get("/atelier/atelier.js").status_code == 200

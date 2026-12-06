@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -16,18 +16,21 @@ import { deliveryLine, loadFrames, loadShipping } from '@/lib/frames';
 import type { Artwork, Frames, Quote, Recipe, ShippingArea } from '@/lib/types';
 
 const HERO_H = 400;
+type Tile = { id: string; label: string; ratio: [number, number]; imageUrl?: string; thumbUrl?: string; art?: Artwork['art'] };
 
 export default function ArtworkPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
   const { saved, toggleSaved, addToCart } = useStore();
   const [data, setData] = useState<{ id: string; art: Artwork | null; similar: Artwork[]; frames: Frames | null; delivery: ShippingArea[]; failed: boolean } | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [q, setQ] = useState<Quote | null>(null);
   const [added, setAdded] = useState(false);
+  const [slide, setSlide] = useState(0);  // which picture of the piece is showing at the top
+  const pager = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     let live = true;
@@ -58,7 +61,17 @@ export default function ArtworkPage() {
   const set = (patch: Partial<Recipe>) => { tap(); setAdded(false); setRecipe((r) => (r ? { ...r, ...patch } : r)); };
 
   if (art === undefined) {
-    return <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Text color="muted" size={13}>Loading…</Text></View>;
+    // Space first, no spinner and no words: the shape of the page is there at once and the picture fades in when it arrives.
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <View style={{ height: HERO_H, backgroundColor: c.hero }} />
+        <View style={{ marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, padding: 18, gap: 12 }}>
+          <View style={{ height: 24, width: '62%', borderRadius: 8, backgroundColor: c.soft }} />
+          <View style={{ height: 12, width: '38%', borderRadius: 6, backgroundColor: c.soft }} />
+          <View style={{ height: 70, borderRadius: 14, backgroundColor: c.soft, marginTop: 10 }} />
+        </View>
+      </View>
+    );
   }
   if (art === null || !recipe || recipe.artworkId !== art.id) {
     if (art && (!recipe || recipe.artworkId !== art.id)) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
@@ -73,27 +86,64 @@ export default function ArtworkPage() {
   const isSaved = saved.includes(art.id);
   const landscape = art.ratio[0] > art.ratio[1];
   const frameWidth = landscape ? 250 : art.ratio[0] === art.ratio[1] ? 215 : 190;
-  // A picture that already has its frame (or a room) in it is shown as large as the top area allows, whole, never trimmed.
-  const fitH = HERO_H - insets.top - 40;
-  const fitW = Math.min(screenW - 32, fitH * (art.ratio[0] / art.ratio[1]));
+  // A picture that already has its frame (or a room) in it fills the top area: edge to edge, as tall as its own shape needs (never more
+  // than 62% of the screen), whole, never trimmed. Pictures to be framed by us keep the fixed-height area.
+  const ratio = art.ratio[0] / art.ratio[1];
+  const heroH = art.framed ? Math.round(Math.max(HERO_H, Math.min(screenW / ratio + insets.top + 44, screenH * 0.62))) : HERO_H;
+  const fitH = heroH - insets.top - 44;
+  const fitW = Math.min(screenW, fitH * ratio);
   const size = art.sizes[recipe.sizeIndex];
-  const framed = !!art.framed;  // the frame is already in the picture: the app shows it as it is and never adds one
+  const framed = !!art.framed;
+  const pictures = art.pictures ?? [];  // the frame is already in the picture: the app shows it as it is and never adds one
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
-        <View style={{ height: HERO_H, backgroundColor: c.hero, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top }}>
-          {/* TODO(3D): this flat picture becomes the live three.js view (drag to turn, Front/Side/Corner) for every artwork, framed or not. Build plan step 6. */}
-          <Animated.View key={`${framed ? 'framed' : `${recipe.colour}-${recipe.style}`}-${art.id}`} entering={FadeIn.duration(300)}>
-            {framed
-              ? <View style={{ width: fitW, borderRadius: 3, overflow: 'hidden' }}><ArtImage art={art} /></View>
-              : <FramedArt art={art} colour={recipe.colour} style={recipe.style} width={frameWidth} />}
-          </Animated.View>
-          <View style={{ position: 'absolute', bottom: 38, backgroundColor: c.over, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
-            <Text size={10} weight={700} color="overInk">Flat preview · 3D view is Soon</Text>
-          </View>
+        <View style={{ height: heroH, backgroundColor: c.hero }}>
+          {/* TODO(3D): the flat picture stays the first and main slide; the live three.js view opens from the "3D view" chip. Build plan step 6. */}
+          <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / screenW))}>
+            <View style={{ width: screenW, height: heroH, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top }}>
+              <Animated.View key={`${framed ? 'framed' : `${recipe.colour}-${recipe.style}`}-${art.id}`} entering={FadeIn.duration(300)}>
+                {framed
+                  ? <View style={{ width: fitW, overflow: 'hidden' }}><ArtImage art={art} /></View>
+                  : <FramedArt art={art} colour={recipe.colour} style={recipe.style} width={frameWidth} />}
+              </Animated.View>
+            </View>
+            {pictures.map((p) => (
+              <View key={p.id} style={{ width: screenW, height: heroH, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top }}>
+                <View style={{ width: Math.min(screenW, fitH * (p.ratio[0] / p.ratio[1])), overflow: 'hidden' }}><ArtImage art={{ imageUrl: p.imageUrl, thumbUrl: p.thumbUrl, ratio: p.ratio, title: `${art.title}, ${p.label}` }} /></View>
+              </View>
+            ))}
+          </ScrollView>
+          {slide === 0 && (
+            <View pointerEvents="none" style={{ position: 'absolute', bottom: 58, alignSelf: 'center', backgroundColor: c.over, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, opacity: 0.7 }}>
+              <Text size={10} weight={700} color="overInk">3D view · Soon</Text>
+            </View>
+          )}
+          {pictures.length > 0 && (
+            <>
+              <View pointerEvents="none" style={{ position: 'absolute', bottom: 34, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
+                {[null, ...pictures].map((_, i) => <View key={i} style={{ width: i === slide ? 16 : 6, height: 6, borderRadius: 4, backgroundColor: i === slide ? c.ink : c.line }} />)}
+              </View>
+              <View pointerEvents="none" style={{ position: 'absolute', bottom: 30, right: 14, backgroundColor: c.over, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}>
+                <Text size={10} weight={800} color="overInk">{slide + 1} / {pictures.length + 1}</Text>
+              </View>
+            </>
+          )}
         </View>
         <View style={{ marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, padding: 18, gap: 18 }}>
+          {pictures.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {[{ id: 'main', label: 'Front', ratio: art.ratio, imageUrl: art.imageUrl, thumbUrl: art.thumbUrl, art: art.art }, ...pictures].map((p: Tile, i) => (
+                <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Show ${p.label}`} accessibilityState={{ selected: slide === i }} onPress={() => { tap(); setSlide(i); pager.current?.scrollTo({ x: i * screenW, animated: true }); }} style={{ width: 62, alignItems: 'center', gap: 3 }}>
+                  <View style={{ width: 62, height: 46, borderRadius: 9, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: slide === i ? c.ink : 'transparent', overflow: 'hidden' }}>
+                    <View style={{ height: 38, aspectRatio: p.ratio[0] / p.ratio[1], maxWidth: 58 }}><ArtImage art={{ art: p.art, imageUrl: p.imageUrl, thumbUrl: p.thumbUrl, ratio: p.ratio, title: p.label }} small fill /></View>
+                  </View>
+                  <Text size={10} weight={slide === i ? 800 : 600} color={slide === i ? 'ink' : 'muted'}>{p.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
           <View style={{ gap: 3 }}>
             <Text weight={900} size={24} accessibilityRole="header" style={{ letterSpacing: -0.4 }}>{art.title}</Text>
             <Text color="muted" size={12}>by {art.creatorName} · {art.category}</Text>
@@ -158,9 +208,9 @@ export default function ArtworkPage() {
           </View>
           {delivery.length > 0 && (
             <View style={{ gap: 4 }}>
-              <Text weight={800} size={15}>Delivery</Text>
+              <Text weight={800} size={15}>Delivery by Silkroad</Text>
               {delivery.map((a) => <Text key={a.id} color="muted" size={12} weight={500} style={{ lineHeight: 18 }}>{deliveryLine(a, money)}</Text>)}
-              <Text color="muted" size={11} weight={500}>Added to your total at checkout.</Text>
+              <Text color="muted" size={11} weight={500}>Added to your total at checkout. Following your rider on a map is Soon.</Text>
             </View>
           )}
           <Note>Every piece is made to order. The price shown is for the size{framed ? '' : ' and frame'} you chose, and it is checked again when you pay.</Note>

@@ -30,6 +30,16 @@ class Camel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
+class PictureOut(Camel):
+    """One extra picture of a piece (a side, a corner, in a room ...). Only the product page shows these; the grid shows the main picture."""
+
+    id: str
+    label: str
+    image_url: str
+    thumb_url: str | None = None
+    ratio: tuple[int, int]  # its own shape, so the app can show it whole
+
+
 class Artwork(Camel):
     id: str
     title: str
@@ -43,6 +53,8 @@ class Artwork(Camel):
     from_price: int  # the least it costs, already worked out by the server
     sizes: list[tuple[float, float]]  # inches, smallest first: only the sizes that have a price
     framed: bool = False  # the frame is part of the picture: the app shows it as it is and never adds one
+    pictures: list[PictureOut] | None = None  # extra pictures of this piece, only on the one-piece answer (not in lists)
+    video_id: str | None = None  # a film that belongs to this piece, only on the one-piece answer
 
 
 class Example(Camel):

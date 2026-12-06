@@ -193,6 +193,7 @@
     <a class="side-link" href="#shipping" data-view="shipping">Shipping</a>
     <div class="side-group">Shop window</div>
     <a class="side-link" href="#events" data-view="events">Events</a>
+    <a class="side-link" href="#videos" data-view="videos">Videos</a>
     <div class="side-group">Marketing</div>
     <a class="side-link" href="#email" data-view="email">Email</a>
     <a class="side-link" href="#notifications" data-view="notifications">Notifications</a>
@@ -420,6 +421,7 @@
       <div class="pagehead"><div><h1>Shipping</h1><span class="muted">How long delivery takes and what it costs, by area. Customers see it on every product page.</span></div></div>
       <p id="sh-banner" class="bad" role="alert" hidden></p>
       <div id="sh-body">
+        <div class="card" style="margin-bottom:14px"><h2>Delivery partner</h2><div class="row" style="align-items:center"><b>Silkroad</b><span class="badge live">Our delivery service</span></div><p class="muted" style="margin:6px 0 0">Silkroad takes each ready order from us to the buyer, and the app says so ("Delivery by Silkroad"). It respects the fee set below first; if its own fee is higher it tells us, and we decide. Handing orders to Silkroad by itself, and showing its rider to the buyer, are Soon: they need orders and payment first.</p></div>
         <div class="card"><div id="sh-list"></div><p id="sh-msg" class="muted" role="status" style="min-height:18px;margin:10px 2px 0"></p></div>
         <div class="card" style="margin-top:14px"><h2>Add an area</h2>
           <div class="row" style="align-items:flex-end">
@@ -452,6 +454,26 @@
         <div id="ev-list"></div>
       </div>
       <div class="about"><b>About this page</b>Each event has a title, venue, time, a few lines, a cover colour and ticket types (for example General and VIP) with a price in naira and how many exist. The app shows the soonest events on Home and lets people open one to see its tickets. Buying a ticket is not built yet, so the app shows "Get tickets" greyed out as Soon and nothing is sold. Nothing is deleted: switch an event off and it leaves the app.</div>
+    </section>
+
+    <!-- Videos -->
+    <section id="view-videos" hidden>
+      <div class="pagehead"><div><h1>Videos</h1><span class="muted">Films for show and marketing, up to 2 minutes. They are not products: nothing to buy, no price.</span></div></div>
+      <p id="vd-banner" class="bad" role="alert" hidden></p>
+      <div id="vd-body">
+        <div class="card" style="margin-bottom:14px"><h2>Add a video</h2>
+          <div class="evgrid">
+            <label class="muted">Film (MP4 or MOV, up to 2 minutes and 200 MB)<input type="file" id="vd-file" accept="video/mp4,video/quicktime,video/*"></label>
+            <label class="muted">Title<input type="text" id="vd-title" maxlength="80" placeholder="e.g. Making the Black frame"></label>
+          </div>
+          <label class="muted" style="display:grid;gap:4px;margin-top:10px">A line about it (optional)<textarea id="vd-about" rows="2" maxlength="400" placeholder="[A line about the film.]"></textarea></label>
+          <div class="row" style="margin-top:10px;align-items:center"><label class="switch"><input type="checkbox" id="vd-publish" role="switch"><span>Switch it on in the app straight away</span></label><button class="primary" id="vd-add">Upload the film</button></div>
+          <progress id="vd-bar" value="0" max="1" hidden style="margin-top:10px"></progress>
+          <p id="vd-msg" class="muted" role="status" style="min-height:18px;margin:8px 0 0"></p>
+        </div>
+        <div id="vd-list"></div>
+      </div>
+      <div class="about"><b>About this page</b>The film goes straight from this page to our video store, so a big file does not wait on this server; the server then checks its length (2 minutes at most) and keeps it. In the app the first frame shows as the picture, only the film on screen plays, and sound is off until the person taps. Nothing is lost by switching a film off: it just leaves the app.</div>
     </section>
 
     <!-- Email -->
@@ -496,6 +518,7 @@
     <a href="#frames" data-view="frames">Frames</a>
     <a href="#shipping" data-view="shipping">Shipping</a>
     <a href="#events" data-view="events">Events</a>
+    <a href="#videos" data-view="videos">Videos</a>
     <a href="#email" data-view="email">Email</a>
     <a href="#notifications" data-view="notifications">Notifications</a>
     <div aria-disabled="true">Sales <em>Soon</em></div>

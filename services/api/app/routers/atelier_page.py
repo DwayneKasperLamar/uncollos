@@ -11,11 +11,11 @@ from app.config import settings
 router = APIRouter(include_in_schema=False)
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
-# Only this page's own script runs; it may talk to this server and to Supabase (sign-in only), and show pictures stored in Cloudinary (and older ones in Supabase).
+# Only this page's own script runs; it may talk to this server, to Supabase (sign-in only) and to Cloudinary (films go straight there, they are too big to pass through here), and show pictures stored in Cloudinary (and older ones in Supabase).
 SECURITY = {
     "Content-Security-Policy": (
         f"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://res.cloudinary.com {settings.supabase_url} data: blob:; "
-        f"connect-src 'self' {settings.supabase_url}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        f"connect-src 'self' {settings.supabase_url} https://api.cloudinary.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",

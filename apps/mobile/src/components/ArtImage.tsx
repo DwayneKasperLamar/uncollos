@@ -111,6 +111,12 @@ function scene(kind: NonNullable<Artwork['art']>['kind'], P: string[], seed: num
   return out;
 }
 
+/** A tiny blurred copy of a Cloudinary picture (about 1 KB), the way Vulttra does it: it arrives at once and holds the place while the
+ *  real picture loads and fades in over it, so there is never a spinner or an empty hole. Not a Cloudinary address: no placeholder. */
+function tinyBlur(url: string): string | undefined {
+  return url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/c_limit,w_40,e_blur:200,q_30,f_jpg/') : undefined;
+}
+
 /** `small`: for grids and lists. Uses the server's small copy (a few dozen KB instead of a full-size picture), so a grid of many
  *  pictures scrolls smoothly and does not run the phone out of memory. Detail screens leave it off and get the full picture. */
 export function ArtImage({ art, style, fill, small }: { art: Pick<Artwork, 'art' | 'imageUrl' | 'thumbUrl' | 'ratio' | 'title'>; style?: StyleProp<ViewStyle>; fill?: boolean; small?: boolean }) {
@@ -118,9 +124,12 @@ export function ArtImage({ art, style, fill, small }: { art: Pick<Artwork, 'art'
   const box: StyleProp<ViewStyle> = [fill ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' } : { width: '100%', aspectRatio: rw / rh, overflow: 'hidden' }, style];
   if (art.imageUrl) {
     const uri = small && art.thumbUrl ? art.thumbUrl : art.imageUrl;
+    // Lazy, like Vulttra: the blurred scrap of the picture shows first (the small copy the grid already loaded, when there is one, else a
+    // tiny blurred one), then the real picture fades in over it. Nothing spins.
+    const holder = small ? tinyBlur(art.thumbUrl ?? art.imageUrl) : art.thumbUrl ?? tinyBlur(art.imageUrl);
     // expo-image keeps pictures it has loaded (memory and disk), fades them in, and reuses a recycled list cell cleanly (recyclingKey).
     // "contain": the whole picture is always shown, never trimmed. The box is already the picture's own shape, so nothing is left over.
-    return <Image source={{ uri }} recyclingKey={uri} accessibilityLabel={art.title} style={box as never} contentFit="contain" transition={180} cachePolicy="memory-disk" />;
+    return <Image source={{ uri }} placeholder={holder ? { uri: holder } : undefined} placeholderContentFit="contain" recyclingKey={uri} accessibilityLabel={art.title} style={box as never} contentFit="contain" transition={220} cachePolicy="memory-disk" />;
   }
   const W = 300, H = Math.round((300 * rh) / rw);
   const a = art.art!;

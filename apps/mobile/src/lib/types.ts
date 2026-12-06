@@ -20,7 +20,14 @@ export type Artwork = {
   sizes: [number, number][];
   /** The picture already has its own frame. The app never adds a second one. */
   framed?: boolean;
+  /** Other pictures of this same piece (a side, a corner, in a room). Sent only with the one-piece answer; never in the grid. */
+  pictures?: Picture[];
+  /** A film that belongs to this piece, if there is one. */
+  videoId?: string;
 };
+
+/** One extra picture of a piece. `ratio` is its own shape, so it can be shown whole. */
+export type Picture = { id: string; label: string; imageUrl: string; thumbUrl?: string; ratio: [number, number] };
 
 /** A mock-up picture (art in a room). Shown as an example only: it has no price and nothing to buy. */
 export type Example = {

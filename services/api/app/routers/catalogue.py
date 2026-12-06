@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import Field
 
-from app import catalogue, events
+from app import catalogue, events, media
 from app.catalogue import Artwork, Camel, Example, Frames, Quote, ShippingArea
 
 router = APIRouter(prefix="/v1", tags=["catalogue"])
@@ -50,6 +50,8 @@ def artwork(artwork_id: str) -> Artwork:
     found = catalogue.get_artwork(artwork_id)
     if not found:
         raise HTTPException(status_code=404, detail="Artwork not found")
+    found.pictures = media.pictures_for(found.id) or None  # the product page's extra pictures (not sent in lists)
+    found.video_id = media.video_id_for(found.id)
     return found
 
 
@@ -77,6 +79,20 @@ def list_events() -> list[events.EventOut]:
 @router.get("/events/{event_id}")
 def get_event(event_id: str) -> events.EventOut:
     found = events.get_public(event_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return found
+
+
+@router.get("/videos")
+def list_videos() -> list[media.VideoOut]:
+    """Films of our frames that are switched on, newest first. The app puts them in the same grid as the art."""
+    return media.list_videos()
+
+
+@router.get("/videos/{video_id}")
+def get_video(video_id: str) -> media.VideoOut:
+    found = media.get_video(video_id)
     if not found:
         raise HTTPException(status_code=404, detail="Not found")
     return found

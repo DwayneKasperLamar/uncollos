@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'email', 'notifications'];
+  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'email', 'notifications'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -96,6 +96,7 @@
     if (v === 'frames') showFrames();
     if (v === 'shipping') showShipping();
     if (v === 'events') showEvents();
+    if (v === 'videos') showVideos();
     if (v === 'overview') renderReport();
     window.scrollTo(0, 0);
   }
@@ -115,7 +116,7 @@
   }
   function renderAll() {
     document.querySelectorAll('.side-count').forEach((n) => { n.textContent = items.length ? String(items.length) : ''; });
-    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); renderReport(); if (openId) refreshPanelRow();
+    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); renderReport(); if (!$('view-videos').hidden && videoList.length) renderVideos(); if (openId) refreshPanelRow();
   }
 
   // ================= overview =================
@@ -288,6 +289,7 @@
       el('div', { className: 'row', style: 'justify-content:space-between' }, el('h2', { style: 'margin:0;overflow:hidden;text-overflow:ellipsis', textContent: a.title }), close),
       el('div', { className: 'muted', textContent: `${a.code || 'no code'} · ${a.category} · ${a.ratio[0]}:${a.ratio[1]}${a.widthPx ? ` · ${a.widthPx}×${a.heightPx}px` : ''}` }),
       a.imageUrl ? el('img', { className: 'thumb', src: a.imageUrl, alt: a.title, style: 'aspect-ratio:4/3' }) : '',
+      a.kind === 'example' ? '' : pictureBox(a),
       el('label', { className: 'switch' }, framed, el('span', { textContent: 'Already framed (the frame is in the picture)' })),
       el('label', { className: 'switch' }, live, el('span', { textContent: 'In the app (it also needs a price)' })),
       el('div', {}, el('label', { textContent: 'Tags' }), tags),
@@ -297,6 +299,44 @@
       el('p', { className: 'muted', style: 'margin:0', textContent: '3D view is on for every artwork and costs nothing.' }));
     if (a.kind === 'example') prices.replaceChildren(el('span', { className: 'muted', textContent: 'An example is never sold, so it has no price.' }));
     else loadPicturePrices(a, prices, msg);
+  }
+  // ---- the other pictures of one piece (a side, a corner, in a room): up to 5 more, never in the shop grid ----
+  const SIDE_NAMES = ['Front', 'Side', 'Corner', 'Back', 'Detail', 'In a room', 'Other'];
+  function pictureBox(a) {
+    let rows = [];
+    const list = el('div', { style: 'display:grid;gap:6px' });
+    const count = el('div', { className: 'muted' });
+    const msg = el('div', { className: 'muted', role: 'status', style: 'min-height:18px' });
+    const label = el('select', { ariaLabel: 'Which side the new picture shows' }, ...SIDE_NAMES.slice(1).map((n) => el('option', { value: n, textContent: n })));
+    const file = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', ariaLabel: 'Choose a picture of another side' });
+    const add = el('button', { className: 'small', textContent: 'Add picture' });
+    const draw = () => {
+      count.textContent = `${rows.length + 1} of 6 pictures. The one above is the main picture: it is the only one in the shop grid. The others show on the product page, in this order.`;
+      add.disabled = file.disabled = rows.length >= 5;
+      list.replaceChildren(...rows.map((r, i) => {
+        const pick = el('select', { ariaLabel: `Side shown by picture ${i + 1}` }, ...SIDE_NAMES.map((n) => el('option', { value: n, textContent: n, selected: n === r.label })));
+        const btn = (text, name, go, off) => { const b = el('button', { className: 'small', textContent: text, ariaLabel: name, disabled: !!off }); b.addEventListener('click', go); return b; };
+        pick.addEventListener('change', () => run(api(`/v1/atelier/pictures/${r.id}`, json('PATCH', { label: pick.value })), 'Saved.'));
+        return el('div', { style: 'display:grid;grid-template-columns:48px 1fr auto auto auto;gap:6px;align-items:center' },
+          el('img', { src: r.imageUrl, alt: r.label, style: 'width:48px;height:48px;object-fit:contain;background:var(--soft);border-radius:8px' }), pick,
+          btn('↑', 'Move up', () => run(api(`/v1/atelier/pictures/${r.id}`, json('PATCH', { move: 'up' })), 'Moved.'), i === 0),
+          btn('↓', 'Move down', () => run(api(`/v1/atelier/pictures/${r.id}`, json('PATCH', { move: 'down' })), 'Moved.'), i === rows.length - 1),
+          btn('✕', 'Remove', () => { if (confirm('Remove this picture?')) run(api(`/v1/atelier/pictures/${r.id}`, { method: 'DELETE' }), 'Removed.'); }));
+      }));
+    };
+    const run = async (promise, done) => {
+      msg.className = 'muted'; msg.textContent = 'Saving…';
+      try { rows = await promise; draw(); msg.className = 'good'; msg.textContent = done; } catch (e) { msg.className = 'bad'; msg.textContent = e.message; }
+    };
+    add.addEventListener('click', () => {
+      if (!file.files[0]) { msg.className = 'bad'; msg.textContent = 'Choose a picture first.'; return; }
+      const form = new FormData(); form.append('file', file.files[0]); form.append('label', label.value);
+      run(api(`/v1/atelier/artworks/${a.id}/pictures`, { method: 'POST', body: form }), 'Added.').then(() => { file.value = ''; });
+    });
+    api(`/v1/atelier/artworks/${a.id}/pictures`).then((r) => { rows = r; draw(); }).catch((e) => { msg.className = 'bad'; msg.textContent = e.message; });
+    draw();
+    return el('div', { style: 'display:grid;gap:8px' }, el('h2', { style: 'margin:6px 0 0', textContent: 'Other sides of this piece' }), count, list,
+      el('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center' }, file, label), add, msg);
   }
   async function loadPicturePrices(a, box, msg) {
     try {
@@ -1035,6 +1075,83 @@
       eventList = await api('/v1/atelier/events', json('POST', { title: $('ev-new-title').value, venue: $('ev-new-venue').value, startsAt: fromLocal($('ev-new-when').value), coverColour: $('ev-new-colour').value }));
       $('ev-new-title').value = ''; $('ev-new-venue').value = ''; $('ev-new-when').value = ''; renderEvents(); say('ev-msg', 'Event added, switched off. Add its tickets, then switch it on.', 'good');
     } catch (e) { say('ev-msg', e.message, 'bad'); }
+  });
+
+  // ================= videos =================
+  const MAX_FILM_BYTES = 200 * 1024 * 1024, MAX_FILM_SECONDS = 120, CHUNK = 20 * 1024 * 1024;
+  let videoList = [];
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  function renderVideos() {
+    $('vd-list').replaceChildren(...(videoList.length ? videoList.map(renderVideo) : [el('p', { className: 'empty', textContent: 'No films yet. Add the first one above.' })]));
+  }
+  function renderVideo(v) {
+    const save = (patch, undo, done) => async () => {
+      try { videoList = await api(`/v1/atelier/videos/${v.id}`, json('PATCH', patch())); renderVideos(); say('vd-msg', done || 'Saved.', 'good'); } catch (err) { if (undo) undo(); say('vd-msg', err.message, 'bad'); }
+    };
+    const title = el('input', { type: 'text', value: v.title, maxLength: 80, ariaLabel: 'Title' });
+    const about = el('input', { type: 'text', value: v.about, maxLength: 400, placeholder: '[A line about the film.]', ariaLabel: 'A line about the film' });
+    const pub = el('input', { type: 'checkbox', checked: v.published, role: 'switch', ariaLabel: `${v.title} in the app` });
+    const del = el('button', { className: 'small', textContent: 'Delete' });
+    title.addEventListener('change', save(() => ({ title: title.value }), () => { title.value = v.title; }));
+    about.addEventListener('change', save(() => ({ about: about.value }), () => { about.value = v.about; }));
+    pub.addEventListener('change', save(() => ({ published: pub.checked }), () => { pub.checked = !pub.checked; }, pub.checked ? `${v.title} is in the app.` : `${v.title} is out of the app.`));
+    del.addEventListener('click', async () => {
+      if (!confirm(`Delete "${v.title}" for good? Switch it off instead if you may want it back.`)) return;
+      try { videoList = await api(`/v1/atelier/videos/${v.id}`, { method: 'DELETE' }); renderVideos(); say('vd-msg', 'Deleted.', 'good'); } catch (err) { say('vd-msg', err.message, 'bad'); }
+    });
+    return el('div', { className: `evcard${v.published ? '' : ' off'}` },
+      el('div', { className: 'row', style: 'justify-content:space-between;align-items:center' },
+        el('span', { className: 'muted', textContent: `${clock(v.durationSeconds)} · ${v.megabytes} MB` }),
+        el('label', { className: 'switch' }, pub, el('span', { textContent: v.published ? 'In the app' : 'Off' }))),
+      el('div', { style: 'display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start' },
+        v.posterUrl ? el('img', { src: v.posterUrl, alt: v.title, style: 'width:120px;height:90px;object-fit:contain;background:var(--soft);border-radius:10px' }) : el('div', { style: 'width:120px;height:90px;background:var(--soft);border-radius:10px' }),
+        el('div', { style: 'display:grid;gap:8px' }, title, about, del)));
+  }
+  async function showVideos() {
+    $('vd-banner').hidden = true; $('vd-body').hidden = false;
+    try { videoList = await api('/v1/atelier/videos'); renderVideos(); }
+    catch (e) { $('vd-banner').hidden = false; $('vd-banner').textContent = e.message; $('vd-body').hidden = true; }
+  }
+  // How long is this film, read from the file itself in the browser, so a film that is too long is refused before a big upload starts.
+  const filmSeconds = (file) => new Promise((resolve) => {
+    const v = document.createElement('video'), url = URL.createObjectURL(file);
+    v.preload = 'metadata'; v.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(v.duration); }; v.onerror = () => { URL.revokeObjectURL(url); resolve(null); }; v.src = url;
+  });
+  // Sends the film to Cloudinary in 20 MB pieces (so a big file and a slow connection are fine), with a progress bar.
+  function sendFilm(file, ticket, onProgress) {
+    const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const send = (start, end) => new Promise((resolve, reject) => {
+      const form = new FormData();
+      form.append('file', file.slice(start, end), file.name);
+      Object.entries({ api_key: ticket.apiKey, timestamp: ticket.timestamp, signature: ticket.signature, folder: ticket.folder, public_id: ticket.public_id }).forEach(([k, val]) => form.append(k, val));
+      const x = new XMLHttpRequest();
+      x.open('POST', ticket.uploadUrl);
+      if (file.size > CHUNK) { x.setRequestHeader('X-Unique-Upload-Id', id); x.setRequestHeader('Content-Range', `bytes ${start}-${end - 1}/${file.size}`); }
+      x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress((start + e.loaded) / file.size); };
+      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch { /* not JSON */ } if (x.status >= 200 && x.status < 300) resolve(j); else reject(new Error((j.error && j.error.message) || `The video store refused the film (${x.status}).`)); };
+      x.onerror = () => reject(new Error('Could not reach the video store. Check your connection and try again.'));
+      x.send(form);
+    });
+    return (async () => { let last = {}; for (let start = 0; start < file.size; start += CHUNK) last = await send(start, Math.min(start + CHUNK, file.size)); return last; })();
+  }
+  $('vd-add').addEventListener('click', async () => {
+    const file = $('vd-file').files[0], title = $('vd-title').value.trim(), bar = $('vd-bar'), btn = $('vd-add');
+    if (!file) { say('vd-msg', 'Choose a film first.', 'bad'); return; }
+    if (!title) { say('vd-msg', 'Give the film a title.', 'bad'); return; }
+    if (file.size > MAX_FILM_BYTES) { say('vd-msg', 'That film is larger than 200 MB.', 'bad'); return; }
+    btn.disabled = true; say('vd-msg', 'Checking the film…');
+    try {
+      const secs = await filmSeconds(file);
+      if (secs && secs > MAX_FILM_SECONDS + 1) throw new Error(`That film is ${Math.round(secs)} seconds. Films can be up to 2 minutes.`);
+      const ticket = await api('/v1/atelier/videos/upload-ticket', { method: 'POST' });
+      bar.hidden = false; bar.value = 0; say('vd-msg', 'Uploading… you can leave this page open and carry on elsewhere in the Atelier.');
+      const sent = await sendFilm(file, ticket, (f) => { bar.value = f; });
+      say('vd-msg', 'Checking it arrived…');
+      videoList = await api('/v1/atelier/videos', json('POST', { title, about: $('vd-about').value, publicId: sent.public_id, publish: $('vd-publish').checked }));
+      $('vd-file').value = ''; $('vd-title').value = ''; $('vd-about').value = ''; $('vd-publish').checked = false; renderVideos();
+      say('vd-msg', 'Film added.', 'good');
+    } catch (e) { say('vd-msg', e.message, 'bad'); }
+    bar.hidden = true; btn.disabled = false;
   });
 
   // ================= notifications: the preview follows what is typed =================

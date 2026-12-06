@@ -12,6 +12,7 @@ import logging
 import re
 import threading
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 from app.config import settings
 
@@ -23,6 +24,19 @@ LOCK_KEY = 7_204_513_001  # so two copies of the server starting together do not
 BASELINE_THROUGH = "0008"  # already applied by hand before this runner existed
 
 _state = {"status": "not connected (DATABASE_URL is not set)", "applied": [], "failed": None}
+
+
+def normalise(url: str) -> str:
+    """Makes a pasted database address safe to read. A password with an @, a #, a / or a space in it breaks the address
+    (the server then looks for a host that does not exist), so the user name and password are written the safe way here.
+    The LAST @ is where the host starts."""
+    url = url.strip()
+    m = re.match(r"^(postgres(?:ql)?://)(.*)$", url, re.S)
+    if not m or "@" not in m.group(2):
+        return url
+    userinfo, _, hostpath = m.group(2).rpartition("@")
+    user, colon, password = userinfo.partition(":")
+    return f"{m.group(1)}{quote(unquote(user), safe='')}{colon}{quote(unquote(password), safe='')}@{hostpath}"
 
 
 def status() -> dict:
@@ -38,6 +52,7 @@ def run(url: str | None = None, connect=None) -> None:
     url = settings.database_url if url is None else url
     if not url:
         return
+    url = normalise(url)
     try:
         if connect is None:
             import psycopg
@@ -51,7 +66,8 @@ def run(url: str | None = None, connect=None) -> None:
             finally:
                 conn.execute("select pg_advisory_unlock(%s)" % LOCK_KEY)
     except Exception as exc:  # the server must keep serving whatever happens here
-        _state.update(status="could not connect or migrate", failed=str(exc).splitlines()[0][:200] if str(exc) else type(exc).__name__)
+        # /health is public, and a connection error can repeat part of the address (and so of the password): say only what to check.
+        _state.update(status="could not connect or migrate", failed=f"{type(exc).__name__}: check DATABASE_URL in Railway (Supabase > Connect > Session pooler, port 5432, with the database password). The details are in the Railway logs.")
         log.error("migrations: %s", exc)
 
 
