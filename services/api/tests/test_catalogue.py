@@ -445,3 +445,23 @@ def test_a_cart_with_something_gone_is_not_priced():
     gone = {**quote_body(artworkId="dddddddd-dddd-dddd-dddd-dddddddddddd"), "qty": 1}
     assert client.post("/v1/checkout/quote", json={"items": [gone]}).status_code == 422
     assert client.post("/v1/checkout/quote", json={"items": []}).status_code == 422
+
+
+def test_the_home_feed_lists_albums_newest_first(monkeypatch):
+    from app import events, feed, furniture
+
+    monkeypatch.setattr(events, "list_public", lambda: [])
+    monkeypatch.setattr(furniture, "list_public", lambda limit=200: [])
+    # The database answers newest first; the pictures are read a thousand at a time until a short page comes back.
+    newest_first = [{**ARTWORKS[1], "created_at": "2026-12-05T10:00:00+00:00", "image_url": "https://x/b.jpg"},
+                    {**ARTWORKS[0], "created_at": "2026-01-01T10:00:00+00:00"}]
+    monkeypatch.setattr(sys.modules[__name__], "ARTWORKS", newest_first)
+    feed.clear_cache()
+    body = client.get("/v1/feed").json()
+    assert [a["name"] for a in body["albums"]] == ["Minimal", "Landscape"]
+    assert body["albums"][0]["count"] == 1 and body["albums"][0]["covers"] == ["https://x/b.jpg"]
+    assert body["albums"][1]["covers"] == []
+    assert [a["title"] for a in body["art"]] == ["Red Horizon", "Harmattan Sun"]
+    assert body["furniture"] == [] and body["events"] == [] and "film" not in body
+    assert client.get("/v1/albums").json() == body["albums"]
+    feed.clear_cache()

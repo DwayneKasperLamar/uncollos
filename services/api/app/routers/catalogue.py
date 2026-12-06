@@ -1,9 +1,9 @@
 """Public store endpoints. Anyone may browse the shelf; buying (later) requires sign-in."""
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from app import catalogue, events, media, orders, paystack
+from app import catalogue, events, feed, furniture, media, orders, paystack
 from app.catalogue import Artwork, Camel, CheckoutQuote, Example, Frames, Quote, ShippingArea
 
 router = APIRouter(prefix="/v1", tags=["catalogue"])
@@ -25,8 +25,21 @@ class QuoteRequest(Camel):
     style: str
 
 
-class CheckoutItem(QuoteRequest):
+class CheckoutItem(Camel):
+    """One line of a cart: a piece of art (with its size and frame) or a piece of furniture (with its colour). Never a price."""
+
+    artwork_id: str = ""
+    furniture_id: str = ""
+    size_index: int = Field(0, ge=0)
+    colour: str = Field("", max_length=40)
+    style: str = Field("", max_length=40)
     qty: int = Field(ge=1, le=99)
+
+    @model_validator(mode="after")
+    def _one_kind(self):
+        if bool(self.artwork_id) == bool(self.furniture_id):
+            raise ValueError("a line is either art or furniture")
+        return self
 
 
 class CheckoutRequest(Camel):
@@ -35,7 +48,7 @@ class CheckoutRequest(Camel):
 
 
 def to_cart(items: list[CheckoutItem]) -> list[catalogue.CartItem]:
-    return [catalogue.CartItem(i.artwork_id, i.size_index, i.style, i.colour, i.qty) for i in items]
+    return [catalogue.CartItem(i.artwork_id, i.size_index, i.style, i.colour, i.qty, i.furniture_id) for i in items]
 
 
 @router.get("/categories")
@@ -71,6 +84,30 @@ def artwork(artwork_id: str) -> Artwork:
 @router.get("/artworks/{artwork_id}/similar", response_model_exclude_none=True)
 def similar(artwork_id: str) -> list[Artwork]:
     return catalogue.list_similar(artwork_id)
+
+
+@router.get("/feed", response_model_exclude_none=True)
+def home_feed() -> feed.Feed:
+    """The app's Home: new albums, new art, furniture, events and a film."""
+    return feed.home()
+
+
+@router.get("/albums")
+def albums() -> list[feed.Album]:
+    return feed.list_albums()
+
+
+@router.get("/furniture")
+def list_furniture() -> list[furniture.FurnitureOut]:
+    return furniture.list_public()
+
+
+@router.get("/furniture/{furniture_id}")
+def one_furniture(furniture_id: str) -> furniture.FurnitureOut:
+    found = furniture.get_public(furniture_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return found
 
 
 @router.get("/frames")

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException
 
-from app import catalogue, db, paystack
+from app import catalogue, db, furniture, paystack
 from app.catalogue import Camel
 
 log = logging.getLogger("uncollos.orders")
@@ -184,6 +184,9 @@ def apply_payment(reference: str) -> None:
     won = db.update("orders", {"id": f"eq.{row['id']}", "status": "eq.waiting"}, {"status": "paid", "paid_at": stamp, "steps": {"paid": stamp}})
     db.update("order_payments", {"reference": f"eq.{reference}", "paid_at": "is.null"}, {"paid_at": stamp})
     if won:
+        for item in items_for([row["id"]]).get(row["id"], []):
+            if item.kind == "furniture" and not furniture.take(item.piece_id, item.qty):
+                _note(row["id"], f"Not enough stock for {item.title}: restock it or refund.")
         return
     others = [p for p in db.select("order_payments", {"select": "reference,paid_at", "order_id": f"eq.{row['id']}"}) if p["paid_at"] and p["reference"] != reference]
     latest = one(row["id"])

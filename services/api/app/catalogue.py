@@ -333,8 +333,9 @@ class CartItem:
     artwork_id: str
     size_index: int
     style: str
-    colour: str
+    colour: str  # a frame colour key for art; the colour's name for furniture
     qty: int
+    furniture_id: str = ""  # set instead of artwork_id for a piece of furniture
 
 
 @dataclass(frozen=True)
@@ -351,8 +352,14 @@ class PricedLine:
 
 
 def price_cart(cart: list[CartItem]) -> list[PricedLine]:
+    from app import furniture  # here, because furniture builds on this module
+
     lines = []
     for item in cart:
+        if item.furniture_id:
+            wanted = sum(i.qty for i in cart if i.furniture_id == item.furniture_id)
+            lines.append(furniture.price_line(item.furniture_id, item.colour, item.qty, wanted))
+            continue
         quote = make_quote(item.artwork_id, item.size_index, item.style, item.colour)
         art = get_artwork(item.artwork_id) if quote else None
         if not quote or not art:
