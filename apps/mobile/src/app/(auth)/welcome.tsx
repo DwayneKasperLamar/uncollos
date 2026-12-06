@@ -5,14 +5,12 @@ import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withRep
 import { FramedArt } from '@/components/FramedArt';
 import { Screen } from '@/components/Screen';
 import { Button, Text } from '@/components/ui';
-import { useStore } from '@/lib/store';
 import { listArtworks } from '@/lib/api';
 import type { Artwork } from '@/lib/types';
 import { useTheme } from '@/lib/theme';
 
 export default function Welcome() {
   const router = useRouter();
-  const { signIn } = useStore();
   const { c } = useTheme();
   const [art, setArt] = useState<Artwork | null>(null);
   const turn = useSharedValue(-14);
@@ -34,8 +32,8 @@ export default function Welcome() {
         <Animated.View entering={FadeInDown.duration(500)} style={{ gap: 10, paddingBottom: 12 }}>
           <Text weight={900} size={34} style={{ lineHeight: 36, letterSpacing: -0.8 }}>Art for your walls.</Text>
           <Text color="muted" size={13} weight={500}>Pick a piece, see it framed, and we make it and bring it to your door.</Text>
-          <Button label="Continue with Google" onPress={signIn} style={{ marginTop: 8 }} />
-          <Button label="Continue with email" variant="line" onPress={() => router.push('/sign-up')} />
+          <Button label="Continue with email" onPress={() => router.push('/sign-up')} style={{ marginTop: 8 }} />
+          <Button label="Continue with Google · Soon" variant="line" disabled />
           <Pressable accessibilityRole="link" accessibilityLabel="Log in" onPress={() => router.push('/log-in')} style={{ paddingVertical: 8 }}>
             <Text color="muted" size={12} align="center" weight={500}>
               Have an account? <Text weight={800} size={12} style={{ textDecorationLine: 'underline' }}>Log in</Text>

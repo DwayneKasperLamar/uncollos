@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import migrate
 from app.config import settings
 from app.deps.auth import CurrentUser, require_user
-from app.routers import atelier, atelier_ai, atelier_events, atelier_frames, atelier_media, atelier_page, atelier_prices, atelier_users, catalogue
+from app.routers import atelier, atelier_ai, atelier_events, atelier_frames, atelier_media, atelier_page, atelier_prices, atelier_users, auth_public, catalogue
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -35,6 +35,7 @@ app.add_middleware(
 
 
 app.include_router(catalogue.router)
+app.include_router(auth_public.router)
 app.include_router(atelier.router)
 app.include_router(atelier_ai.router)
 app.include_router(atelier_prices.router)

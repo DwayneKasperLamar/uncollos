@@ -4,21 +4,31 @@ import { useRouter } from 'expo-router';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
 import { Button, Field, RoundButton, Text } from '@/components/ui';
+import { logIn } from '@/lib/session';
 import { useStore } from '@/lib/store';
 
 export default function LogIn() {
   const router = useRouter();
-  const { signIn } = useStore();
+  const { holdSession, signIn, notificationsAsked } = useStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function submit() {
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
     if (!email.trim() || !password) return setError('Enter your email and password.');
     setError(null);
-    // MOCK: the server checks the password here. A wrong one will answer "That email and password do not match."
-    signIn();
+    setBusy(true);
+    try {
+      const session = await logIn(email.trim(), password);
+      if (notificationsAsked) signIn(session);
+      else { holdSession(session); router.push('/notifications'); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sign-in did not work. Try again.');
+    }
+    setBusy(false);
   }
 
   return (
@@ -38,10 +48,10 @@ export default function LogIn() {
             </Pressable>
           </View>
           {error && <Text color="bad" size={12} weight={700}>{error}</Text>}
-          <Text size={12} weight={700} align="right" style={{ textDecorationLine: 'underline' }}>Forgot password?</Text>
-          <Button label="Log in" onPress={submit} />
+          <Text size={12} weight={700} color="muted" align="right">Forgot password? · Soon</Text>
+          <Button label={busy ? 'Logging in…' : 'Log in'} disabled={busy} onPress={submit} />
           <Text color="muted" size={11} weight={700} align="center">or</Text>
-          <Button label="Continue with Google" variant="line" onPress={signIn} />
+          <Button label="Continue with Google · Soon" variant="line" disabled />
           <Pressable accessibilityRole="link" accessibilityLabel="Create an account" onPress={() => router.replace('/sign-up')} style={{ paddingVertical: 8 }}>
             <Text color="muted" size={12} weight={500} align="center">
               New here? <Text weight={800} size={12} style={{ textDecorationLine: 'underline' }}>Create an account</Text>

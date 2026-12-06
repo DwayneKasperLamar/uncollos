@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { endSession, keepSession, loadSession, onSessionLost, type Session } from './session';
 import type { Address, CartLine, Recipe } from './types';
 
 type Profile = { name: string; email: string };
@@ -9,7 +10,10 @@ const KEY = 'uncollos.state.v1';
 
 type Store = State & {
   ready: boolean;
-  signIn: () => void;
+  /** Keeps a new sign-in aside while one more screen is shown (the notifications question). */
+  holdSession: (s: Session) => void;
+  /** Enters the app with this sign-in, or with the one kept aside. */
+  signIn: (s?: Session) => void;
   signOut: () => void;
   markNotificationsAsked: () => void;
   setProfile: (p: Profile) => void;
@@ -23,7 +27,7 @@ const Ctx = createContext<Store | null>(null);
 const same = (a: Recipe, b: Recipe) =>
   a.artworkId === b.artworkId && a.sizeIndex === b.sizeIndex && a.colour === b.colour && a.style === b.style;
 
-// Phone-side state only: who is signed in (mock until the server exists), what is saved, what is in the cart.
+// Phone-side state only: who is signed in, what is saved, what is in the cart. The sign-in itself is in secure storage (./session).
 // The cart holds recipes, never prices. The server prices them again when you pay.
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(EMPTY);
@@ -31,18 +35,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const loaded = useRef(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => { if (raw) setState({ ...EMPTY, ...JSON.parse(raw) }); })
+    Promise.all([AsyncStorage.getItem(KEY).catch(() => null), loadSession()])
+      .then(([raw, session]) => {
+        const kept: State = raw ? { ...EMPTY, ...JSON.parse(raw) } : EMPTY;
+        setState({ ...kept, signedIn: !!session });
+      })
       .catch(() => {})
       .finally(() => { loaded.current = true; setReady(true); });
+    // The sign-in ran out: back to the welcome screen, keeping the cart for when the same person logs in again.
+    onSessionLost(() => setState((s) => ({ ...s, signedIn: false })));
   }, []);
 
   useEffect(() => {
     if (loaded.current) AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
   }, [state]);
 
-  const signIn = useCallback(() => setState((s) => ({ ...s, signedIn: true })), []);
-  const signOut = useCallback(() => setState({ ...EMPTY, notificationsAsked: true }), []);
+  const held = useRef<Session | null>(null);
+  const holdSession = useCallback((s: Session) => { held.current = s; }, []);
+  const signIn = useCallback((given?: Session) => {
+    const session = given ?? held.current;
+    if (!session) return;
+    held.current = null;
+    void keepSession(session);
+    setState((s) => {
+      // Someone else on this phone starts with their own cart and saved art, never the last person's.
+      const other = !!s.profile?.email && s.profile.email.toLowerCase() !== session.email.toLowerCase();
+      const base = other ? { ...EMPTY, notificationsAsked: s.notificationsAsked } : s;
+      return { ...base, signedIn: true, profile: { name: session.name || base.profile?.name || session.email.split('@')[0], email: session.email } };
+    });
+  }, []);
+  const signOut = useCallback(() => { void endSession(); setState({ ...EMPTY, notificationsAsked: true }); }, []);
   const setProfile = useCallback((profile: Profile) => setState((s) => ({ ...s, profile })), []);
   const setAddress = useCallback((address: Address) => setState((s) => ({ ...s, address })), []);
   const markNotificationsAsked = useCallback(() => setState((s) => ({ ...s, notificationsAsked: true })), []);
@@ -58,8 +80,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, cart: s.cart.flatMap((l, k) => (k !== index ? [l] : l.qty + delta < 1 ? [] : [{ ...l, qty: l.qty + delta }])) })), []);
 
   const value = useMemo<Store>(
-    () => ({ ...state, ready, signIn, signOut, markNotificationsAsked, setProfile, setAddress, toggleSaved, addToCart, changeQty }),
-    [state, ready, signIn, signOut, markNotificationsAsked, setProfile, setAddress, toggleSaved, addToCart, changeQty],
+    () => ({ ...state, ready, holdSession, signIn, signOut, markNotificationsAsked, setProfile, setAddress, toggleSaved, addToCart, changeQty }),
+    [state, ready, holdSession, signIn, signOut, markNotificationsAsked, setProfile, setAddress, toggleSaved, addToCart, changeQty],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
