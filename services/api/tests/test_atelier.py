@@ -403,3 +403,50 @@ def test_a_framed_picture_gets_no_print_warning(fake, monkeypatch):
     got = {a["id"]: a for a in client.get("/v1/atelier/artworks", headers=STAFF).json()}
     assert got[ART]["warnings"] == [] and got[ART]["sizesTotal"] is None  # sold as it is
     assert got["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]["warnings"]  # an unframed picture of an odd shape and small size still warns
+
+
+# ---- deleting --------------------------------------------------------------------------------------------
+
+def _deleting(monkeypatch, inside):
+    gone = []
+    base = db.select
+    monkeypatch.setattr(db, "select", lambda table, params: inside if table == "artworks" and "category_id" in params else (inside[:1] if table == "artworks" and params.get("id") == f"eq.{ART}" else ([] if table == "artwork_pictures" else base(table, params))))
+    monkeypatch.setattr(db, "delete", lambda table, params: gone.append((table, params)))
+    monkeypatch.setattr(db, "column_exists", lambda table, column: True)
+    monkeypatch.setattr("app.media.pictures_available", lambda: False)
+    return gone
+
+
+def test_an_empty_folder_can_be_deleted(fake, monkeypatch):
+    gone = _deleting(monkeypatch, [])
+    r = client.delete(f"/v1/atelier/categories/{CAT_B}", headers=STAFF)
+    assert r.status_code == 200 and r.json()["pictures"] == 0
+    assert gone == [("categories", {"id": f"eq.{CAT_B}"})]
+
+
+def test_a_folder_with_pictures_is_refused_until_told_to_take_them_too(fake, monkeypatch):
+    gone = _deleting(monkeypatch, [{"id": ART, "original_path": "Uncollos/originals/x"}])
+    r = client.delete(f"/v1/atelier/categories/{CAT_B}", headers=STAFF)
+    assert r.status_code == 409 and "1 picture" in r.json()["detail"] and gone == []
+    r = client.delete(f"/v1/atelier/categories/{CAT_B}?with_pictures=true", headers=STAFF)
+    assert r.status_code == 200 and r.json()["pictures"] == 1
+    assert [t for t, _ in gone] == ["artworks", "categories"]  # the pictures' rows go before the folder
+    assert (f"Uncollos/artworks/{ART}", False) in fake.removed and ("Uncollos/originals/x", True) in fake.removed
+
+
+def test_deleting_a_picture_removes_its_row_and_its_files(fake, monkeypatch):
+    gone = _deleting(monkeypatch, [{"id": ART, "original_path": "Uncollos/originals/x"}])
+    r = client.delete(f"/v1/atelier/artworks/{ART}", headers=STAFF)
+    assert r.status_code == 200 and gone == [("artworks", {"id": f"eq.{ART}"})]
+    assert (f"Uncollos/artworks/{ART}", False) in fake.removed and ("Uncollos/originals/x", True) in fake.removed
+
+
+def test_deleting_something_that_is_not_there_is_not_found(fake, monkeypatch):
+    _deleting(monkeypatch, [])
+    assert client.delete(f"/v1/atelier/categories/{CAT_B}x", headers=STAFF).status_code == 404
+    assert client.delete("/v1/atelier/artworks/not-an-id", headers=STAFF).status_code == 404
+    assert client.delete(f"/v1/atelier/artworks/{ART}", headers=STAFF).status_code == 404
+
+
+def test_deleting_needs_staff(fake):
+    assert client.delete(f"/v1/atelier/artworks/{ART}").status_code == 404

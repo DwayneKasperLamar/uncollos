@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from app import ai_naming, catalogue, cloudinary_store, db, photos
+from app import ai_naming, catalogue, cloudinary_store, db, media, photos
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_staff
 
@@ -142,6 +142,26 @@ def _need_framed_column() -> None:
         raise HTTPException(status_code=409, detail="Marking pictures as already framed needs migration 0007 to be run in Supabase (SQL Editor) first.")
 
 
+def _remove_artworks(rows: list[dict]) -> None:
+    """Delete pictures for good: their database rows first (extra pictures and prices go with them), then their files, best effort.
+    A file left behind is only wasted space; a row left behind would be a picture with no file, so the rows go first."""
+    if not rows:
+        return
+    extras: list[str] = []
+    if media.pictures_available():
+        ids = ",".join(r["id"] for r in rows)
+        extras = [e["public_id"] for e in db.select("artwork_pictures", {"select": "public_id", "artwork_id": f"in.({ids})"}) if e.get("public_id")]
+    for r in rows:
+        db.delete("artworks", {"id": f"eq.{r['id']}"})
+    for r in rows:
+        cloudinary_store.destroy(f"{cloudinary_store.folder(cloudinary_store.ARTWORKS)}/{r['id']}")
+        if r.get("original_path"):
+            cloudinary_store.destroy(r["original_path"], private=True)
+    for public_id in extras:
+        cloudinary_store.destroy(public_id)
+    catalogue.clear_cache()
+
+
 def _category_exists(category_id: str) -> None:
     try:
         uuid.UUID(category_id)
@@ -207,6 +227,24 @@ def change_category(category_id: str, body: CategoryChange) -> AtelierCategory:
     row = db.update("categories", {"id": f"eq.{category_id}"}, patch)[0]
     catalogue.clear_cache()
     return _cat(row)
+
+
+@router.delete("/categories/{category_id}")
+def delete_category(category_id: str, with_pictures: bool = Query(False)) -> dict:
+    """Delete a folder. One with pictures in it is refused unless `with_pictures` says to delete those too (the app's Library asks first)."""
+    try:
+        uuid.UUID(category_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Not found")
+    if not db.select("categories", {"select": "id", "id": f"eq.{category_id}", "limit": "1"}):
+        raise HTTPException(status_code=404, detail="Not found")
+    inside = db.select("artworks", {"select": "id,original_path" if db.column_exists("artworks", "original_path") else "id", "category_id": f"eq.{category_id}"})
+    if inside and not with_pictures:
+        raise HTTPException(status_code=409, detail=f"This folder still has {len(inside)} {'picture' if len(inside) == 1 else 'pictures'}. Move them to another folder first, or delete them with the folder.")
+    _remove_artworks(inside)
+    db.delete("categories", {"id": f"eq.{category_id}"})  # its own category prices go with it (on delete cascade)
+    catalogue.clear_cache()
+    return {"deleted": category_id, "pictures": len(inside)}
 
 
 @router.post("/artworks", status_code=201)
@@ -307,3 +345,18 @@ def change_artwork(artwork_id: str, body: ArtworkChange) -> AtelierArtwork:
     if not rows:
         raise HTTPException(status_code=404, detail="Not found")
     return _shape(rows[0])
+
+
+@router.delete("/artworks/{artwork_id}")
+def delete_artwork(artwork_id: str, user: CurrentUser = Depends(require_staff)) -> dict:
+    """Delete one picture for good: the row, its prices, its extra pictures and its files. Switch it to a draft instead to keep it."""
+    try:
+        uuid.UUID(artwork_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Not found")
+    rows = db.select("artworks", {"select": "id,original_path" if db.column_exists("artworks", "original_path") else "id", "id": f"eq.{artwork_id}", "limit": "1"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Not found")
+    _remove_artworks(rows)
+    log.info("artwork %s deleted by %s", artwork_id, user.email)
+    return {"deleted": artwork_id}

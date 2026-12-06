@@ -1,7 +1,7 @@
 // STANDS IN FOR THE SERVER. Delete this folder when the Python service answers these same questions.
 // Everything the real server decides (what art exists, what it costs, what is in stock) is decided here
 // and returned as plain data, so the screens are written the way they will work against the real thing.
-import type { AppEvent, Artwork, Example, FrameColour, FrameStyle, Frames, Page, Quote, Recipe, ShippingArea } from '../types';
+import type { AppEvent, Artwork, Example, Film, FrameColour, FrameStyle, Frames, Page, Quote, Recipe, ShippingArea } from '../types';
 
 const CATEGORIES = ['Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
 
@@ -97,6 +97,10 @@ const SAMPLE_EVENT: AppEvent = {
   about: '[A few lines about the event.]', coverColour: '#7A4858', fromPrice: 5000,
   tickets: [{ id: 't1', name: 'General', price: 5000, left: 40 }, { id: 't2', name: 'VIP', price: 20000, left: 0 }],
 };
+
+export async function listFilms(): Promise<Film[]> {
+  return wait([]);  // no films in the mock
+}
 
 export async function listEvents(): Promise<AppEvent[]> {
   return wait([SAMPLE_EVENT]);

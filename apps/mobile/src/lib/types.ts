@@ -49,6 +49,9 @@ export type FrameStyle = string;
 /** What the shop offers for pictures that come without a frame. The first colour is the default. */
 export type Frames = { colours: { key: string; label: string; hex: string }[]; styles: { key: string; label: string }[] };
 
+/** A film for show and marketing (not a product: nothing to buy). The server decides which films are switched on. */
+export type Film = { id: string; title: string; about: string; videoUrl: string; posterUrl?: string; ratio: [number, number]; durationSeconds: number };
+
 /** One kind of ticket for an event. `left` is what the server says is still available (0 = sold out). */
 export type EventTicket = { id: string; name: string; price: number; left: number };
 

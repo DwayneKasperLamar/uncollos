@@ -1,7 +1,7 @@
 // Asks the Uncollos server (services/api) the same questions the mock answers. The server decides what art
 // exists and what it costs; this file only carries the question there and the answer back.
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
-import type { AppEvent, Artwork, Example, Frames, Page, Quote, Recipe, ShippingArea } from './types';
+import type { AppEvent, Artwork, Example, Film, Frames, Page, Quote, Recipe, ShippingArea } from './types';
 
 // Read exactly like this: Expo only swaps in values written as process.env.EXPO_PUBLIC_NAME.
 export const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
@@ -53,6 +53,14 @@ export async function getShipping(): Promise<ShippingArea[]> {
   if (res.status === 404) return [];
   if (!res.ok) throw new Error(`Server answered ${res.status}`);
   return (await res.json()) as ShippingArea[];
+}
+
+/** Films that are switched on, newest first. An old server without films answers 404, which means none. */
+export async function listFilms(): Promise<Film[]> {
+  const res = await call('/v1/videos');
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  return (await res.json()) as Film[];
 }
 
 /** What is happening, soonest first. An old server without events answers 404, which means none. */

@@ -14,6 +14,7 @@ export const getArtwork = impl.getArtwork;
 export const getFrames = impl.getFrames;
 export const getShipping = impl.getShipping;
 export const listEvents = impl.listEvents;
+export const listFilms = impl.listFilms;
 export const getEvent = impl.getEvent;
 export const listSimilar = impl.listSimilar;
 export const listExamples = impl.listExamples;

@@ -196,9 +196,12 @@
         ...(on ? [] : [el('span', { className: 'badge new', textContent: 'Not published' })]),
         ...(f.unpriced ? [el('span', { className: 'badge live', textContent: f.unpriced === f.all ? 'all unpriced' : `${f.unpriced} unpriced` })] : []),
         ...(f.needs ? [el('span', { className: 'badge', textContent: `${f.needs} to name` })] : []));
+      const del = el('button', { type: 'button', className: 'small', textContent: 'Delete', style: 'color:var(--bad);justify-self:start' });
+      del.addEventListener('click', (e) => { e.stopPropagation(); deleteFolder(c, (t, k) => { $('lib-msg').className = k; $('lib-msg').textContent = t; }); });
+      del.addEventListener('keydown', (e) => e.stopPropagation());
       const card = el('div', { className: `fcard${on ? '' : ' off'}`, role: 'button', tabIndex: 0, ariaLabel: `Open the folder ${c.name}` }, cover,
         el('div', { className: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, el('b', { textContent: c.name, style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }), el('label', { className: 'switch', title: on ? 'In the app' : 'Not in the app' }, flip)),
-        el('span', { className: 'muted', textContent: plural(f.all, 'picture', 'pictures') }), badges);
+        el('span', { className: 'muted', textContent: plural(f.all, 'picture', 'pictures') }), badges, del);
       card.addEventListener('click', () => openFolderView(c.id, ''));
       card.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); openFolderView(c.id, ''); } });
       return card;
@@ -263,6 +266,25 @@
   }
 
   // ---- the side panel for one picture ----
+  // ---- deleting for good (asks first; switching a picture off is the gentler way) ----
+  async function deletePictures(ids, note) {
+    let gone = 0, reason = '';
+    for (const id of ids) {
+      note(`Deleting ${gone + 1} of ${ids.length}…`, 'muted');
+      try { await api(`/v1/atelier/artworks/${id}`, { method: 'DELETE' }); gone++; items = items.filter((x) => x.id !== id); selected.delete(id); if (openId === id) closePanel(); }
+      catch (e) { reason = e.message; if (e.message === 'Not staff.' || e.message === 'Session ended.') break; }
+    }
+    renderAll();
+    return { gone, failed: ids.length - gone, reason };
+  }
+  async function deleteFolder(c, note) {
+    const n = items.filter((a) => a.categoryId === c.id).length;
+    const ask = n ? `Delete the folder "${c.name}" AND its ${plural(n, 'picture', 'pictures')} for good? The pictures leave the app and their files are removed. This cannot be undone.` : `Delete the empty folder "${c.name}"?`;
+    if (!confirm(ask)) return;
+    note('Deleting…', 'muted');
+    try { await api(`/v1/atelier/categories/${c.id}${n ? '?with_pictures=true' : ''}`, { method: 'DELETE' }); await refresh(); note(`Deleted "${c.name}".`, 'good'); }
+    catch (e) { note(e.message, 'bad'); }
+  }
   const panel = $('panel');
   function closePanel() { openId = null; panel.hidden = true; document.querySelectorAll('.lrow.open').forEach((r) => r.classList.remove('open')); }
   function refreshPanelRow() { if (!openId) return; const a = items.find((x) => x.id === openId); if (!a) closePanel(); }
@@ -285,6 +307,12 @@
     framed.addEventListener('change', () => patch({ framed: framed.checked }, framed.checked ? 'Marked as already framed. It now uses the framed price list.' : 'Marked as unframed. It now uses the unframed price list.'));
     live.addEventListener('change', () => patch({ status: live.checked ? 'live' : 'draft' }, live.checked ? 'In the app (if it has a price).' : 'Hidden from the app.'));
     tags.addEventListener('change', () => patch({ tags: tags.value.split(',') }, 'Tags saved.'));
+    const del = el('button', { className: 'small', textContent: 'Delete this picture', style: 'justify-self:start;color:var(--bad)' });
+    del.addEventListener('click', async () => {
+      if (!confirm(`Delete "${a.title}" for good? Its file, prices and extra pictures go too. To keep it, switch it off (In the app) instead.`)) return;
+      del.disabled = true; const r = await deletePictures([a.id], (t, k) => { msg.className = k; msg.textContent = t; });
+      if (r.failed) { del.disabled = false; msg.className = 'bad'; msg.textContent = r.reason || 'Could not delete.'; }
+    });
     panel.replaceChildren(
       el('div', { className: 'row', style: 'justify-content:space-between' }, el('h2', { style: 'margin:0;overflow:hidden;text-overflow:ellipsis', textContent: a.title }), close),
       el('div', { className: 'muted', textContent: `${a.code || 'no code'} · ${a.category} · ${a.ratio[0]}:${a.ratio[1]}${a.widthPx ? ` · ${a.widthPx}×${a.heightPx}px` : ''}` }),
@@ -296,7 +324,8 @@
       el('h2', { style: 'margin:6px 0 0', textContent: `Price of this picture (${a.framed ? 'framed' : 'unframed'} list)` }),
       el('p', { className: 'muted', style: 'margin:0', textContent: 'Leave a box empty to use its category price, then the starting price. Type a price to give this picture its own.' }),
       prices, msg,
-      el('p', { className: 'muted', style: 'margin:0', textContent: '3D view is on for every artwork and costs nothing.' }));
+      el('p', { className: 'muted', style: 'margin:0', textContent: '3D view is on for every artwork and costs nothing.' }),
+      del);
     if (a.kind === 'example') prices.replaceChildren(el('span', { className: 'muted', textContent: 'An example is never sold, so it has no price.' }));
     else loadPicturePrices(a, prices, msg);
   }
@@ -426,6 +455,14 @@
   $('bulk-framed').addEventListener('click', () => bulk({ framed: true }, 'Marking as framed'));
   $('bulk-unframed').addEventListener('click', () => bulk({ framed: false }, 'Marking as unframed'));
   $('bulk-move').addEventListener('click', () => bulk({ category_id: $('bulk-cat').value }, 'Moving'));
+  $('bulk-delete').addEventListener('click', async () => {
+    const ids = [...selected];
+    if (!ids.length || !confirm(`Delete ${plural(ids.length, 'picture', 'pictures')} for good? Their files, prices and extra pictures go too. This cannot be undone.`)) return;
+    document.querySelectorAll('#bulk button').forEach((b) => { b.disabled = true; });
+    const r = await deletePictures(ids, (t, k) => { $('bulk-msg').className = k; $('bulk-msg').textContent = t; });
+    document.querySelectorAll('#bulk button').forEach((b) => { b.disabled = false; });
+    $('bulk-msg').className = r.failed ? 'bad' : 'good'; $('bulk-msg').textContent = r.failed ? `${r.failed} could not be deleted. ${r.reason}` : `Deleted ${plural(r.gone, 'picture', 'pictures')}.`;
+  });
   $('bulk-none').addEventListener('click', () => { selected.clear(); $('bulk-msg').textContent = ''; renderLibrary(); });
 
   // ================= naming with AI =================
@@ -553,6 +590,7 @@
       const s = stats.get(c.id), name = el('input', { type: 'text', value: c.name, maxLength: 80, ariaLabel: `Name of ${c.name}` });
       const rename = el('button', { className: 'small', textContent: 'Rename' });
       const view = el('button', { className: 'small', textContent: 'View pictures' });
+      const del = el('button', { className: 'small', textContent: 'Delete', style: 'color:var(--bad)' });
       const msg = el('div', { className: 'muted', role: 'status' });
       const on = c.isPublished !== false;
       const flip = el('input', { type: 'checkbox', checked: on, role: 'switch', ariaLabel: `Published: ${c.name}` });
@@ -569,8 +607,9 @@
         catch (e) { msg.className = 'bad'; msg.textContent = e.message; rename.disabled = false; }
       });
       view.addEventListener('click', () => openFolderView(c.id, ''));
+      del.addEventListener('click', () => deleteFolder(c, (t, k) => { msg.className = k; msg.textContent = t; }));
       return el('div', { className: `card${on ? '' : ' off'}` }, name, el('div', { className: 'muted', style: 'margin:8px 0', textContent: `${plural(s.all, 'picture', 'pictures')} · ${s.live} live · ${s.all - s.live} draft` }),
-        el('label', { className: 'switch' }, flip, word), note, el('div', { className: 'row', style: 'margin-top:8px' }, rename, view), msg);
+        el('label', { className: 'switch' }, flip, word), note, el('div', { className: 'row', style: 'margin-top:8px' }, rename, view, del), msg);
     }));
   }
   $('addcat').addEventListener('click', async () => {
