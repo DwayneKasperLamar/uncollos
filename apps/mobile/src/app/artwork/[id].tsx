@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -15,11 +15,14 @@ import { useTheme } from '@/lib/theme';
 import { deliveryLine, loadFrames, loadShipping } from '@/lib/frames';
 import type { Artwork, Frames, Quote, Recipe, ShippingArea } from '@/lib/types';
 
+const HERO_H = 400;
+
 export default function ArtworkPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: screenW } = useWindowDimensions();
   const { saved, toggleSaved, addToCart } = useStore();
   const [data, setData] = useState<{ id: string; art: Artwork | null; similar: Artwork[]; frames: Frames | null; delivery: ShippingArea[]; failed: boolean } | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
@@ -70,17 +73,20 @@ export default function ArtworkPage() {
   const isSaved = saved.includes(art.id);
   const landscape = art.ratio[0] > art.ratio[1];
   const frameWidth = landscape ? 250 : art.ratio[0] === art.ratio[1] ? 215 : 190;
+  // A picture that already has its frame (or a room) in it is shown as large as the top area allows, whole, never trimmed.
+  const fitH = HERO_H - insets.top - 40;
+  const fitW = Math.min(screenW - 32, fitH * (art.ratio[0] / art.ratio[1]));
   const size = art.sizes[recipe.sizeIndex];
   const framed = !!art.framed;  // the frame is already in the picture: the app shows it as it is and never adds one
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
-        <View style={{ height: 380, backgroundColor: c.hero, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top }}>
+        <View style={{ height: HERO_H, backgroundColor: c.hero, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top }}>
           {/* TODO(3D): this flat picture becomes the live three.js view (drag to turn, Front/Side/Corner) for every artwork, framed or not. Build plan step 6. */}
           <Animated.View key={`${framed ? 'framed' : `${recipe.colour}-${recipe.style}`}-${art.id}`} entering={FadeIn.duration(300)}>
             {framed
-              ? <View style={{ width: frameWidth, borderRadius: 3, overflow: 'hidden' }}><ArtImage art={art} /></View>
+              ? <View style={{ width: fitW, borderRadius: 3, overflow: 'hidden' }}><ArtImage art={art} /></View>
               : <FramedArt art={art} colour={recipe.colour} style={recipe.style} width={frameWidth} />}
           </Animated.View>
           <View style={{ position: 'absolute', bottom: 38, backgroundColor: c.over, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>

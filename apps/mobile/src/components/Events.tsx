@@ -14,10 +14,21 @@ function Cover({ colour, height, round }: { colour: string; height: number; roun
   return <View style={{ height, borderRadius: round ?? radius.card, backgroundColor: colour }} />;
 }
 
-/** The top of Home: the next event large, then the others in a row. Shows nothing at all when there are no events. */
+/** The top of Home: the next event large, then the others in a row. With no events it says so, so the place is always there to find. */
 export function EventsStrip({ events, onOpen }: { events: AppEvent[]; onOpen: (e: AppEvent) => void }) {
   const { c } = useTheme();
-  if (!events.length) return null;
+  if (!events.length) {
+    return (
+      <View style={{ paddingHorizontal: 12, paddingBottom: 6, gap: 10 }}>
+        <View style={{ borderRadius: radius.card, backgroundColor: c.card, padding: 14, gap: 2 }}>
+          <Text weight={800} size={11} color="muted">EVENTS AND TICKETS</Text>
+          <Text weight={800} size={16}>No events yet</Text>
+          <Text weight={500} size={12} color="muted">When we host one, it shows here with its tickets.</Text>
+        </View>
+        <Text weight={800} size={14} accessibilityRole="header" style={{ marginTop: 4 }}>New on the walls</Text>
+      </View>
+    );
+  }
   const [first, ...rest] = events;
   return (
     <View style={{ paddingHorizontal: 12, paddingBottom: 6, gap: 10 }}>

@@ -119,7 +119,8 @@ export function ArtImage({ art, style, fill, small }: { art: Pick<Artwork, 'art'
   if (art.imageUrl) {
     const uri = small && art.thumbUrl ? art.thumbUrl : art.imageUrl;
     // expo-image keeps pictures it has loaded (memory and disk), fades them in, and reuses a recycled list cell cleanly (recyclingKey).
-    return <Image source={{ uri }} recyclingKey={uri} accessibilityLabel={art.title} style={box as never} contentFit="cover" transition={180} cachePolicy="memory-disk" />;
+    // "contain": the whole picture is always shown, never trimmed. The box is already the picture's own shape, so nothing is left over.
+    return <Image source={{ uri }} recyclingKey={uri} accessibilityLabel={art.title} style={box as never} contentFit="contain" transition={180} cachePolicy="memory-disk" />;
   }
   const W = 300, H = Math.round((300 * rh) / rw);
   const a = art.art!;
