@@ -32,9 +32,9 @@ export default function Saved() {
       </View>
       {saved.length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', paddingTop: 100, gap: 8, paddingHorizontal: 40 }}>
-          <Icon name="heart" size={40} color="muted" />
+          <Icon name="bookmark" size={40} color="muted" />
           <Text weight={800} size={16}>Nothing saved yet</Text>
-          <Text color="muted" size={12} weight={500} align="center">Tap the heart on any artwork and it will wait for you here.</Text>
+          <Text color="muted" size={12} weight={500} align="center">Tap the bookmark on any artwork and it will wait for you here.</Text>
         </View>
       ) : (
         <Masonry items={items} saved={saved} onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)} />

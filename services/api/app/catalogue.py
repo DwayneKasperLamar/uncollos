@@ -308,6 +308,35 @@ def list_shipping() -> list[ShippingArea]:
     return [ShippingArea(**r) for r in rows]
 
 
+class CheckoutQuote(Camel):
+    items_total: int  # naira
+    delivery: ShippingArea | None  # None until a state is chosen, or if no area covers it
+    total: int | None  # items and delivery; None while delivery is unknown
+
+
+def delivery_area(state: str) -> ShippingArea | None:
+    """The delivery area that covers a Nigerian state: one whose name has the state in it as a whole word
+    ("Port Harcourt and Rivers State" covers Rivers), otherwise the area whose name starts with "Rest"."""
+    wanted = state.strip()
+    if not wanted:
+        return None
+    areas = list_shipping()
+    named = re.compile(rf"\b{re.escape(wanted)}\b", re.IGNORECASE)
+    return next((a for a in areas if named.search(a.name)), None) or next((a for a in areas if a.name.lower().startswith("rest")), None)
+
+
+def checkout_quote(items: list[tuple[str, int, str, str, int]], state: str | None) -> CheckoutQuote:
+    """The whole cart priced again, plus one delivery fee. Each item is (artwork id, size index, style, colour, how many)."""
+    items_total = 0
+    for artwork_id, size_index, style, colour, qty in items:
+        one = make_quote(artwork_id, size_index, style, colour)
+        if not one:
+            raise HTTPException(status_code=422, detail="Something in your cart is no longer available.")
+        items_total += one.total * qty
+    delivery = delivery_area(state or "")
+    return CheckoutQuote(items_total=items_total, delivery=delivery, total=items_total + delivery.fee if delivery else None)
+
+
 EXAMPLE_COLUMNS = "id,title,ratio_w,ratio_h,image_url"
 
 

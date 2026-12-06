@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import Field
 
 from app import catalogue, events, media
-from app.catalogue import Artwork, Camel, Example, Frames, Quote, ShippingArea
+from app.catalogue import Artwork, Camel, CheckoutQuote, Example, Frames, Quote, ShippingArea
 
 router = APIRouter(prefix="/v1", tags=["catalogue"])
 
@@ -23,6 +23,15 @@ class QuoteRequest(Camel):
     size_index: int = Field(ge=0)
     colour: str
     style: str
+
+
+class CheckoutItem(QuoteRequest):
+    qty: int = Field(ge=1, le=99)
+
+
+class CheckoutRequest(Camel):
+    items: list[CheckoutItem] = Field(min_length=1, max_length=50)
+    state: str | None = Field(None, max_length=40)
 
 
 @router.get("/categories")
@@ -119,3 +128,10 @@ def quote(body: QuoteRequest) -> Quote:
     if not result:
         raise HTTPException(status_code=404, detail="Artwork not found")
     return result
+
+
+@router.post("/checkout/quote")
+def checkout_quote(body: CheckoutRequest) -> CheckoutQuote:
+    """What the whole order costs, delivery included. The pay screen shows these numbers and adds nothing up itself."""
+    items = [(i.artwork_id, i.size_index, i.style, i.colour, i.qty) for i in body.items]
+    return catalogue.checkout_quote(items, body.state)

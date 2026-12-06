@@ -73,7 +73,7 @@ export default function Cart() {
             </View>
           )}
           <Button label="Go to pay" disabled={loading || rows.length === 0} onPress={() => router.push('/pay')} />
-          <Note>Every piece is made to order, ready in [n] days. The prices are checked again when you pay.</Note>
+          <Note>Every piece is made to order. The prices are checked again when you pay.</Note>
         </ScrollView>
       )}
     </Screen>

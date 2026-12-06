@@ -6,6 +6,7 @@ import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
 import { Button, Text, money, tap } from '@/components/ui';
 import { listEvents } from '@/lib/api';
+import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 import type { AppEvent } from '@/lib/types';
@@ -42,7 +43,7 @@ export default function Events() {
           <Text color="muted" size={12} weight={500} align="center">When we host one, it shows here with its tickets.</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 130, gap: 12 }} showsVerticalScrollIndicator={false}>
+        <ScrollView onScroll={navScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 130, gap: 12 }} showsVerticalScrollIndicator={false}>
           {events.map((e) => (
             <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`${e.title}, ${eventDay(e.startsAt)}`} onPress={() => { tap(); router.push({ pathname: '/event/[id]', params: { id: e.id } }); }}
               style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }], borderRadius: radius.card, backgroundColor: c.card, overflow: 'hidden' })}>

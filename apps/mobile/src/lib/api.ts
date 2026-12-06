@@ -20,3 +20,5 @@ export const listSimilar = impl.listSimilar;
 export const listExamples = impl.listExamples;
 export const getExample = impl.getExample;
 export const quote = impl.quote;
+
+export const checkoutQuote = impl.checkoutQuote;

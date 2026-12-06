@@ -1,7 +1,7 @@
 // Asks the Uncollos server (services/api) the same questions the mock answers. The server decides what art
 // exists and what it costs; this file only carries the question there and the answer back.
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
-import type { AppEvent, Artwork, Example, Film, Frames, Page, Quote, Recipe, ShippingArea } from './types';
+import type { AppEvent, Artwork, CartLine, CheckoutQuote, Example, Film, Frames, Page, Quote, Recipe, ShippingArea } from './types';
 
 // Read exactly like this: Expo only swaps in values written as process.env.EXPO_PUBLIC_NAME.
 export const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
@@ -112,4 +112,18 @@ export async function quote(r: Recipe): Promise<Quote | null> {
   if (res.status === 404 || res.status === 422) return null;
   if (!res.ok) throw new Error(`Server answered ${res.status}`);
   return (await res.json()) as Quote;
+}
+
+/** The whole cart priced by the server, delivery included. 'gone': something in it can no longer be bought.
+ * null: an older server that cannot do this yet. */
+export async function checkoutQuote(lines: CartLine[], state: string): Promise<CheckoutQuote | 'gone' | null> {
+  const res = await call('/v1/checkout/quote', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items: lines.map((l) => ({ ...l.recipe, qty: l.qty })), state: state || null }),
+  });
+  if (res.status === 404) return null;
+  if (res.status === 422) return 'gone';
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  return (await res.json()) as CheckoutQuote;
 }

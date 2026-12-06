@@ -1,12 +1,21 @@
+import { View } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import type { ColorName } from '@/lib/tokens';
-import { ArrowLeft, Bell, Ticket, Check, CircleHelp, Heart, House, LogOut, MapPin, Moon, Plus, Search, Share, ShoppingBag, User, WifiOff, ChevronRight, Eye, EyeOff } from 'lucide-react-native';
+import { ArrowLeft, Bell, Bookmark, Ticket, X, Check, CircleHelp, Heart, House, LogOut, MapPin, Moon, Plus, Search, Share, ShoppingBag, User, WifiOff, ChevronRight, Eye, EyeOff } from 'lucide-react-native';
 
-const MAP = { back: ArrowLeft, bell: Bell, ticket: Ticket, check: Check, help: CircleHelp, heart: Heart, home: House, out: LogOut, pin: MapPin, moon: Moon, plus: Plus, search: Search, share: Share, bag: ShoppingBag, user: User, wifiOff: WifiOff, next: ChevronRight, eye: Eye, eyeOff: EyeOff } as const;
+const MAP = { back: ArrowLeft, bell: Bell, ticket: Ticket, close: X, bookmark: Bookmark, check: Check, help: CircleHelp, heart: Heart, home: House, out: LogOut, pin: MapPin, moon: Moon, plus: Plus, search: Search, share: Share, bag: ShoppingBag, user: User, wifiOff: WifiOff, next: ChevronRight, eye: Eye, eyeOff: EyeOff } as const;
 export type IconName = keyof typeof MAP;
 
-export function Icon({ name, size = 20, color = 'ink', fill }: { name: IconName; size?: number; color?: ColorName; fill?: boolean }) {
+/** `halo`: a thin edge in another colour round the icon, so an icon with no circle behind it still reads over any picture. */
+export function Icon({ name, size = 20, color = 'ink', fill, halo }: { name: IconName; size?: number; color?: ColorName; fill?: boolean; halo?: ColorName }) {
   const { c } = useTheme();
   const Cmp = MAP[name];
-  return <Cmp size={size} color={c[color]} strokeWidth={2.2} fill={fill ? c[color] : 'none'} />;
+  const icon = <Cmp size={size} color={c[color]} strokeWidth={2.2} fill={fill ? c[color] : 'none'} />;
+  if (!halo) return icon;
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={{ position: 'absolute', opacity: 0.6 }}><Cmp size={size} color={c[halo]} strokeWidth={5} fill={fill ? c[halo] : 'none'} /></View>
+      {icon}
+    </View>
+  );
 }

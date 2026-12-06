@@ -410,3 +410,38 @@ def test_lists_carry_a_small_copy_of_our_own_pictures_only(paged):
     first, second = client.get("/v1/artworks").json()
     assert first["imageUrl"] == cloud and first["thumbUrl"] == "https://res.cloudinary.com/demo/image/upload/w_640,c_limit,q_auto,f_auto/v1/Uncollos/artworks/a.jpg"
     assert "thumbUrl" not in second  # not ours to resize: the app uses the full picture
+
+
+# ---- the whole cart, with delivery ----------------------------------------------------------------------
+
+AREAS = [
+    catalogue.ShippingArea(id="ph", name="Port Harcourt and Rivers State", how_long="Within 24 hours", fee=1500),
+    catalogue.ShippingArea(id="rest", name="Rest of Nigeria", how_long="About 14 days", fee=2500),
+]
+
+
+@pytest.mark.parametrize("state, area", [("Rivers", "ph"), ("rivers", "ph"), ("Lagos", "rest"), ("Niger", "rest"), ("Cross River", "rest")])
+def test_the_state_picks_the_delivery_area(monkeypatch, state, area):
+    monkeypatch.setattr(catalogue, "list_shipping", lambda: AREAS)
+    assert catalogue.delivery_area(state).id == area
+
+
+def test_a_cart_is_priced_with_one_delivery_fee(monkeypatch):
+    monkeypatch.setattr(catalogue, "list_shipping", lambda: AREAS)
+    items = [{**quote_body(), "qty": 2}, {**quote_body(sizeIndex=1), "qty": 1}]
+    body = client.post("/v1/checkout/quote", json={"items": items, "state": "Rivers"}).json()
+    assert body["itemsTotal"] == 37000 * 2 + 45000
+    assert body["delivery"]["fee"] == 1500
+    assert body["total"] == body["itemsTotal"] + 1500
+
+
+def test_with_no_state_there_is_no_total_yet(monkeypatch):
+    monkeypatch.setattr(catalogue, "list_shipping", lambda: AREAS)
+    body = client.post("/v1/checkout/quote", json={"items": [{**quote_body(), "qty": 1}]}).json()
+    assert body["itemsTotal"] == 37000 and body["delivery"] is None and body["total"] is None
+
+
+def test_a_cart_with_something_gone_is_not_priced():
+    gone = {**quote_body(artworkId="dddddddd-dddd-dddd-dddd-dddddddddddd"), "qty": 1}
+    assert client.post("/v1/checkout/quote", json={"items": [gone]}).status_code == 422
+    assert client.post("/v1/checkout/quote", json={"items": []}).status_code == 422

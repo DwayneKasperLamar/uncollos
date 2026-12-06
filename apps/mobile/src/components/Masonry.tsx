@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native
 import { FlashList } from '@shopify/flash-list';
 import { ArtImage } from './ArtImage';
 import { Icon } from './icons';
-import { GlassFill, Text, money, tap } from './ui';
+import { Text, money, tap } from './ui';
+import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 import type { Artwork, Example } from '@/lib/types';
@@ -43,6 +44,8 @@ function Grid<T extends { id: string }>({ items, renderCard, onEndReached, loadi
       renderItem={({ item }) => <View style={{ paddingHorizontal: GAP / 2, paddingBottom: 14 }}>{renderCard(item)}</View>}
       contentContainerStyle={{ paddingHorizontal: SIDE - GAP / 2, paddingTop: 4, paddingBottom: bottomPad }}
       showsVerticalScrollIndicator={false}
+      onScroll={navScroll}
+      scrollEventThrottle={16}
       ListHeaderComponent={header}
       onEndReached={onEndReached}
       onEndReachedThreshold={1.2}
@@ -74,10 +77,9 @@ function Card({ art, saved, onOpen, onToggleSave }: { art: Artwork; saved: boole
         accessibilityState={{ selected: saved }}
         onPress={() => { tap(); onToggleSave(); }}
         hitSlop={8}
-        style={{ position: 'absolute', top: 7, right: 7, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }}
+        style={{ position: 'absolute', top: 7, right: 7, width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}
       >
-        <GlassFill round={15} />
-        <View pointerEvents="none"><Icon name="heart" size={15} fill={saved} /></View>
+        <View pointerEvents="none"><Icon name="bookmark" size={20} color="navInk" halo="artInk" fill={saved} /></View>
       </Pressable>
     </View>
   );

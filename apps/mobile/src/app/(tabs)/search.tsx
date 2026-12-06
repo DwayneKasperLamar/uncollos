@@ -8,6 +8,7 @@ import { Screen } from '@/components/Screen';
 import { Field, Text, tap } from '@/components/ui';
 import { listArtworks, listCategories, searchArtworks } from '@/lib/api';
 import { useStore } from '@/lib/store';
+import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
 import type { Artwork } from '@/lib/types';
 
@@ -78,7 +79,7 @@ export default function Search() {
           </View>
         )
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView onScroll={navScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <>
             <Text weight={800} size={10} color="muted" style={{ letterSpacing: 1, textTransform: 'uppercase' }}>Categories</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

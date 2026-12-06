@@ -32,7 +32,7 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
   2026-12-05 later: drawing approved with changes (docs/artifacts/2026-12-05-uncollos-atelier.html); sidebar replaced by a floating glass bar below; Published switch per category (migration 0004, server hides unpublished categories and their pictures everywhere); 122 tests pass; tried in a browser (upload folder with one category held back, publish, unpublish) against the stand-in. Dwayne must run 0004 (and 0003 if not yet) in Supabase.
   Built 2026-12-05 (services/api: /v1/atelier endpoints, app/static/atelier.html and atelier.js, migration 0003). Rebuilt 2026-12-05 after Dwayne's first look: sidebar, grid sections, folder upload that makes categories from folder names, library search/filters/bulk, category rename, paging; 115 tests pass; tried end to end in a browser against a stand-in Supabase (including a folder of folders). Dwayne signed in on the live page. Not yet tried against real storage: an actual upload on the live site. Not tried: dropping a folder by drag (only Choose a folder). Not live: Dwayne runs 0003, makes his Supabase user, sets STAFF_EMAILS in Railway; then push and try /atelier on the real address. Not built: delete a piece, reorder, edit creator, bulk edit, own-photo uploads by buyers.
 - [ ] UN-012 Saved items, cart, push tokens, delete account (added 2026-12-04) !med
-- [ ] UN-013 Orders, payment claim-by-reference, Paystack or Flutterwave, Silkroad (added 2026-12-04) !high
+- [ ] UN-013 Orders, payment claim-by-reference, Paystack (chosen by Dwayne 2026-12-06; he adds PAYSTACK_SECRET_KEY in Railway), Silkroad. Needs real sign-in first (added 2026-12-04) !high
 - [x] UN-039 AI naming settings page in the Atelier (More > AI naming): key found, model, per batch, auto-name, editable rules, Test (built 2026-12-05 from drawing section 14, approved; tried in a browser: save, reload, test, guards, no-key and no-migration states; not yet pushed) (added 2026-12-05) !high
 - [x] UN-040 Every button see-through glass, main one yellow glass: built 2026-12-05 in the app (ui.tsx GlassFill; Button, Chip, RoundButton, cart bag, heart, steppers, search circle) and in the Atelier; tsc and lint clean, tried on web in dark and light; Android has no blur yet (UN-005); not pushed
 - [x] UN-045 Framed pictures: a per-folder 'Already framed' switch at upload, Framed/Unframed tag and bulk marks in the Library, the app shows a framed picture as it is with no frame choices and never adds a frame; needs migration 0007; price shows [price to be set] and Add to cart is greyed Soon until the price list exists (UN-047) (built 2026-12-05, not pushed) (added 2026-12-05) !high
@@ -49,13 +49,16 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [ ] UN-054 New Preview build (Dwayne's installed Preview is from commit df38add, 2026-12-04: it crashes opening a product because that old app reads `withFrameCm`, which the reworked server no longer sends; it also lacks the FlashList scrolling). The new build adds expo-updates (channel preview, runtimeVersion "1") and expo-gl (for the 3D frame), so later JS-only changes, including the 3D page, ship with `eas update` and no rebuild (started 2026-12-05) !high
 - [ ] UN-053 Dwayne adds ONE Railway variable, DATABASE_URL (Supabase > Connect > Session pooler > URI): after that migrations 0009, 0010, 0011 apply themselves on the next deploy and every future one too; check /health shows migrations.status "up to date" (built 2026-12-05) !high
 - [ ] UN-052 Sending email and notifications, selling tickets, and real Sales/App-usage numbers: need real sign-in, an email service, push, payment and order storage (Soon) !med
-- [ ] UN-051 Delivery fee is shown but not yet added into cart/pay totals (needs a delivery address and area match; server adds it) (added 2026-12-05) !med
+- [~] UN-051 Delivery fee in the totals: built 2026-12-06 on the Pay screen (POST /v1/checkout/quote, one fee per order, chosen by state). Server pushed 2026-12-06. The cart screen still shows items only (added 2026-12-05) !med
 - [ ] UN-043 Home landing page of events, Art tab (tabs Home, Art, Saved, You), Events page in the Atelier, tickets bought in the app and My tickets under You; door check-in Soon (added 2026-12-05) !high
 - [ ] UN-044 Memes: upload kind Memes in the Atelier, Memes chip in Art, same grid, no frame or price (added 2026-12-05) !med
 
 ## 3D and AR
 
-- [ ] UN-020 Move the three.js frame into the app with expo-gl (added 2026-12-04) !high
+- [~] UN-020 3D frame in the app: built 2026-12-06 with plain WebGL on expo-gl (no three.js), real print size, drag, pinch, Front/Corner/Side. Checked in a browser only, not on a phone. Moulding and mount widths are guesses until Dwayne gives real ones (added 2026-12-04) !high
+- [ ] UN-061 Atelier 3D page to view and test pieces: drawn (section 7 of the 2026-12-06 drawing, frames work in it), waiting for approval. Furniture 3D needs a model per piece (added 2026-12-06) !med
+- [ ] UN-062 Furniture: Atelier page and app page, drawn 2026-12-06, waiting for approval (added 2026-12-06) !high
+- [ ] UN-063 Home news feed, Art tab, All categories button: drawn 2026-12-06, waiting for approval (extends UN-043) (added 2026-12-06) !high
 - [ ] UN-021 Server job that makes the depth map for 3D-depth prints (added 2026-12-04) !med
 - [ ] UN-022 Photo-of-your-wall placement (works on every phone) (added 2026-12-04) !med
 - [ ] UN-023 Live AR spike on Android: find a wall, hang one frame (added 2026-12-04) !med

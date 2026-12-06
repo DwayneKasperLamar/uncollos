@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -13,6 +13,7 @@ import { Button, Chip, Note, Text, money, tap } from '@/components/ui';
 import { getArtwork, listSimilar, quote } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+import { real } from '@/lib/text';
 import { deliveryLine, loadFrames, loadShipping } from '@/lib/frames';
 import type { Artwork, Frames, Quote, Recipe, ShippingArea } from '@/lib/types';
 
@@ -106,7 +107,7 @@ export default function ArtworkPage() {
       {framed ? <StatusBar style="dark" /> : null}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
         <View style={{ height: heroH, backgroundColor: c.hero }}>
-          {/* TODO(3D): the flat picture stays the first and main slide; the live three.js view opens from the "3D view" chip. Build plan step 6. */}
+          {/* The flat picture is the first and main slide; the live 3D view (app/view3d) opens from the "3D view" chip. */}
           <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / screenW))}>
             <View style={{ width: screenW, height: heroH, alignItems: 'center', justifyContent: 'center', paddingTop: topPad }}>
               <Animated.View key={`${framed ? 'framed' : `${recipe.colour}-${recipe.style}`}-${art.id}`} entering={FadeIn.duration(300)}>
@@ -121,10 +122,12 @@ export default function ArtworkPage() {
               </View>
             ))}
           </ScrollView>
-          {slide === 0 && (
-            <View pointerEvents="none" style={{ position: 'absolute', bottom: 58, alignSelf: 'center', backgroundColor: c.over, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, opacity: 0.7 }}>
-              <Text size={10} weight={700} color="overInk">3D view · Soon</Text>
-            </View>
+          {slide === 0 && art.imageUrl && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Open the 3D view" hitSlop={10}
+              onPress={() => { tap(); router.push({ pathname: '/view3d/[id]', params: { id: art.id, colour: recipe.colour, style: recipe.style, longIn: String(Math.max(size[0], size[1])), shortIn: String(Math.min(size[0], size[1])) } } as unknown as Href); }}
+              style={{ position: 'absolute', bottom: 34, alignSelf: 'center', backgroundColor: c.over, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 }}>
+              <Text size={12} weight={800} color="overInk">3D view</Text>
+            </Pressable>
           )}
           {pictures.length > 0 && (
             <>
@@ -152,14 +155,14 @@ export default function ArtworkPage() {
           )}
           <View style={{ gap: 3 }}>
             <Text weight={900} size={24} accessibilityRole="header" style={{ letterSpacing: -0.4 }}>{art.title}</Text>
-            <Text color="muted" size={12}>by {art.creatorName} · {art.category}</Text>
+            <Text color="muted" size={12}>{real(art.creatorName) ? `by ${art.creatorName} · ` : ''}{art.category}</Text>
           </View>
 
           <View style={{ flexDirection: 'row' }}>
             {[
               [`${size[0]} × ${size[1]}`, 'Size, inches'],
               [framed ? 'Included' : `${recipe.style[0].toUpperCase()}${recipe.style.slice(1)}`, 'Frame'],
-              [q?.readyInDays ? `${q.readyInDays} days` : '[n] days', 'Made to order'],
+              [q?.readyInDays ? `${q.readyInDays} days` : 'To order', 'Made for you'],
             ].map(([v, l], i) => (
               <View key={l} style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.line }}>
                 <Text weight={800} size={13}>{v}</Text>
@@ -193,7 +196,6 @@ export default function ArtworkPage() {
 
           <View style={{ gap: 6 }}>
             <Text weight={800} size={15}>About this piece</Text>
-            <Text color="muted" size={12} weight={500} style={{ lineHeight: 18 }}>[A short description from the creator goes here.]</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
               {[...art.tags, art.category].map((t) => (
                 <View key={t} style={{ backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 }}><Text size={11} weight={600}>{t}</Text></View>
@@ -230,13 +232,13 @@ export default function ArtworkPage() {
 
       <View style={{ position: 'absolute', top: insets.top + 12, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => { tap(); goBack(); }} hitSlop={12} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={28} color={onArt} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Share" hitSlop={12} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="share" size={25} color={onArt} /></Pressable>
+        <View style={{ width: 44, height: 44 }} />
       </View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 2, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line }}>
         <Pressable accessibilityRole="button" accessibilityLabel={isSaved ? 'Remove from saved' : 'Save'} accessibilityState={{ selected: isSaved }} onPress={() => { tap(); toggleSaved(art.id); }} hitSlop={8}
           style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="heart" size={30} fill={isSaved} />
+          <Icon name="bookmark" size={30} fill={isSaved} />
         </Pressable>
         <Button
           label={added ? 'Added to cart' : 'Add to cart'}

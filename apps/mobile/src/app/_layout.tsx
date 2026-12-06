@@ -26,13 +26,13 @@ function Routes() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="artwork/[id]" />
+          <Stack.Screen name="view3d/[id]" />
           <Stack.Screen name="example/[id]" />
           <Stack.Screen name="event/[id]" />
           <Stack.Screen name="appearance" />
           <Stack.Screen name="notification-settings" />
           <Stack.Screen name="cart" />
           <Stack.Screen name="pay" />
-          <Stack.Screen name="order-placed" options={{ gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>
     </>

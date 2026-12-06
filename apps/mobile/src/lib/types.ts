@@ -82,3 +82,9 @@ export type Quote = {
 };
 
 export type CartLine = { recipe: Recipe; qty: number };
+
+/** Where an order goes. Kept on the phone until orders exist on the server. */
+export type Address = { name: string; phone: string; street: string; city: string; state: string };
+
+/** The server's price for the whole cart. `delivery` and `total` are null until it knows the state. */
+export type CheckoutQuote = { itemsTotal: number; delivery: ShippingArea | null; total: number | null };

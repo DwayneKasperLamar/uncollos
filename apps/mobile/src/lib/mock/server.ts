@@ -1,7 +1,7 @@
 // STANDS IN FOR THE SERVER. Delete this folder when the Python service answers these same questions.
 // Everything the real server decides (what art exists, what it costs, what is in stock) is decided here
 // and returned as plain data, so the screens are written the way they will work against the real thing.
-import type { AppEvent, Artwork, Example, Film, FrameColour, FrameStyle, Frames, Page, Quote, Recipe, ShippingArea } from '../types';
+import type { AppEvent, Artwork, Example, Film, FrameColour, FrameStyle, Frames, Page, Quote, Recipe, ShippingArea, CartLine, CheckoutQuote } from '../types';
 
 const CATEGORIES = ['Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
 
@@ -138,4 +138,13 @@ export async function quote(r: Recipe): Promise<Quote | null> {
   if (!s) return wait(null);
   const size = sizesFor(s)[r.sizeIndex] ?? sizesFor(s)[0];
   return wait(price(size, r.style, r.colour), 90);
+}
+
+export async function checkoutQuote(lines: CartLine[], state: string): Promise<CheckoutQuote | 'gone' | null> {
+  const quotes = await Promise.all(lines.map((l) => quote(l.recipe)));
+  if (quotes.some((q) => !q)) return 'gone';
+  const itemsTotal = quotes.reduce((sum, q, i) => sum + q!.total * lines[i].qty, 0);
+  const areas = await getShipping();
+  const delivery = state ? (state === 'Rivers' ? areas[0] : areas[1]) : null;
+  return { itemsTotal, delivery, total: delivery ? itemsTotal + delivery.fee : null };
 }

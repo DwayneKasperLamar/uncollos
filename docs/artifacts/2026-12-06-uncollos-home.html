@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uncollos: Home feed, Art, product page, 3D, furniture, orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Layout: a decision card, then one section per step of the store, each a side-scrolling row of labelled phone screens.
+     The page follows the viewer's theme. App screens use the --a- tokens: plain black and white, flat, no gradients. They have their own switch. */
+  :root {
+    color-scheme: light;
+    --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --accent:#111111; --accent-tint:#E9E9E5;
+    --display:"Work Sans","Segoe UI",Arial,sans-serif; --text:"Work Sans","Segoe UI",Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    color-scheme: dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --accent:#F2F2F0; --accent-tint:#222225;
+  } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:400 14px/1.55 var(--text);
+    padding-block:28px 56px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font:800 26px/1.2 var(--display); margin:0 0 6px; text-wrap:balance; }
+  h2 { font:800 19px/1.3 var(--display); margin:0 0 4px; text-wrap:balance; }
+  h3 { font:700 14px var(--display); margin:20px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:74ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .tablebox { overflow-x:auto; }
+  table.plain { border-collapse:collapse; margin-top:6px; width:100%; min-width:640px; }
+  table.plain th, table.plain td { text-align:left; padding:8px 16px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.plain th { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); }
+  table.plain td:first-child { font-weight:700; white-space:nowrap; }
+  .rec { font-weight:800; text-decoration:underline; text-underline-offset:3px; }
+  .asks { background:var(--accent-tint); border-radius:10px; padding:4px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; scroll-margin:0 40px; }
+  .label { font:800 13px var(--display); margin-bottom:8px; width:320px; text-align:center; }
+  .cap { display:block; font:400 11.5px/1.4 var(--text); color:var(--muted); width:320px; text-align:center; min-height:32px; margin-top:6px; }
+  .info { width:320px; font-size:12.5px; }
+  .info h3 { margin-top:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font:700 11.5px var(--text); border:1px solid var(--line); border-radius:999px; padding:4px 11px; background:var(--card); }
+
+  /* ---- the phone: app tokens, plain black and white ---- */
+  .phone {
+    --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-hero:#151517;
+    --a-primary:#FFFFFF; --a-on-primary:#0B0B0C; --a-accent:#FFC107; --a-good:#5FCB9A; --a-bad:#FF8C8C; --a-off:#5A5A60;
+    --a-nav:rgba(44,44,48,.62); --a-nav-ink:#FFFFFF; --a-frame:#2B2B30; --a-over:rgba(11,11,12,.55);
+    width:320px; height:660px; background:var(--a-bg); color:var(--a-ink); border:3px solid var(--a-frame); border-radius:40px; overflow:hidden; display:flex; flex-direction:column; position:relative;
+    font-family:var(--text); font-size:12px; line-height:1.4; isolation:isolate;
+  }
+  .phone[data-look="light"] {
+    --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-hero:#ECECE8;
+    --a-primary:#0B0B0C; --a-on-primary:#FFFFFF; --a-good:#17704C; --a-bad:#A8261D; --a-off:#9A9AA0;
+    --a-nav:rgba(11,11,12,.86); --a-frame:#0B0B0C; --a-over:rgba(255,255,255,.7);
+  }
+  .phone a { color:inherit; text-decoration:none; }
+  .phone button, .phone input { font-family:var(--text); color:inherit; }
+  .phone button { cursor:pointer; }
+  .phone svg { flex:none; }
+  .blur { -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); }
+  @keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .rise { animation:rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i, 0) * 55ms); }
+  @keyframes pulseo { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+  @keyframes pop { 0% { transform:scale(1); } 40% { transform:scale(1.25); } 100% { transform:scale(1); } }
+  .a-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:16px 16px 8px; flex:none; }
+  .a-title { font:800 20px var(--display); letter-spacing:-.3px; }
+  .a-icon { width:38px; height:38px; border-radius:50%; background:var(--a-soft); display:flex; align-items:center; justify-content:center; border:0; position:relative; }
+  .a-badge { position:absolute; top:-2px; right:-2px; min-width:16px; height:16px; border-radius:8px; background:var(--a-primary); color:var(--a-on-primary); font:800 9.5px/16px var(--text); text-align:center; padding:0 4px; }
+  .a-body { flex:1; min-height:0; display:flex; flex-direction:column; gap:12px; padding:4px 16px 20px; overflow:hidden; }
+  .a-body > * { flex:none; }
+  .a-note { border:1.5px dashed var(--a-off); border-radius:12px; padding:7px 10px; font-size:10.5px; line-height:1.4; color:var(--a-muted); }
+  .phone .a-btn { color:var(--a-on-primary); }
+  .a-btn { height:48px; border:0; border-radius:999px; background:var(--a-primary); color:var(--a-on-primary); font:800 13.5px var(--text); display:flex; align-items:center; justify-content:center; gap:8px; padding:0 18px; width:100%; transition:transform .15s; }
+  .a-btn:active { transform:scale(.97); }
+  .phone .a-btn.line { background:transparent; color:var(--a-ink); border:1.5px solid var(--a-line); }
+  .phone .a-btn.soft { background:var(--a-soft); color:var(--a-ink); }
+  .a-link { font-weight:700; color:var(--a-ink); text-decoration:underline; text-underline-offset:3px; }
+  .a-txt { font-size:11.5px; color:var(--a-muted); }
+  .field { display:flex; align-items:center; gap:10px; height:50px; border-radius:16px; padding:0 14px; background:var(--a-soft); border:1.5px solid transparent; font-weight:600; color:var(--a-muted); }
+  .field span { flex:1; }
+  .field span[data-i] { flex:none; display:flex; }
+  .field.ok { color:var(--a-ink); }
+  .field.err { border-color:var(--a-bad); color:var(--a-ink); }
+  .errtxt { color:var(--a-bad); font-weight:700; font-size:10.5px; margin-top:-6px; }
+  .or { display:flex; align-items:center; gap:10px; color:var(--a-muted); font-weight:700; font-size:10.5px; } .or::before, .or::after { content:""; flex:1; height:1px; background:var(--a-line); }
+  .gbtn i { width:20px; height:20px; border-radius:50%; background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0); display:flex; align-items:center; justify-content:center; }
+  .gbtn i::after { content:""; width:10px; height:10px; border-radius:50%; background:var(--a-primary); }
+  .logo { width:40px; height:40px; border-radius:50%; background:var(--a-accent); object-fit:cover; }
+  .hero-t { font:900 32px/1.02 var(--display); letter-spacing:-.8px; }
+
+  /* ---- floating translucent tab bar, like recent iOS: a pill of icons and a round search button ---- */
+  .a-navwrap { position:absolute; left:14px; right:14px; bottom:14px; display:flex; gap:8px; z-index:6; align-items:center; }
+  .a-nav { flex:none; display:flex; padding:5px; border-radius:999px; background:var(--a-nav); position:relative; --idx:0; border:1px solid rgba(255,255,255,.08); }
+  .a-nav a, .a-sbtn { width:50px; height:50px; border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative; z-index:1; cursor:pointer; color:var(--a-nav-ink); opacity:.62; transition:opacity .2s; }
+  .a-nav a.on { opacity:1; }
+  .a-nav .dot { position:absolute; left:5px; bottom:6px; width:50px; height:4px; display:flex; justify-content:center; transform:translateX(calc(var(--idx) * 50px)); transition:transform .45s cubic-bezier(.3,1.5,.5,1); pointer-events:none; }
+  .a-nav .dot i { width:4px; height:4px; border-radius:50%; background:var(--a-nav-ink); }
+  .a-nav[data-none] .dot { display:none; }
+  .a-sbtn { width:60px; height:60px; background:var(--a-nav); border:1px solid rgba(255,255,255,.08); opacity:1; margin-left:auto; }
+  .a-sbtn.on { background:var(--a-primary); color:var(--a-on-primary); }
+  .a-sbtn svg { stroke:currentColor; } .a-nav svg { stroke:currentColor; }
+
+  /* ---- Pinterest-style columns of art ---- */
+  .mason { display:flex; gap:8px; align-items:flex-start; }
+  .mcol { flex:1; min-width:0; display:flex; flex-direction:column; gap:14px; }
+  .mc { display:block; position:relative; cursor:pointer; text-align:left; background:none; border:0; padding:0; }
+  .mc .art { position:relative; border-radius:14px; overflow:hidden; background:var(--a-soft); transition:transform .25s cubic-bezier(.2,.8,.2,1); }
+  .mc:active .art { transform:scale(.97); }
+  .mc canvas { width:100%; height:auto; display:block; }
+  .mc .t { font:700 11.5px/1.25 var(--text); margin-top:6px; display:block; color:var(--a-ink); }
+  .mc .p { font:500 10.5px var(--text); color:var(--a-muted); display:block; font-variant-numeric:tabular-nums; }
+  .heart { position:absolute; top:7px; right:7px; width:28px; height:28px; border-radius:50%; background:var(--a-over); border:0; display:flex; align-items:center; justify-content:center; color:var(--a-ink); }
+  .heart.on { color:var(--a-primary); } .heart.on svg { fill:currentColor; animation:pop .35s; }
+  .phone[data-look="dark"] .heart.on, .phone:not([data-look="light"]) .heart.on { color:#FFFFFF; }
+  .cats { display:flex; gap:6px; overflow-x:auto; padding:2px 16px 8px; flex:none; scrollbar-width:none; }
+  .cats::-webkit-scrollbar { display:none; }
+  .cat { flex:none; height:34px; padding:0 14px; border-radius:999px; background:var(--a-soft); border:0; font:700 12px var(--text); color:var(--a-ink); transition:transform .15s; }
+  .cat:active { transform:scale(.96); }
+  .cat[aria-pressed="true"] { background:var(--a-primary); color:var(--a-on-primary); }
+  .scrollv { flex:1; min-height:0; overflow-y:auto; padding:4px 12px 100px; scrollbar-width:none; }
+  .scrollv::-webkit-scrollbar { display:none; }
+  .sk { border-radius:14px; background:var(--a-soft); animation:pulseo 1.3s ease-in-out infinite; }
+  .empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:40px 20px; color:var(--a-muted); font-weight:600; }
+  .empty b { color:var(--a-ink); font:800 15px var(--display); }
+  .tile { position:relative; border-radius:16px; overflow:hidden; height:84px; border:0; padding:0; text-align:left; background:var(--a-soft); }
+  .tile canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .tile span { position:absolute; left:10px; bottom:8px; background:var(--a-over); color:var(--a-ink); font:800 11.5px var(--text); padding:4px 10px; border-radius:999px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .list { display:flex; flex-direction:column; border-radius:18px; background:var(--a-card); overflow:hidden; }
+  .li { display:flex; align-items:center; gap:12px; padding:13px 14px; font-weight:700; font-size:12.5px; }
+  .li + .li { border-top:1px solid var(--a-line); }
+  .li small { margin-left:auto; color:var(--a-muted); font-weight:600; font-size:11px; }
+  .li.off { color:var(--a-muted); }
+  .toggle { margin-left:auto; width:40px; height:24px; border-radius:12px; background:var(--a-primary); position:relative; flex:none; }
+  .toggle::after { content:""; position:absolute; top:3px; right:3px; width:18px; height:18px; border-radius:50%; background:var(--a-on-primary); }
+
+  /* ---- artwork page ---- */
+  .artscroll { position:absolute; inset:0; overflow-y:auto; scrollbar-width:none; scroll-behavior:smooth; }
+  .artscroll::-webkit-scrollbar { display:none; }
+  .hero { position:relative; height:350px; background:var(--a-hero); }
+  .hero canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+  .hero canvas:active { cursor:grabbing; }
+  .nogl { display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:20px; }
+  .nogl canvas { position:static; width:auto; max-width:70%; max-height:80%; cursor:default; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  .toprow { position:absolute; z-index:3; left:12px; right:12px; top:14px; display:flex; justify-content:space-between; }
+  .toprow button { width:38px; height:38px; border-radius:50%; border:0; background:var(--a-over); display:flex; align-items:center; justify-content:center; }
+  .views { position:absolute; z-index:3; left:50%; bottom:34px; transform:translateX(-50%); display:flex; gap:2px; padding:3px; border-radius:999px; background:var(--a-over); }
+  .views button { border:0; background:transparent; padding:6px 12px; border-radius:999px; font:800 10.5px var(--text); color:var(--a-ink); }
+  .views button[aria-pressed="true"] { background:var(--a-primary); color:var(--a-on-primary); }
+  .hint { position:absolute; z-index:3; left:50%; bottom:12px; transform:translateX(-50%); font:600 10px var(--text); color:var(--a-muted); white-space:nowrap; pointer-events:none; }
+  .sheet2 { position:relative; z-index:4; margin-top:-22px; border-radius:26px 26px 0 0; background:var(--a-bg); padding:18px 16px 110px; display:flex; flex-direction:column; gap:14px; }
+  .ttl { font:900 22px/1.1 var(--display); letter-spacing:-.4px; }
+  .by { color:var(--a-muted); font-weight:600; font-size:12px; margin-top:3px; }
+  .stats { display:flex; align-items:stretch; }
+  .stats > div { flex:1; text-align:center; display:flex; flex-direction:column; gap:2px; font-weight:800; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .stats > div + div { border-left:1px solid var(--a-line); }
+  .stats small { color:var(--a-muted); font-weight:600; font-size:10px; }
+  .grp { font:800 9.5px var(--text); letter-spacing:.08em; text-transform:uppercase; color:var(--a-muted); margin-bottom:6px; }
+  .wrapc { display:flex; flex-wrap:wrap; gap:6px; }
+  .c { display:inline-flex; align-items:center; gap:5px; min-height:36px; padding:0 14px; border:0; border-radius:999px; background:var(--a-soft); color:var(--a-ink); font:700 11.5px var(--text); transition:transform .15s; }
+  .c:active { transform:scale(.96); }
+  .c.on { background:var(--a-primary); color:var(--a-on-primary); }
+  .c.tag { min-height:28px; padding:0 11px; font-weight:600; font-size:11px; }
+  .sw { width:38px; height:38px; border-radius:50%; border:1px solid var(--a-line); padding:0; position:relative; transition:transform .15s; }
+  .sw:active { transform:scale(.92); }
+  .sw.on { box-shadow:0 0 0 2px var(--a-bg), 0 0 0 4px var(--a-ink); }
+  .swl { display:flex; flex-direction:column; align-items:center; gap:4px; font:600 9.5px var(--text); color:var(--a-muted); }
+  .opt-d { font-size:10.5px; color:var(--a-muted); font-weight:500; margin-top:6px; }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:8px 0; font-variant-numeric:tabular-nums; font-size:12px; }
+  .kv + .kv { border-top:1px solid var(--a-line); }
+  .kv span:first-child { color:var(--a-muted); font-weight:600; }
+  .kv span:last-child { font-weight:700; text-align:right; }
+  .kv.total { font-weight:900; font-size:13px; } .kv.total span:first-child { color:var(--a-ink); }
+  .h2 { font:800 15px var(--display); letter-spacing:-.2px; }
+  .buybar { position:absolute; z-index:6; left:14px; right:14px; bottom:14px; display:flex; gap:8px; }
+  .buybar .save { width:52px; height:52px; border-radius:50%; flex:none; border:0; background:var(--a-nav); color:var(--a-nav-ink); display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.08); }
+  .buybar .save.on svg { fill:currentColor; animation:pop .35s; }
+  .buybar .a-btn { height:52px; justify-content:space-between; padding:0 22px; }
+  .buybar .a-btn.done { background:var(--a-good); color:#0B0B0C; justify-content:center; }
+  .gcard { border-radius:18px; padding:12px 14px; background:var(--a-card); }
+  .radio { display:flex; align-items:center; gap:10px; border-radius:16px; padding:11px 13px; background:var(--a-card); border:1.5px solid transparent; }
+  .radio.on { border-color:var(--a-ink); }
+  .dot2 { width:18px; height:18px; border-radius:50%; border:2px solid var(--a-ink); display:flex; align-items:center; justify-content:center; flex:none; }
+  .dot2 i { width:8px; height:8px; border-radius:50%; background:var(--a-ink); display:none; } .on > .dot2 i { display:block; }
+  .step { display:flex; align-items:center; gap:6px; }
+  .step button { width:32px; height:32px; border-radius:50%; border:0; background:var(--a-soft); font:800 15px var(--text); line-height:1; }
+  .step b { min-width:22px; text-align:center; font:800 12.5px var(--text); }
+  .thumb { flex:none; box-sizing:border-box; background:#F7F4EC; padding:4px; display:flex; box-shadow:0 4px 10px rgba(0,0,0,.3); }
+  .thumb canvas { width:100%; height:auto; display:block; }
+  .steps { display:flex; flex-direction:column; gap:0; }
+  .st { display:flex; gap:12px; align-items:flex-start; padding-bottom:14px; position:relative; }
+  .st i { width:20px; height:20px; border-radius:50%; flex:none; border:2px solid var(--a-off); display:flex; align-items:center; justify-content:center; background:var(--a-bg); z-index:1; }
+  .st.done i { background:var(--a-primary); border-color:var(--a-primary); color:var(--a-on-primary); }
+  .st:not(:last-child)::before { content:""; position:absolute; left:9px; top:20px; bottom:0; width:2px; background:var(--a-line); }
+  .st b { display:block; font-size:12.5px; } .st small { color:var(--a-muted); font-size:10.5px; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+  }
+
+  /* ---- this drawing: transparent tab bar, bookmark with no circle, all-categories button ---- */
+  .phone[data-look="light"] { --a-nav-ink:#0B0B0C; --a-art-ink:#0B0B0C; }
+  .phone { --a-art-ink:#0B0B0C; }
+  .a-navwrap { left:14px; right:14px; bottom:12px; }
+  .a-nav { background:transparent !important; border:0 !important; padding:0; }
+  .a-sbtn { background:transparent !important; border:0 !important; }
+  .a-nav a, .a-sbtn { opacity:.75; filter:drop-shadow(0 1px 3px rgba(0,0,0,.55)); }
+  .phone[data-look="light"] .a-nav a, .phone[data-look="light"] .a-sbtn { color:#0B0B0C; filter:drop-shadow(0 1px 3px rgba(255,255,255,.9)); }
+  .a-nav a.on { opacity:1; }
+  .a-nav .dot { left:0; bottom:4px; } .a-nav .dot i { background:var(--a-accent); }
+  .a-nav svg, .a-sbtn svg { width:23px; height:23px; }
+  .cat { display:inline-flex; align-items:center; }
+  .top { display:flex; align-items:center; justify-content:space-between; padding:10px 16px 2px; flex:none; }
+  .catbar { display:flex; align-items:center; gap:6px; padding:2px 0 6px 16px; flex:none; }
+  .allbtn { flex:none; height:34px; padding:0 12px 0 10px; border-radius:999px; border:1.5px solid var(--a-ink); background:transparent; color:var(--a-ink); font:800 12px var(--text); display:flex; align-items:center; gap:6px; }
+  .allbtn svg { width:15px; height:15px; stroke:currentColor; }
+  .catbar .cats { padding:2px 16px 2px 0; flex:1; min-width:0; }
+  .bm { position:absolute; top:6px; right:6px; width:26px; height:26px; border:0; background:none; padding:0; display:flex; align-items:center; justify-content:center; color:#fff; filter:drop-shadow(0 1px 3px rgba(0,0,0,.7)); }
+  .bm svg { width:19px; height:19px; stroke:currentColor; fill:none; } .bm.on svg { fill:currentColor; }
+  .banner { margin:2px 12px 10px; height:128px; border-radius:14px; position:relative; overflow:hidden; background:var(--a-soft); flex:none; }
+  .banner .pl { position:absolute; left:10px; bottom:8px; font:700 10px var(--text); background:var(--a-over); color:var(--a-ink); padding:3px 9px; border-radius:999px; display:flex; gap:5px; align-items:center; }
+  .evc { margin:0 12px 10px; border-radius:14px; background:var(--a-card); padding:12px 14px; flex:none; }
+  .evc small { font:800 10px var(--text); color:var(--a-muted); letter-spacing:.04em; }
+  .evc b { display:block; font:800 15px var(--display); margin-top:2px; }
+  .artbox { position:relative; border-radius:14px; overflow:hidden; background:var(--a-soft); } .artbox svg { display:block; width:100%; height:100%; }
+  .ctile { position:relative; border-radius:16px; overflow:hidden; height:96px; background:var(--a-soft); }
+  .ctile svg { position:absolute; inset:0; width:100%; height:100%; }
+  .ctile span { position:absolute; left:9px; bottom:8px; font:800 11.5px var(--text); background:var(--a-over); color:var(--a-ink); padding:3px 10px; border-radius:999px; }
+  .ctile em { position:absolute; right:9px; top:8px; font:700 10px var(--text); font-style:normal; background:var(--a-over); color:var(--a-ink); padding:2px 8px; border-radius:999px; }
+  .heroF { position:relative; height:330px; background:#fff; flex:none; display:flex; align-items:center; justify-content:center; color:#0B0B0C; }
+  .heroF .tb { position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; } .heroF .tb svg { width:24px; height:24px; stroke:#0B0B0C; fill:none; stroke-width:2.2; }
+  .heroF .fr { width:226px; height:268px; margin-top:26px; background:#1C1C1E; padding:9px; box-shadow:0 10px 22px rgba(0,0,0,.25); } .heroF .fr div { background:#F4F1EA; padding:20px; height:100%; } .heroF .fr div div { padding:0; background:none; position:relative; overflow:hidden; } .heroF .fr svg { width:100%; height:100%; display:block; }
+  .sheetF { margin-top:-22px; border-radius:26px 26px 0 0; background:var(--a-bg); padding:16px 16px 0; flex:1; position:relative; }
+  .barF { position:absolute; left:0; right:0; bottom:0; padding:10px 14px 12px; display:flex; align-items:center; gap:8px; background:var(--a-bg); border-top:1px solid var(--a-line); }
+  .barF .bmk { width:46px; height:46px; display:flex; align-items:center; justify-content:center; color:var(--a-ink); } .barF .bmk svg { width:28px; height:28px; stroke:currentColor; fill:none; } .barF .bmk.on svg { fill:currentColor; }
+  .barF .a-btn { height:50px; justify-content:space-between; padding:0 22px; background:var(--a-accent); color:#0B0B0C; }
+  .states { display:flex; gap:18px; align-items:center; justify-content:center; padding:10px 0; }
+  .states div { display:flex; flex-direction:column; align-items:center; gap:6px; font:600 10.5px var(--text); color:var(--a-muted); }
+  .states svg { width:30px; height:30px; stroke:var(--a-ink); fill:none; } .states .on svg { fill:var(--a-ink); }
+
+  .desk { width:760px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; font-size:12.5px; }
+  .desk h3 { margin:0; } .desk .muted { color:var(--muted); font-size:11.5px; }
+  .desk table { border-collapse:collapse; width:100%; } .desk th { text-align:left; font:700 10.5px var(--text); color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding:6px 8px 6px 0; border-bottom:1px solid var(--line); } .desk td { padding:8px 8px 8px 0; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .desk .fld { display:grid; gap:3px; } .desk .fld b { font-size:11px; color:var(--muted); font-weight:700; } .desk .in { border:1px solid var(--line); border-radius:9px; padding:7px 10px; min-height:32px; color:var(--fg); background:transparent; }
+  .desk .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .desk .gl { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:rgba(127,127,127,.12); font-weight:700; font-size:12px; } .desk .gl.y { background:rgba(255,193,7,.35); border-color:rgba(214,152,0,.8); }
+  .desk .badge { display:inline-block; padding:2px 9px; border-radius:999px; background:rgba(127,127,127,.18); font-weight:700; font-size:10.5px; } .desk .badge.on { background:rgba(95,203,154,.28); }
+  .desk .th { width:46px; height:46px; border-radius:8px; overflow:hidden; background:var(--accent-tint); } .desk .th svg { width:100%; height:100%; display:block; }
+  .sw2 { position:relative; width:42px; height:24px; border-radius:12px; background:var(--accent); display:inline-block; vertical-align:middle; } .sw2::after { content:""; position:absolute; top:3px; right:3px; width:18px; height:18px; border-radius:50%; background:var(--bg); }
+  .sw2.off { background:rgba(127,127,127,.4); } .sw2.off::after { right:auto; left:3px; background:#fff; }
+  .chipr { display:flex; gap:6px; flex-wrap:wrap; } .chipr span { padding:7px 13px; border-radius:999px; background:var(--a-soft); font:700 11.5px var(--text); } .chipr span.on { background:var(--a-primary); color:var(--a-on-primary); }
+  .sec { font:800 14px var(--display); margin:14px 2px 8px; display:flex; justify-content:space-between; align-items:baseline; } .sec a { font:700 11px var(--text); color:var(--a-muted); }
+  .hscroll { display:flex; gap:10px; overflow:hidden; margin:0 -12px; padding:0 12px; }
+  .alb { flex:none; width:138px; } .alb .cv { height:150px; border-radius:16px; overflow:hidden; position:relative; } .alb .cv svg { width:100%; height:100%; display:block; }
+  .alb .cv span { position:absolute; left:8px; bottom:8px; right:8px; font:800 12px/1.15 var(--text); color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.7); }
+  .alb small { display:block; color:var(--a-muted); font:600 10px var(--text); margin-top:4px; }
+  .hero2 { border-radius:20px; overflow:hidden; position:relative; height:196px; flex:none; margin-top:6px; }
+  .hero2 > svg { position:absolute; inset:0; width:100%; height:100%; }
+  .hero2 .shade { position:absolute; inset:0; background:rgba(11,11,12,.38); }
+  .hero2 .tx { position:absolute; left:14px; right:14px; top:14px; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.5); } .hero2 .tx b { display:block; font:900 20px/1.1 var(--display); } .hero2 .tx span { font:600 11px var(--text); }
+  .hero2 .strip { position:absolute; left:14px; right:-30px; bottom:12px; display:flex; gap:8px; } .hero2 .strip div { flex:none; width:64px; height:64px; border-radius:12px; overflow:hidden; border:1.5px solid rgba(255,255,255,.5); } .hero2 .strip svg { width:100%; height:100%; display:block; }
+  .dots { display:flex; justify-content:center; gap:5px; margin:8px 0 0; } .dots i { width:6px; height:6px; border-radius:4px; background:var(--a-line); } .dots i.on { width:16px; background:var(--a-ink); }
+  .offer { border-radius:22px; padding:14px 16px; background:rgba(255,193,7,.30); border:1px solid rgba(255,193,7,.7); display:flex; align-items:center; gap:10px; margin-top:12px; } .offer b { font:800 16px var(--display); display:block; }
+  .searchf { height:42px; border-radius:999px; border:1.5px solid var(--a-line); background:var(--a-soft); display:flex; align-items:center; gap:10px; padding:0 14px; color:var(--a-muted); font-weight:600; font-size:12px; margin:2px 0 8px; flex:none; }
+  .iconr { display:flex; gap:14px; align-items:center; }
+  .avatar { width:30px; height:30px; border-radius:50%; background:var(--a-accent); color:#0B0B0C; display:flex; align-items:center; justify-content:center; font:900 13px var(--display); }
+  .evbig { border-radius:16px; overflow:hidden; background:var(--a-card); flex:none; } .evbig .cv { height:84px; background:#7A4858; } .evbig .tx { padding:10px 12px; }
+  .evbig small { font:800 10px var(--text); color:var(--a-muted); } .evbig b { display:block; font:800 16px var(--display); } .evbig .a-txt { display:block; }
+  .scr { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+  .stat3 { display:flex; margin:0; } .stat3 > div { flex:1; text-align:center; font:800 12.5px var(--text); } .stat3 > div + div { border-left:1px solid var(--a-line); } .stat3 small { display:block; color:var(--a-muted); font:500 10px var(--text); }
+  .order { background:var(--a-card); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .order .r { display:flex; justify-content:space-between; align-items:center; gap:8px; } .order .tn { display:flex; gap:6px; } .order .tn div { width:44px; height:44px; border-radius:8px; overflow:hidden; background:var(--a-soft); } .order .tn svg { width:100%; height:100%; display:block; }
+  .chipst { font:800 10px var(--text); padding:3px 9px; border-radius:999px; background:var(--a-soft); } .chipst.good { background:rgba(95,203,154,.25); color:var(--a-good); } .chipst.y { background:rgba(255,193,7,.3); }
+  .ffield { height:44px; border-radius:14px; background:var(--a-soft); display:flex; align-items:center; padding:0 12px; color:var(--a-muted); font-weight:600; font-size:12px; flex:none; } .ffield.ok { color:var(--a-ink); }
+  .view3d { flex:1; position:relative; display:flex; align-items:center; justify-content:center; background:#101012; }
+  .frame3 { width:170px; height:210px; background:#1C1C1E; padding:11px; transform:perspective(600px) rotateY(-24deg) rotateX(4deg); box-shadow:18px 22px 30px rgba(0,0,0,.6); } .frame3 > div { background:#F4F1EA; height:100%; padding:16px; } .frame3 > div > div { height:100%; position:relative; overflow:hidden; } .frame3 svg { width:100%; height:100%; display:block; }
+  .seg3 { position:absolute; bottom:78px; left:50%; transform:translateX(-50%); display:flex; padding:3px; border-radius:999px; background:var(--a-over); } .seg3 span { padding:6px 12px; border-radius:999px; font:800 10.5px var(--text); } .seg3 span.on { background:var(--a-primary); color:var(--a-on-primary); }
+  .heroF .fr { width:226px; height:268px; margin-top:26px; background:#1C1C1E; padding:9px; box-shadow:0 10px 22px rgba(0,0,0,.25); } .heroF .fr > div { background:#F4F1EA; padding:20px; height:100%; } .heroF .fr > div > div { height:100%; position:relative; overflow:hidden; } .heroF .fr svg { width:100%; height:100%; display:block; }
+  .heroF .tb svg { width:24px; height:24px; stroke:#0B0B0C; fill:none; }
+  .heroF svg.plain { width:auto; }
+  .a-body { overflow-y:auto; }
+  .desk .chipr span { background:rgba(127,127,127,.16); cursor:pointer; border:1px solid transparent; } .desk .chipr span.on { background:rgba(255,193,7,.35); border-color:rgba(214,152,0,.8); color:inherit; }
+</style></head><body><div class="wrap"></div><script>const FRAME=(()=>{const exports={};"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.hexRgb = hexRgb;
+exports.buildMesh = buildMesh;
+exports.startFrame = startFrame;
+// Each point: [how far out from the opening, how far forward from the wall], in cm.
+const PROFILES = {
+    slim: [[2.0, 0], [2.0, 2.45], [1.85, 2.6], [0.15, 2.6], [0, 2.45], [0, 1.5]],
+    classic: [[4.0, 0], [4.0, 2.5], [3.7, 2.8], [3.3, 2.8], [3.0, 2.4], [2.2, 2.4], [1.9, 2.9], [1.5, 3.4], [0.6, 3.4], [0, 3.0], [0, 2.2]],
+    gallery: [[3.0, 0], [3.0, 4.85], [2.85, 5.0], [0.15, 5.0], [0, 4.85], [0, 4.1]],
+};
+const MAT_HEX = '#F1ECE0'; // the ivory mount board round an unframed print
+const SIDE_HEX = '#2B2B2E'; // the edges and back of a picture that already has its frame
+function hexRgb(hex) {
+    const h = hex.replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6), 16);
+    return Number.isFinite(n) ? [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255] : [0.1, 0.1, 0.1];
+}
+// One vertex: position (3), normal (3), colour (3), texture position (2), textured (1).
+const STRIDE = 12;
+function quad(out, p, colour, uv) {
+    const [a, b, c] = p;
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const len = Math.hypot(n[0], n[1], n[2]) || 1;
+    for (const i of [0, 1, 2, 0, 2, 3])
+        out.push(...p[i], n[0] / len, n[1] / len, n[2] / len, ...colour, ...(uv ? uv[i] : [0, 0]), uv ? 1 : 0);
+}
+// The four corners of a rectangle at depth z, anticlockwise seen from the front: bottom left, bottom right, top right, top left.
+const rect = (hw, hh, z) => [[-hw, -hh, z], [hw, -hh, z], [hw, hh, z], [-hw, hh, z]];
+// The picture's first row is its top, so the top corners take texture row 0.
+const FACE_UV = [[0, 1], [1, 1], [1, 0], [0, 0]];
+/** Joins two rectangles into four sloped sides: with several in a row this is a moulding with true mitred corners. */
+function band(out, a, b, colour) {
+    for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        quad(out, [a[i], a[j], b[j], b[i]], colour);
+    }
+}
+function buildMesh(s) {
+    var _a;
+    const out = [];
+    const wide = s.ratio >= 1;
+    // The picture itself, never stretched or cropped: its own shape, fitted inside the sold size.
+    // A framed picture is the object itself, so only its longer side comes from the size.
+    const short = s.frame && s.shortCm ? s.shortCm : s.longCm / (wide ? s.ratio : 1 / s.ratio);
+    const sheetW = wide ? s.longCm : short, sheetH = wide ? short : s.longCm;
+    const w = Math.min(sheetW, sheetH * s.ratio), h = w / s.ratio;
+    let hw = w / 2, hh = h / 2, depth;
+    if (s.frame) {
+        const profile = (_a = PROFILES[s.frame.style]) !== null && _a !== void 0 ? _a : PROFILES.classic;
+        const wood = hexRgb(s.frame.hex);
+        const mat = Math.max(3, s.longCm * 0.08);
+        const lip = profile[profile.length - 1][1]; // how far forward the print sits
+        quad(out, rect(hw, hh, lip), [1, 1, 1], FACE_UV);
+        // The mount runs from the sold size plus its border down to the picture's edge, so any difference in shape is mount too.
+        band(out, rect(sheetW / 2 + mat, sheetH / 2 + mat, lip), rect(hw, hh, lip), hexRgb(MAT_HEX)); // outer edge first, so it faces the front
+        hw = sheetW / 2 + mat;
+        hh = sheetH / 2 + mat;
+        const rings = profile.map(([r, z]) => rect(hw + r, hh + r, z));
+        for (let i = 0; i + 1 < rings.length; i++)
+            band(out, rings[i], rings[i + 1], wood);
+        const outer = profile[0][0];
+        hw += outer;
+        hh += outer;
+        depth = Math.max(...profile.map((p) => p[1]));
+        quad(out, [[hw, -hh, 0], [-hw, -hh, 0], [-hw, hh, 0], [hw, hh, 0]], hexRgb(SIDE_HEX));
+    }
+    else {
+        depth = 3;
+        const side = hexRgb(SIDE_HEX);
+        quad(out, rect(hw, hh, depth), [1, 1, 1], FACE_UV);
+        band(out, rect(hw, hh, 0), rect(hw, hh, depth), side);
+        quad(out, [[hw, -hh, 0], [-hw, -hh, 0], [-hw, hh, 0], [hw, hh, 0]], side);
+    }
+    // Centre it front to back, so it turns about its own middle.
+    for (let i = 2; i < out.length; i += STRIDE)
+        out[i] -= depth / 2;
+    return { data: new Float32Array(out), radius: Math.max(hw, hh) };
+}
+const VERTEX = `
+attribute vec3 aPos; attribute vec3 aNormal; attribute vec3 aColour; attribute vec2 aUv; attribute float aTex;
+uniform mat4 uMatrix; uniform mat3 uTurn;
+varying vec3 vColour; varying vec2 vUv; varying float vTex; varying float vLight;
+void main() {
+  vec3 n = normalize(uTurn * aNormal);
+  float key = max(dot(n, normalize(vec3(-0.45, 0.6, 0.66))), 0.0);
+  float fill = abs(dot(n, normalize(vec3(0.7, 0.1, 0.7))));
+  vLight = 0.42 + 0.5 * key + 0.16 * fill;
+  vColour = aColour; vUv = aUv; vTex = aTex;
+  gl_Position = uMatrix * vec4(aPos, 1.0);
+}`;
+const FRAGMENT = `
+precision mediump float;
+uniform sampler2D uPicture;
+varying vec3 vColour; varying vec2 vUv; varying float vTex; varying float vLight;
+void main() {
+  // The picture keeps its true colours (only a touch of shade as it turns); the frame is lit like an object.
+  if (vTex > 0.5) { gl_FragColor = vec4(texture2D(uPicture, vUv).rgb * clamp(0.28 + 0.8 * vLight, 0.0, 1.05), 1.0); }
+  else { gl_FragColor = vec4(vColour * vLight, 1.0); }
+}`;
+function shader(gl, type, source) {
+    const s = gl.createShader(type);
+    if (!s)
+        throw new Error('3D is not available');
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        throw new Error('3D shader failed');
+    return s;
+}
+/** Sets everything up once and returns a function that draws one view. `picture` is a picture already saved on the phone. */
+function startFrame(gl, scene, picture) {
+    const program = gl.createProgram();
+    if (!program)
+        throw new Error('3D is not available');
+    gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(program, shader(gl, gl.FRAGMENT_SHADER, FRAGMENT));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+        throw new Error('3D program failed');
+    gl.useProgram(program);
+    const mesh = buildMesh(scene);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW);
+    const attrib = (name, size, offset) => {
+        const at = gl.getAttribLocation(program, name);
+        gl.enableVertexAttribArray(at);
+        gl.vertexAttribPointer(at, size, gl.FLOAT, false, STRIDE * 4, offset * 4);
+    };
+    attrib('aPos', 3, 0);
+    attrib('aNormal', 3, 3);
+    attrib('aColour', 3, 6);
+    attrib('aUv', 2, 9);
+    attrib('aTex', 1, 11);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    // expo-gl reads a picture straight from a file on the phone when given an object with its `localUri`.
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]])
+        gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(gl.getUniformLocation(program, 'uPicture'), 0);
+    const uMatrix = gl.getUniformLocation(program, 'uMatrix');
+    const uTurn = gl.getUniformLocation(program, 'uTurn');
+    const bg = hexRgb(scene.background);
+    const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
+    gl.viewport(0, 0, width, height);
+    gl.enable(gl.DEPTH_TEST);
+    return ({ yaw, pitch, zoom }) => {
+        const fov = (30 * Math.PI) / 180, f = 1 / Math.tan(fov / 2), aspect = width / height;
+        // Far enough back that the whole frame fits both ways, then closer as the person pinches in.
+        const distance = (mesh.radius * 1.25 * f) / Math.min(1, aspect) / zoom;
+        const near = distance / 20, far = distance * 3;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
+        // Turn about the upright axis, then tip towards or away. Columns, as WebGL wants them.
+        const turn = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+        const p = [f / aspect, f, (far + near) / (near - far), (2 * far * near) / (near - far)];
+        const m = [];
+        for (let col = 0; col < 3; col++) {
+            const [x, y, z] = [turn[col * 3], turn[col * 3 + 1], turn[col * 3 + 2]];
+            m.push(p[0] * x, p[1] * y, p[2] * z, -z);
+        }
+        m.push(0, 0, p[2] * -distance + p[3], distance);
+        gl.clearColor(bg[0], bg[1], bg[2], 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix4fv(uMatrix, false, new Float32Array(m));
+        gl.uniformMatrix3fv(uTurn, false, new Float32Array(turn));
+        gl.drawArrays(gl.TRIANGLES, 0, mesh.data.length / STRIDE);
+        gl.endFrameEXP();
+    };
+}
+return exports;})();</script><script>const P={
+home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+art:'<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+ticket:'<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
+bookmark:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+bag:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+back:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+play:'<path d="M6 4v16l14-8z"/>', next:'<path d="m9 18 6-6-6-6"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+check:'<path d="M20 6 9 17l-5-5"/>', help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>', moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', plus:'<path d="M5 12h14"/><path d="M12 5v14"/>', out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+cube:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'};
+const ic=(n,s=20,f='none')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
+const PAL=[['#2B6F8F','#F2B84B','#C8442F','#EBD9B4'],['#1F3B2D','#8FB87A','#E8D8A8','#C46B4A'],['#E8DCC4','#2A2A2A','#C8442F','#7A9CB5'],['#3B2A57','#F08C6A','#F5D56B','#6FB3A8'],['#0F4C5C','#E36414','#FB8B24','#9A031E'],['#EFE6D8','#5F0F40','#0F4C5C','#E36414']];
+const art=(i,w,h)=>{const p=PAL[i%6],r=k=>((i*37+k*53)%100)/100;return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice"><rect width="${w}" height="${h}" fill="${p[0]}"/><circle cx="${w*(.3+r(1)*.4)}" cy="${h*(.3+r(2)*.2)}" r="${Math.min(w,h)*(.18+r(3)*.1)}" fill="${p[1]}"/><rect y="${h*.62}" width="${w}" height="${h*.38}" fill="${p[2]}"/><circle cx="${w*(.55+r(4)*.3)}" cy="${h*.74}" r="${Math.min(w,h)*.12}" fill="${p[3]}"/></svg>`;};
+const box=(i,w,h,x='')=>`<div class="artbox" style="height:${h}px;${x}">${art(i,w,h)}</div>`;
+const bm=(on)=>`<button class="bm ${on?'on':''}" aria-label="Save">${ic('bookmark',19)}</button>`;
+const card=(i,h,on)=>`<div class="mc">${box(i,150,h)}${bm(on)}<span class="t">Bauhaus - Yellow Circle</span><span class="p">₦35,000</span></div>`;
+const mason=(k)=>{const c=[[200,150,190],[150,210,140]];return `<div class="mason">${c.map(col=>`<div class="mcol">${col.map(h=>{k++;return card(k,h,k%3==0);}).join('')}</div>`).join('')}</div>`;};
+const nav=(on,tabs)=>`<div class="a-navwrap"><div class="a-nav" style="--idx:${on}">${tabs.map((t,i)=>`<a class="${i===on?'on':''}">${ic(t,23)}</a>`).join('')}<span class="dot"><i></i></span></div><span class="a-sbtn">${ic('search',23)}</span></div>`;
+const TABS=['home','art','bookmark','user'];
+const logo=`<div style="display:flex;align-items:center;gap:9px"><img class="logo" style="width:32px;height:32px" src="frame3d/uncollos-logo.svg" alt=""><span class="a-title">Uncollos</span></div>`;
+const hdr=(r)=>`<div class="top">${logo}${r||`<div class="iconr">${ic('bell',22)}${ic('bag',22)}</div>`}</div>`;
+const phone=(inner,look='dark',flip=true,nv='')=>`<div class="phone" data-look="${look}" ${flip?'data-flip':''}>${inner}${nv}</div>`;
+const unit=(label,ph,cap)=>`<div class="unit"><div class="label">${label}</div>${ph}<span class="cap">${cap}</span></div>`;
+const sect=(title,units,note='')=>`<section><h2>${title}</h2>${note?`<p class="lead" style="margin:0 0 4px">${note}</p>`:''}<div class="scroller"><div class="row">${units.join('')}</div></div></section>`;
+const secHead=(t,a='See all')=>`<div class="sec"><span>${t}</span><a>${a}</a></div>`;
+const chipsFeed=(sel)=>`<div class="cats" style="padding:2px 0 6px;margin:0 -16px 0 0">${['All','Albums','Events','Art','Furniture'].map(c=>`<span class="cat" ${c===sel?'style="background:var(--a-primary);color:var(--a-on-primary)"':''}>${c}</span>`).join('')}</div>`;
+const albums=(n)=>`<div class="hscroll">${['Bauhaus','Unsullied','Harmattan','Noir'].slice(0,n).map((t,i)=>`<div class="alb"><div class="cv">${art(i+1,138,150)}<span>${t}</span></div><small>${[24,18,31,12][i]} pieces · New</small></div>`).join('')}</div>`;
+const events=(empty)=>empty?`<div class="evc" style="margin:0"><small>NO EVENTS YET</small><b>When we host one, it shows here</b><span class="a-txt">with its tickets.</span></div>`:`<div class="evbig"><div class="cv"></div><div class="tx"><small>SAT 12 DEC · 7:30 PM</small><b>Art night at the studio</b><span class="a-txt">Port Harcourt · Doors 6 PM</span><b style="font-size:12px;margin-top:6px">Tickets from ₦5,000</b></div></div>`;
+const row=(k,n)=>`<div class="hscroll">${Array.from({length:n},(_,i)=>`<div style="flex:none;width:104px">${box(k+i,104,128,'border-radius:14px')}<span class="t" style="font:700 10.5px var(--text);display:block;margin-top:4px">Bauhaus - Circle</span><span class="p" style="font:500 10px var(--text);color:var(--a-muted)">₦35,000</span></div>`).join('')}</div>`;
+const furnRow=()=>`<div class="hscroll">${[['Oak Lounge Chair','₦185,000','#8B6644'],['Walnut Table','₦420,000','#6B4A2F'],['Tall Bookshelf','₦260,000','#A58A66']].map(f=>`<div style="flex:none;width:118px"><div class="artbox" style="height:104px;border-radius:14px;background:#EDEAE3;display:flex;align-items:center;justify-content:center"><div style="width:70px;height:56px;border-radius:8px;background:${f[2]}"></div></div><span class="t" style="font:700 10.5px var(--text);display:block;margin-top:4px">${f[0]}</span><span class="p" style="font:500 10px var(--text);color:var(--a-muted)">${f[1]}</span></div>`).join('')}</div>`;
+
+// ---- HOME: a feed of what is going on (new albums, events, art, furniture, offers) ----
+const homeFeed=(look,empty,shift=0)=>phone(`${hdr()}<div class="scrollv" style="padding-top:0"><div style="transform:translateY(-${shift}px)">
+ <div class="searchf">${ic('search',16)}<span>Search art, albums, furniture</span></div>
+ ${chipsFeed('All')}
+ <div class="hero2">${art(4,300,196)}<div class="shade"></div><div class="tx"><b>New album: Harmattan</b><span>31 pieces, framed and ready to hang</span></div><div class="strip">${[1,2,3,5].map(i=>`<div>${art(i,64,64)}</div>`).join('')}</div></div>
+ <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+ ${secHead('New albums')}${albums(4)}
+ ${secHead('Events and tickets')}${events(empty)}
+ <div class="offer"><div style="flex:1"><b>Special offer</b><span class="a-txt">A deal you switch on in the Atelier, shown only while it runs.</span></div>${ic('next',20)}</div>
+ ${secHead('New art')}${row(0,4)}
+ ${secHead('Furniture')}${furnRow()}
+ ${secHead('Film')}
+  <div class="banner" style="margin:0;height:140px"><div style="position:absolute;inset:0">${art(3,300,140)}</div><span class="pl">${ic('play',9)}Making the Black frame · silent, loops</span></div>
+</div></div>`,look,look==='dark',nav(0,TABS));
+const artTab=(look)=>phone(`<div class="top"><span class="a-title">Art</span><div class="iconr">${ic('bell',22)}${ic('bag',22)}</div></div><div class="catbar"><button type="button" class="allbtn">${ic('grid',15)}All categories</button><div class="cats">${['All','Abstract','Landscape','Memes','In a room'].map((c,i)=>`<span class="cat" ${i===0?'style="background:var(--a-primary);color:var(--a-on-primary)"':''}>${c}</span>`).join('')}</div></div><div class="scrollv" style="padding-top:2px">${mason(0)}</div>`,look,look==='dark',nav(1,TABS));
+const allCats=()=>phone(`<div class="top">${ic('back',26)}<span class="a-title">All categories</span><span style="width:26px"></span></div><div class="scrollv" style="padding-top:8px"><div class="tiles">${['All|240','Abstract|64','Landscape|41','Minimal|38','Pattern|52','Memes|27','In a room|19','Furniture|33'].map((x,i)=>{const[n,c]=x.split('|');return `<div class="ctile" ${i===0?'style="outline:2px solid var(--a-accent)"':''}><div style="position:absolute;inset:0">${art(i,150,96)}</div><span>${n}</span><em>${c}</em></div>`}).join('')}</div></div>`,'dark',true,nav(1,TABS));
+// ---- PRODUCT (art) ----
+const fr=(i)=>`<div class="fr"><div><div>${art(i,150,200)}</div></div></div>`;
+const dotsLight=`<span style="position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:5px"><i style="width:16px;height:6px;border-radius:4px;background:#0B0B0C"></i><i style="width:6px;height:6px;border-radius:4px;background:#bbb"></i><i style="width:6px;height:6px;border-radius:4px;background:#bbb"></i></span>`;
+const hero=()=>`<div class="heroF" style="height:340px"><div class="tb">${ic('back',26)}<span style="width:26px"></span></div>${fr(2)}<span style="position:absolute;bottom:34px;left:50%;transform:translateX(-50%);background:rgba(11,11,12,.55);color:#F5F5F5;font:700 10.5px var(--text);padding:5px 12px;border-radius:999px;display:flex;gap:6px;align-items:center">${ic('cube',12)}3D view</span>${dotsLight}</div>`;
+const buybar=(label='Add to cart',price='₦35,000')=>`<div class="barF"><span class="bmk">${ic('bookmark',28)}</span><button type="button" class="a-btn"><span>${label}</span><span>${price}</span></button></div>`;
+const head=(t,by)=>`<div><div class="ttl">${t}</div><div class="by">${by}</div></div>`;
+const thumb=(i,l,on)=>`<div style="width:62px;text-align:center;font:${on?800:600} 10px var(--text);${on?'':'color:var(--a-muted)'}"><div style="height:46px;border-radius:9px;background:var(--a-soft);${on?'border:1.5px solid var(--a-ink);':''}overflow:hidden">${art(i,60,46)}</div>${l}</div>`;
+const prod1=()=>phone(`<div class="scr">${hero()}<div class="sheetF" style="padding-top:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:8px">${thumb(2,'Front',1)}${thumb(4,'Corner')}${thumb(5,'In a room')}</div>${head('Unsullied - Ceremonial Figure','Unsullied')}<div class="stat3"><div>16 × 16<small>Size, inches</small></div><div>Included<small>Frame</small></div><div>To order<small>Made for you</small></div></div></div></div>${buybar()}`,'dark',true);
+const prod2=()=>phone(`<div class="scr" style="padding:18px 16px 0;gap:14px"><div class="grp">Size</div><div class="chipr"><span>12 × 16 in</span><span class="on">16 × 20 in</span><span>20 × 24 in</span><span>24 × 30 in</span></div><div class="grp" style="margin-top:2px">Frame style</div><div class="chipr"><span>Slim</span><span class="on">Classic</span><span>Gallery</span></div><div class="grp">Frame colour</div><div style="display:flex;gap:10px">${['#111','#f4f4f4','#C9A24B','#8E9196'].map((c,i)=>`<span class="sw ${i===0?'on':''}" style="background:${c}"></span>`).join('')}</div><div class="a-note">A picture that already has its frame shows exactly as it is: no frame choices appear.</div><div class="gcard"><b style="font-size:12.5px">Delivery by Silkroad</b><div class="a-txt" style="margin-top:4px;line-height:1.6">Port Harcourt and Rivers State · same day or 24 hours · ₦1,500<br>Rest of Nigeria · about 14 days · ₦2,500</div><div class="a-txt" style="margin-top:4px">Added to your total at checkout. Following your rider on a map is Soon.</div></div><div><div class="h2" style="margin-bottom:4px">Details</div><div class="kv"><span>Size</span><span>16 × 20 in</span></div><div class="kv"><span>Frame</span><span>Classic, black</span></div><div class="kv total"><span>Total</span><span>₦35,000</span></div></div></div>${buybar()}`,'dark',true);
+const prod3=()=>phone(`<div class="scr" style="padding:18px 16px 0;gap:12px"><div><div class="h2">About this piece</div><div class="wrapc" style="margin-top:8px">${['mask','ornamental','geometric patterns','colorful','Unsullied'].map(t=>`<span class="c tag">${t}</span>`).join('')}</div></div><div class="h2">More like this</div><div style="margin:0 -4px">${mason(10)}</div></div>${buybar()}`,'dark',true);
+const view3d=()=>phone(`<div class="top"><span style="width:26px"></span><span class="a-title" style="font-size:15px">Unsullied - Ceremonial Figure</span>${ic('x',26)}</div><div class="view3d"><div class="frame3"><div><div>${art(2,150,200)}</div></div></div><div class="seg3"><span>Front</span><span class="on">Corner</span><span>Side</span></div><span class="hint" style="bottom:50px;color:#9B9BA1">Drag to turn · pinch to zoom</span></div>${buybar()}`,'dark',true);
+const furn=()=>phone(`<div class="scr"><div class="heroF" style="height:300px;background:#EDEAE3"><div class="tb">${ic('back',26)}<span style="width:26px"></span></div><div style="width:200px;height:150px;position:relative;margin-top:30px"><div style="position:absolute;left:10px;right:10px;top:8px;height:34px;border-radius:8px 8px 4px 4px;background:#7A5A3A"></div><div style="position:absolute;left:0;right:0;top:36px;height:46px;border-radius:10px;background:#8B6644"></div><i style="position:absolute;left:14px;top:80px;width:12px;height:60px;background:#5a3e25"></i><i style="position:absolute;right:14px;top:80px;width:12px;height:60px;background:#5a3e25"></i></div>${dotsLight}</div><div class="sheetF" style="padding-top:14px;display:flex;flex-direction:column;gap:12px">${head('Oak Lounge Chair','Furniture · Chairs')}<div class="stat3"><div>26 × 30 × 32<small>W × D × H, inches</small></div><div>4 left<small>In stock</small></div><div>Silkroad<small>Delivery</small></div></div><div class="grp">Colour</div><div style="display:flex;gap:10px">${['#8B6644','#222','#C9B79C'].map((c,i)=>`<span class="sw ${i===0?'on':''}" style="background:${c}"></span>`).join('')}</div></div></div>${buybar('Add to cart','₦185,000')}`,'dark',true);
+const youP=()=>phone(`<div class="top"><span class="a-title">You</span><span></span></div><div class="a-body" style="padding-bottom:100px"><div style="display:flex;gap:12px;align-items:center"><div class="logo" style="width:54px;height:54px;display:flex;align-items:center;justify-content:center;font:900 20px var(--display);color:#0B0B0C">A</div><div><b style="font-size:15px">Amaka Obi</b><div class="a-txt">amaka@example.com</div></div></div><div class="list"><div class="li">${ic('bag',18)}Orders<small>2 ›</small></div><div class="li">${ic('ticket',18)}My tickets<small>Soon ›</small></div><div class="li">${ic('pin',18)}Delivery addresses<small>1 ›</small></div><div class="li">${ic('bell',18)}Notifications<span class="toggle"></span></div><div class="li">${ic('moon',18)}Appearance<small>System ›</small></div></div><div class="list"><div class="li off">${ic('plus',18)}Sell your art<small>Soon</small></div><div class="li">${ic('help',18)}Help<small>›</small></div><div class="li">${ic('out',18)}Log out</div></div></div>`,'dark',true,nav(3,TABS));
+const ordersP=()=>phone(`<div class="top">${ic('back',26)}<span class="a-title">Orders</span><span style="width:26px"></span></div><div class="a-body" style="gap:10px">${[['UN-2041','6 Dec','Paid · being made','y',[2,4]],['UN-2007','28 Nov','Delivered','good',[1]]].map(o=>`<div class="order"><div class="r"><b>${o[0]}</b><span class="chipst ${o[3]}">${o[2]}</span></div><div class="tn">${o[4].map(i=>`<div>${art(i,44,44)}</div>`).join('')}</div><div class="r"><span class="a-txt">${o[1]} · ${o[4].length} ${o[4].length>1?'items':'item'}</span><b>${o[4].length>1?'₦72,500':'₦35,000'}</b></div></div>`).join('')}<div class="a-note">Only your own orders show here. Each one comes from the server, with the steps it has reached.</div></div>`,'dark',true);
+const orderD=()=>phone(`<div class="top">${ic('back',26)}<span class="a-title">Order UN-2041</span><span style="width:26px"></span></div><div class="a-body" style="gap:12px"><div class="steps"><div class="st done"><i>${ic('check',11)}</i><div><b>Paid</b><small>6 Dec, 4:02 PM</small></div></div><div class="st"><i></i><div><b>Printed and framed</b><small>Made to order</small></div></div><div class="st"><i></i><div><b>On its way with Silkroad</b><small>Handing over to the rider is Soon</small></div></div><div class="st"><i></i><div><b>Delivered</b><small></small></div></div></div><div class="gcard"><b>Deliver to</b><div class="a-txt">Amaka Obi · 12 Aba Road, Port Harcourt</div></div><div class="gcard"><div class="kv"><span>Items (2)</span><span>₦70,000</span></div><div class="kv"><span>Delivery</span><span>₦1,500</span></div><div class="kv total"><span>Total</span><span>₦71,500</span></div></div></div>`,'dark',true);
+const checkout=()=>phone(`<div class="top">${ic('back',26)}<span class="a-title">Pay</span><span style="width:26px"></span></div><div class="a-body" style="gap:8px"><div class="grp">Deliver to</div><div class="ffield ok">Amaka Obi</div><div class="ffield ok">0803 000 0000</div><div class="ffield ok">12 Aba Road</div><div style="display:flex;gap:8px"><div class="ffield ok" style="flex:1">Port Harcourt</div><div class="ffield ok" style="flex:1">Rivers</div></div><div class="gcard"><b>Delivery by Silkroad</b><div class="a-txt">Same day or within 24 hours · ₦1,500 (the server works it out from your state)</div></div><div class="grp">Pay with</div><div class="radio on"><span class="dot2"><i></i></span><div><b>Card or bank transfer</b><div class="a-txt">Paystack</div></div></div><div class="radio" style="opacity:.55"><span class="dot2"><i></i></span><div><b>Crypto</b><div class="a-txt">Soon</div></div></div><div class="gcard"><div class="kv total"><span>Total</span><span>₦71,500</span></div></div><button type="button" class="a-btn" style="background:rgba(255,193,7,.34);border:1px solid rgba(255,193,7,.75);color:var(--a-ink)">Pay ₦71,500</button></div>`,'dark',true);
+const sw=(on)=>`<span class="sw2 ${on?'':'off'}"></span>`;
+const furnDesk=()=>`<div class="desk"><div style="display:flex;justify-content:space-between;align-items:center"><div><h3>Furniture</h3><span class="muted">Chairs, tables, shelves and more. Each piece has its own pictures, sizes in inches, colours and stock.</span></div><span class="gl y">+ Add furniture</span></div><table><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>In the app</th><th></th></tr>${[['Oak Lounge Chair','Chairs','₦185,000','4 left',1],['Walnut Dining Table','Tables','₦420,000','Made to order',1],['Bookshelf, tall','Shelves','₦260,000','0 · sold out',0]].map((r,i)=>`<tr><td><div class="th">${art(i+2,46,46)}</div></td><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="badge ${r[3].includes('left')?'on':''}">${r[3]}</span></td><td>${sw(r[4])}</td><td><span class="gl">Edit</span> <span class="gl" style="color:#c0392b">Delete</span></td></tr>`).join('')}</table><div style="border-top:1px solid var(--line);padding-top:12px"><h3 style="margin-bottom:8px">Add a piece</h3><div class="grid3"><div class="fld"><b>Name</b><div class="in">Oak Lounge Chair</div></div><div class="fld"><b>Category</b><div class="in">Chairs ▾</div></div><div class="fld"><b>Price (₦)</b><div class="in">185,000</div></div><div class="fld"><b>Width × Depth × Height (inches)</b><div class="in">26 × 30 × 32</div></div><div class="fld"><b>Colours / finishes</b><div class="in">Oak, Black, Natural</div></div><div class="fld"><b>Stock</b><div class="in">4 (or tick Made to order)</div></div></div><div class="fld" style="margin-top:10px"><b>Pictures (the first is the main one; up to 6)</b><div style="display:flex;gap:8px">${[3,4,5].map(i=>`<div class="th" style="width:64px;height:64px">${art(i,64,64)}</div>`).join('')}<div class="th" style="width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted)">+</div></div></div><div class="fld" style="margin-top:10px"><b>About it (optional)</b><div class="in" style="min-height:48px">Solid oak, hand finished.</div></div><div style="display:flex;gap:12px;align-items:center;margin-top:10px">${sw(1)}<span>Switch it on in the app</span><span class="gl y" style="margin-left:auto">Save</span></div></div></div>`;
+const ordersDesk=()=>`<div class="desk"><div style="display:flex;justify-content:space-between;align-items:center"><div><h3>Orders</h3><span class="muted">Every order placed in the app, newest first. Move it along as it is made; the buyer sees each step.</span></div><span class="gl">All ▾</span></div><table><tr><th>Order</th><th>Buyer</th><th>Items</th><th>Total</th><th>Paid</th><th>Step</th></tr>${[['UN-2041','Amaka Obi, Port Harcourt','2 art','₦71,500','Paid','Printed and framed ▾'],['UN-2040','Tunde Bello, Lagos','1 chair','₦187,500','Paid','Ready for Silkroad ▾'],['UN-2039','Ife A., Abuja','1 art','₦37,500','Not paid','Waiting for payment']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><span class="badge ${r[4]==='Paid'?'on':''}">${r[4]}</span></td><td><span class="gl">${r[5]}</span></td></tr>`).join('')}</table><div class="muted">Steps: Waiting for payment → Paid → Printed and framed → Ready for Silkroad → On its way → Delivered. Handing an order to Silkroad automatically is Soon. The Overview's Sales tab reads from these orders.</div></div>`;
+
+const pick=(g,items,on)=>`<div class="chipr" data-g="${g}">${items.map(([v,l])=>`<span role="button" tabindex="0" data-v="${v}" class="${v===on?'on':''}">${l}</span>`).join('')}</div>`;
+const desk3d=()=>`<div class="desk" id="d3"><div><h3>3D</h3><span class="muted">Try any piece exactly as the phone draws it, before it goes on sale. This one really turns: drag it, scroll to zoom.</span></div>
+<div style="display:flex;gap:14px;flex-wrap:wrap"><canvas id="c3" width="880" height="840" aria-label="3D frame test" style="width:440px;max-width:100%;border-radius:12px;touch-action:none;cursor:grab"></canvas>
+<div style="display:grid;gap:10px;align-content:start;width:260px">
+<div class="fld"><b>Piece</b><div class="in">Any picture in the Library ▾</div></div>
+<div class="fld"><b>Picture</b>${pick('framed',[['no','Unframed'],['yes','Already framed']],'no')}</div>
+<div class="fld"><b>Size (inches)</b>${pick('size',[['8,10','8 × 10'],['12,16','12 × 16'],['16,20','16 × 20'],['24,36','24 × 36']],'16,20')}</div>
+<div class="fld"><b>Frame style</b>${pick('style',[['slim','Slim'],['classic','Classic'],['gallery','Gallery']],'classic')}</div>
+<div class="fld"><b>Frame colour</b>${pick('colour',[['#1B1B1D','Black'],['#ECE8E0','White'],['#C9A24B','Gold'],['#B98A52','Oak']],'#1B1B1D')}</div>
+<div class="fld"><b>Angle</b>${pick('angle',[['front','Front'],['corner','Corner'],['side','Side']],'corner')}</div>
+<div class="muted" id="n3"></div></div></div>
+<div class="fld" style="opacity:.6"><b>Furniture in 3D <span class="badge">Soon</span></b><div class="in">Add a 3D model file (.glb) to a furniture piece, or make a rough one from its photos, check it here at its real width, depth and height, then switch it on.</div></div></div>`;
+function run3d(){
+  const cv=document.getElementById('c3'), note=document.getElementById('n3');
+  const gl=cv.getContext('webgl');
+  if(!gl){note.textContent='This browser cannot show 3D.';return;}
+  gl.endFrameEXP=()=>{};
+  const pic=document.createElement('canvas');pic.width=600;pic.height=750;
+  const x=pic.getContext('2d');x.fillStyle='#C8553D';x.fillRect(0,0,600,750);x.fillStyle='#F2C14E';x.beginPath();x.arc(300,270,150,0,7);x.fill();x.fillStyle='#2E4057';x.fillRect(0,470,600,280);x.fillStyle='#EDE6D6';x.fillRect(70,540,460,22);x.fillRect(70,590,300,22);
+  const A={front:[0,0],corner:[-.62,.16],side:[-1.32,0]};
+  const o={framed:'no',size:'16,20',style:'classic',colour:'#1B1B1D'};
+  const v={yaw:A.corner[0],pitch:A.corner[1],zoom:1};
+  let draw;
+  const build=()=>{const [a,b]=o.size.split(',').map(Number);
+    draw=FRAME.startFrame(gl,{ratio:pic.width/pic.height,longCm:b*2.54,shortCm:a*2.54,frame:o.framed==='yes'?null:{style:o.style,hex:o.colour},background:'#3A3A40'},pic);
+    note.textContent=`${a} × ${b} in. The picture is never stretched or cropped; where its shape differs from the size, the mount takes up the difference. The moulding and mount widths are my guesses until you give me yours.`;
+    draw(v);};
+  document.querySelectorAll('#d3 [data-g] span').forEach(el=>{const go=()=>{const g=el.parentNode.dataset.g;el.parentNode.querySelectorAll('span').forEach(k=>k.classList.toggle('on',k===el));
+    if(g==='angle'){[v.yaw,v.pitch]=A[el.dataset.v];v.zoom=1;draw(v);}else{o[g]=el.dataset.v;build();}};
+    el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+  let from=null;const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
+  cv.addEventListener('pointerdown',e=>{from={x:e.clientX,y:e.clientY,yaw:v.yaw,pitch:v.pitch};cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!from)return;v.yaw=clamp(from.yaw+(e.clientX-from.x)/140,-1.45,1.45);v.pitch=clamp(from.pitch+(e.clientY-from.y)/200,-.7,.7);draw(v);});
+  cv.addEventListener('pointerup',()=>{from=null;});
+  cv.addEventListener('wheel',e=>{e.preventDefault();v.zoom=clamp(v.zoom*(e.deltaY<0?1.1:.9),.7,3.5);draw(v);},{passive:false});
+  try{build();}catch(err){note.textContent='3D could not start: '+err.message;}
+}
+
+const body=`
+<div class="panel"><div class="topbar"><div><h1>Uncollos: Home feed, Art, product page, 3D, furniture, orders</h1><p class="lead">A drawing for approval. Nothing here is built unless it says so. The art is drawn by this page; names and prices are samples.</p></div><div class="seg" role="group" aria-label="App look"><button type="button" data-a="look" data-v="dark" aria-pressed="true">App dark</button><button type="button" data-a="look" data-v="light" aria-pressed="false">App light</button></div></div>
+<h3>What changed in this drawing (2026-12-06)</h3><ul>
+<li><b>Home is a news feed</b> of what is going on, like your Serene example: search at the top, then a big featured card (a new album or a film), New albums, Events and tickets, an optional Special offer, New art, Furniture, and a film. Each section has See all. Filter chips (All, Albums, Events, Art, Furniture) narrow the feed.</li>
+<li><b>Art</b> is its own tab: the category row sits high, with an All categories button.</li>
+<li><b>The tab bar is transparent</b> in the position you like. <b>Bookmark</b> replaces the heart, no circle. The share button is gone.</li>
+<li><b>The full product page</b> in three scroll positions, then the <b>3D view</b> (drag to turn, pinch to zoom, Front / Corner / Side).</li>
+<li><b>Furniture</b>: a page in the app, and a Furniture page in the Atelier. <b>Orders</b>: You → Orders, an order's steps, a real Pay page, and an Orders page in the Atelier.</li>
+<li><b>3D page in the Atelier</b> (section 7), to view and test a piece. The frame in it really turns.</li></ul>
+<div class="asks"><h3>For you to answer</h3><ol>
+<li><b>What is an "album"?</b> I used a folder in the Library (for example Harmattan) as an album, so a new folder with new pieces appears under New albums by itself. Right?</li>
+<li><b>The feed's content.</b> Is it automatic (newest albums, next events, newest art, furniture) or do you want to pick what is featured from an Atelier page?</li>
+<li><b>Events tab.</b> I removed the Events tab I added: events now open from the feed. Keep it removed?</li>
+<li><b>Payment.</b> Orders can be saved and shown now, but taking money needs a Paystack (or Flutterwave) account with its secret key in Railway. Until then Pay stays greyed Soon. Which one do you have?</li>
+<li><b>Your frames' real measurements.</b> For each style: how wide and how deep is the moulding, and do you put a mount (the card border) round the print, how wide? 3D is only exact with these.</li>
+<li><b>Furniture in 3D.</b> Each piece needs its own 3D model. Will you have model files, or should we try making them from photos (AI, rough shapes, costs a little per piece)?</li>
+<li><b>Furniture delivery.</b> One delivery fee for furniture in the Shipping page, or the same as art?</li></ol></div></div>
+${sect('1. Home: the feed',[unit('Home',homeFeed('dark',false),'The top of the feed: search, filter chips, the featured card, New albums. The tab bar is clear.'),unit('Home, scrolled',homeFeed('dark',false,455),'Further down: Events and tickets, the optional Special offer, New art, Furniture, Film. Each card opens the album, event, piece or film.'),unit('Home, light',homeFeed('light',false),'Light look.'),unit('Home, no events yet',homeFeed('dark',true,455),'With no events it says so plainly; nothing is faked.')])}
+${sect('2. Art tab and all categories',[unit('Art',artTab('dark'),'The category row sits right under the header, with All categories at its left.'),unit('Art, light',artTab('light'),'Light look.'),unit('All categories',allCats(),'Picture tiles with counts, including Memes, In a room and Furniture.')])}
+${sect('3. The product page (art), top to bottom',[unit('Top',prod1(),'The picture fills the top of the screen. Plain dark back icon, no share button. The 3D view chip opens the 3D view. Sides as thumbnails.'),unit('Middle',prod2(),'Size in inches, frame choices only for unframed pictures, delivery by Silkroad, details.'),unit('Bottom',prod3(),'About, tags, more like this. Bookmark and Add to cart stay on a solid bar.'),unit('3D view',view3d(),'Full screen. Drag to turn, pinch to zoom. A phone that cannot do 3D shows the flat picture and says so.')])}
+${sect('4. Furniture in the app',[unit('Furniture page',furn(),'Pictures to swipe, size in inches (W × D × H), stock left or made to order, colour choices, delivery by Silkroad. No frame choices.')])}
+${sect('5. You, Orders, and Pay',[unit('You',youP(),'Orders and My tickets (Soon) join the list.'),unit('Orders',ordersP(),'Your own orders only, newest first, with the step each has reached.'),unit('One order',orderD(),'The steps, where it goes, and the total the server worked out. Following the rider on a map is Soon.'),unit('Pay',checkout(),'A real address. The delivery fee comes from the server by state. Pay is a Paystack payment; the app waits for the server to confirm. Crypto is Soon.')])}
+<section><h2>6. In the Atelier (staff)</h2><div class="scroller"><div class="row">${unit('Furniture',furnDesk(),'A new page in the sidebar next to Library: pictures, sizes in inches, colours, price, stock or made to order, switch on/off, edit and delete.')}${unit('Orders',ordersDesk(),'Replaces the greyed Sales item. Move an order along; the buyer sees each step.')}</div></div></section>
+<section><h2>7. In the Atelier: the 3D page</h2><div class="scroller"><div class="row">${unit('3D',desk3d(),'A new sidebar page. Frames are working here; furniture is Soon.')}</div></div></section>`;
+document.querySelector('.wrap').innerHTML=body;
+run3d();
+document.querySelectorAll('[data-a="look"]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-a="look"]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.phone[data-flip]').forEach(p=>p.dataset.look=b.dataset.v);}));
+</script></body></html>

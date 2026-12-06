@@ -4,6 +4,7 @@ import { Screen } from '@/components/Screen';
 import { Group, Row } from '@/components/Settings';
 import { Note, Text } from '@/components/ui';
 import { useStore } from '@/lib/store';
+import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
 
 export default function You() {
@@ -13,7 +14,7 @@ export default function You() {
   const name = profile?.name ?? 'Your account';
   return (
     <Screen bottom={false}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 130, gap: 14 }} showsVerticalScrollIndicator={false}>
+      <ScrollView onScroll={navScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, paddingBottom: 130, gap: 14 }} showsVerticalScrollIndicator={false}>
         <Text weight={800} size={24} accessibilityRole="header">You</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
