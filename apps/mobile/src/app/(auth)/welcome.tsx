@@ -3,6 +3,7 @@ import { Image, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { FramedArt } from '@/components/FramedArt';
+import { ArtPicture } from '@/components/Shaped';
 import { Screen } from '@/components/Screen';
 import { Button, Text } from '@/components/ui';
 import { listArtworks } from '@/lib/api';
@@ -27,7 +28,7 @@ export default function Welcome() {
         </View>
         {/* TODO(3D): replace this swaying flat frame with the real three.js frame (see docs/architecture build plan, step 6). */}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          {art && <Animated.View style={sway}><FramedArt art={art} colour="black" style="gallery" width={190} /></Animated.View>}
+          {art && <Animated.View style={sway}>{art.framed ? <View style={{ width: 200 }}><ArtPicture art={art} /></View> : <FramedArt art={art} colour="black" style="gallery" width={190} />}</Animated.View>}
         </View>
         <Animated.View entering={FadeInDown.duration(500)} style={{ gap: 10, paddingBottom: 12 }}>
           <Text weight={900} size={34} style={{ lineHeight: 36, letterSpacing: -0.8 }}>Art for your walls.</Text>

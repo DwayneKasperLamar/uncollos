@@ -47,6 +47,7 @@ class AtelierArtwork(Camel):
     framed: bool = False  # the frame is part of the picture: the app shows it as it is and never adds one
     priced: bool | None = None  # has a price at some size, so the app shows it (None: not known, for an example or before 0008)
     from_price: int | None = None  # the least it costs
+    plain_url: str | None = None  # the art with no frame around it, when one was added
 
 
 class AtelierCategory(Camel):
@@ -70,8 +71,7 @@ def _shape(row: dict) -> AtelierArtwork:
     if out.width_px and out.height_px and out.kind == "print" and not out.framed:  # an example is not printed, and a framed picture is sold as it is: no print advice for either
         if not cfg:
             return out  # prices not set up: no print advice rather than wrong advice
-        cm = catalogue.print_sizes_cm(cfg)
-        fit = photos.fit(out.width_px, out.height_px, out.ratio, cm.get(out.ratio, []), [r for r, v in cm.items() if v])
+        fit = photos.fit(out.width_px, out.height_px, out.ratio, catalogue.print_sizes_cm(cfg, out.ratio), catalogue.print_shapes(cfg))
         out.sizes_total, out.sizes_sharp, out.max_sharp_cm, out.warnings, out.note = fit.sizes_total, fit.sizes_sharp, fit.max_sharp_cm, fit.warnings, fit.note
     return out
 
@@ -91,7 +91,7 @@ def _shape_plain(row: dict) -> AtelierArtwork:
         code=f"UN-{int(number):06d}" if number else None, title_by=by, framed=bool(row.get("is_framed", False)), needs_name=by == "upload" and ai_naming.looks_like_code(row["title"]),
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), category_id=row["category_id"],
         tags=row["tags"] or [], ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], creator_name=row["creator_name"],
-        status=row["status"], kind=row.get("kind", "print"), sort_order=row["sort_order"], width_px=row.get("width_px"), height_px=row.get("height_px"), created_at=row["created_at"],
+        status=row["status"], plain_url=row.get("plain_url"), kind=row.get("kind", "print"), sort_order=row["sort_order"], width_px=row.get("width_px"), height_px=row.get("height_px"), created_at=row["created_at"],
     )
 
 
@@ -157,9 +157,17 @@ def _remove_artworks(rows: list[dict]) -> None:
         cloudinary_store.destroy(f"{cloudinary_store.folder(cloudinary_store.ARTWORKS)}/{r['id']}")
         if r.get("original_path"):
             cloudinary_store.destroy(r["original_path"], private=True)
+        _remove_plain_files(r)
     for public_id in extras:
         cloudinary_store.destroy(public_id)
     catalogue.clear_cache()
+
+
+def _remove_plain_files(row: dict) -> None:
+    if row.get("plain_public_id"):
+        cloudinary_store.destroy(row["plain_public_id"])
+    if row.get("plain_original_path"):
+        cloudinary_store.destroy(row["plain_original_path"], private=True)
 
 
 def _category_exists(category_id: str) -> None:
@@ -238,7 +246,7 @@ def delete_category(category_id: str, with_pictures: bool = Query(False)) -> dic
         raise HTTPException(status_code=404, detail="Not found")
     if not db.select("categories", {"select": "id", "id": f"eq.{category_id}", "limit": "1"}):
         raise HTTPException(status_code=404, detail="Not found")
-    inside = db.select("artworks", {"select": "id,original_path" if db.column_exists("artworks", "original_path") else "id", "category_id": f"eq.{category_id}"})
+    inside = db.select("artworks", {"select": "*", "category_id": f"eq.{category_id}"})  # "*": whichever file columns exist
     if inside and not with_pictures:
         raise HTTPException(status_code=409, detail=f"This folder still has {len(inside)} {'picture' if len(inside) == 1 else 'pictures'}. Move them to another folder first, or delete them with the folder.")
     _remove_artworks(inside)
@@ -267,7 +275,7 @@ def upload_artwork(
     data = file.file.read(photos.MAX_UPLOAD_BYTES + 1)
 
     cfg = _config_or_none()
-    shapes = [r for r, v in catalogue.print_sizes_cm(cfg).items() if v] if cfg else []
+    shapes = catalogue.print_shapes(cfg) if cfg else []
     try:
         done = photos.process(data, shapes)
     except photos.PhotoError as exc:
@@ -354,9 +362,60 @@ def delete_artwork(artwork_id: str, user: CurrentUser = Depends(require_staff)) 
         uuid.UUID(artwork_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="Not found")
-    rows = db.select("artworks", {"select": "id,original_path" if db.column_exists("artworks", "original_path") else "id", "id": f"eq.{artwork_id}", "limit": "1"})
+    rows = db.select("artworks", {"select": "*", "id": f"eq.{artwork_id}", "limit": "1"})
     if not rows:
         raise HTTPException(status_code=404, detail="Not found")
     _remove_artworks(rows)
     log.info("artwork %s deleted by %s", artwork_id, user.email)
     return {"deleted": artwork_id}
+
+
+# ---- plain art: the picture with no frame around it, for pieces whose main picture is a framed photo ----
+NO_PLAIN = {"plain_url": None, "plain_public_id": None, "plain_original_path": None, "plain_width_px": None, "plain_height_px": None}
+
+
+def _plain_target(artwork_id: str) -> dict:
+    try:
+        uuid.UUID(artwork_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Not found")
+    if not db.column_exists("artworks", "plain_url"):
+        raise HTTPException(status_code=409, detail="Plain art needs migration 0016, which the server applies when it starts.")
+    rows = db.select("artworks", {"select": "*", "id": f"eq.{artwork_id}", "limit": "1"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Not found")
+    return rows[0]
+
+
+@router.post("/artworks/{artwork_id}/plain", status_code=201)
+def add_plain_art(artwork_id: str, file: UploadFile = File(...)) -> AtelierArtwork:
+    old = _plain_target(artwork_id)
+    try:
+        done = photos.process(file.file.read(photos.MAX_UPLOAD_BYTES + 1), [])
+    except photos.PhotoError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    name = f"{artwork_id}-plain-{uuid.uuid4().hex[:8]}"  # a new name each time: nothing is ever overwritten
+    shown = cloudinary_store.upload(cloudinary_store.ARTWORKS, name, done.display, "image/jpeg")
+    original = None
+    try:
+        original = cloudinary_store.upload(cloudinary_store.ORIGINALS, name, done.original, done.original_type, private=True)
+        rows = db.update("artworks", {"id": f"eq.{artwork_id}", "select": ATELIER_COLUMNS}, {
+            "plain_url": shown["url"], "plain_public_id": shown["public_id"], "plain_original_path": original["public_id"],
+            "plain_width_px": done.width_px, "plain_height_px": done.height_px})
+    except HTTPException:
+        cloudinary_store.destroy(shown["public_id"])
+        if original:
+            cloudinary_store.destroy(original["public_id"], private=True)
+        raise
+    _remove_plain_files(old)  # only once the new one is saved
+    catalogue.clear_cache()
+    return _shape(rows[0])
+
+
+@router.delete("/artworks/{artwork_id}/plain")
+def remove_plain_art(artwork_id: str) -> AtelierArtwork:
+    old = _plain_target(artwork_id)
+    rows = db.update("artworks", {"id": f"eq.{artwork_id}", "select": ATELIER_COLUMNS}, NO_PLAIN)
+    _remove_plain_files(old)
+    catalogue.clear_cache()
+    return _shape(rows[0])

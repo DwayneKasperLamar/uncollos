@@ -16,8 +16,22 @@ export type Artwork = {
   creatorName: string;
   /** The least it costs, already worked out by the server. A picture with no price is not sent at all. */
   fromPrice: number;
-  /** Sizes this piece is sold in, in inches, smallest first. Only sizes that have a price. */
+  /** Sizes this piece is sold in with a frame, in inches, smallest first. Only sizes that have a price. */
   sizes: [number, number][];
+  /** Which of `sizes` is chosen to begin with. */
+  defaultSize?: number;
+  /** A framed picture with the blank margin around the frame trimmed off, for cards. Its shape is learnt when it loads. */
+  trimmedUrl?: string | null;
+  /** Sizes sold with no frame, with their own prices. Empty: not sold that way. */
+  plainSizes?: [number, number][];
+  plainDefaultSize?: number;
+  plainFromPrice?: number | null;
+  /** The art itself with no frame around it, when the shop has it. */
+  plainUrl?: string | null;
+  plainThumbUrl?: string | null;
+  plainRatio?: [number, number] | null;
+  /** The buyer may type a size: which ways it is sold like that, and the limits for each side. Absent: not offered. */
+  custom?: { framed: boolean; plain: boolean; minIn: number; maxIn: number } | null;
   /** The picture already has its own frame. The app never adds a second one. */
   framed?: boolean;
   /** Other pictures of this same piece (a side, a corner, in a room). Sent only with the one-piece answer; never in the grid. */
@@ -72,7 +86,13 @@ export type ShippingArea = { id: string; name: string; howLong: string; fee: num
 
 /** One thing to buy. Art: a size and a frame (a framed picture ignores the frame choices). Furniture: `furnitureId` is set, `artworkId`
  * is empty and `colour` is the colour's name. The server prices it and checks it can be had. */
-export type Recipe = { artworkId: string; furnitureId?: string; sizeIndex: number; colour: FrameColour; style: FrameStyle };
+export type Recipe = {
+  artworkId: string; furnitureId?: string; sizeIndex: number; colour: FrameColour; style: FrameStyle;
+  /** The print on its own. */
+  noFrame?: boolean;
+  /** The size in inches. When given, the server goes by this rather than by `sizeIndex`, and prices a size that is not listed. */
+  widthIn?: number; heightIn?: number;
+};
 
 export type Quote = {
   /** The size in inches. */
@@ -80,6 +100,7 @@ export type Quote = {
   lines: { label: string; amount: number }[];
   total: number;
   readyInDays: number | null;
+  noFrame?: boolean;
 };
 
 export type CartLine = { recipe: Recipe; qty: number };
@@ -120,4 +141,26 @@ export type Furniture = {
 export type Album = { name: string; count: number; covers: string[]; isNew: boolean };
 
 /** The app's Home: what is new. The server picks and orders everything in it. */
-export type Feed = { albums: Album[]; art: Artwork[]; furniture: Furniture[]; events: AppEvent[]; film?: Film | null };
+export type Feed = {
+  albums: Album[]; art: Artwork[]; furniture: Furniture[]; events: AppEvent[]; film?: Film | null;
+  /** The blocks staff arranged for Home, top first. Empty: the app builds Home from the lists above. */
+  blocks?: HomeBlock[];
+  /** All the art follows at the end of Home. */
+  endless?: boolean;
+};
+
+/** One block of Home. The server has already picked what goes in it. */
+export type HomeBlock = {
+  id: string;
+  kind: 'banner' | 'film' | 'products' | 'albums' | 'events' | 'words';
+  heading: string; line: string; button: string;
+  /** For a banner: what is behind the words. */
+  background: '' | 'wall' | 'photo' | 'film';
+  imageUrl?: string | null; imageRatio?: [number, number] | null;
+  covers: string[]; film?: Film | null;
+  layout: 'row' | 'two' | 'big'; show: 'framed' | 'plain'; source: string;
+  /** The album "See all" opens. */
+  album: string;
+  opens?: { kind: 'none' | 'album' | 'piece' | 'furniture' | 'event'; target: string } | null;
+  art: Artwork[]; furniture: Furniture[]; albums: Album[]; events: AppEvent[];
+};

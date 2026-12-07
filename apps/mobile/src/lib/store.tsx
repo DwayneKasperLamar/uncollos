@@ -32,7 +32,8 @@ type Store = State & {
 const Ctx = createContext<Store | null>(null);
 
 const same = (a: Recipe, b: Recipe) =>
-  a.artworkId === b.artworkId && a.furnitureId === b.furnitureId && a.sizeIndex === b.sizeIndex && a.colour === b.colour && a.style === b.style;
+  a.artworkId === b.artworkId && a.furnitureId === b.furnitureId && a.sizeIndex === b.sizeIndex && a.colour === b.colour && a.style === b.style
+  && !!a.noFrame === !!b.noFrame && a.widthIn === b.widthIn && a.heightIn === b.heightIn;
 
 // Phone-side state only: who is signed in, what is saved, what is in the cart. The sign-in itself is in secure storage (./session).
 // The cart holds recipes, never prices. The server prices them again when you pay.

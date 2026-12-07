@@ -156,6 +156,10 @@
   .evgrid label { display:grid; gap:4px; margin:0; }
   input[type=color] { padding:2px; height:38px; cursor:pointer; }
   .soonbox { opacity:.55; }
+  .szrow { display:grid; grid-template-columns:minmax(120px,1fr) 120px 120px auto; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
+  .blk { display:grid; grid-template-columns:44px minmax(0,1fr) auto auto; gap:12px; align-items:center; }
+  .arrows { display:grid; gap:4px; } .arrows button { padding:2px 8px; font-size:10px; }
+  @media (max-width:640px) { .szrow { grid-template-columns:1fr 1fr; } .blk { grid-template-columns:44px minmax(0,1fr) auto; } .blk > .row { grid-column:2 / -1; } }
   @media (max-width: 820px) {
     .top { padding:12px 14px 0; } .content { padding:14px 14px 120px; min-width:0; }
     .float a, .float button { padding:9px 10px; font-size:12.5px; } .float .count { display:none; }
@@ -183,6 +187,7 @@
   <aside id="side" aria-label="Sections">
     <div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
     <a class="side-link" href="#overview" data-view="overview">Overview</a>
+    <a class="side-link" href="#homepage" data-view="homepage">Home page</a>
     <a class="side-link" href="#upload" data-view="upload">Upload</a>
     <a class="side-link" href="#library" data-view="library">Library <em class="side-count"></em></a>
     <a class="side-link" href="#categories" data-view="categories">Categories</a>
@@ -254,6 +259,21 @@
       </div>
     </section>
 
+    <!-- Home page -->
+    <section id="view-homepage" hidden>
+      <div class="pagehead"><div><h1>Home page</h1><span class="muted">Top of the list is the top of the app's Home. A new block starts switched off.</span></div></div>
+      <p id="hm-banner" class="bad" role="alert" hidden></p>
+      <div id="hm-body" hidden>
+        <div class="card" style="margin-bottom:14px">
+          <div class="row" id="hm-add"><span class="muted">Add a block:</span><button class="small" data-kind="banner">+ Banner</button><button class="small" data-kind="film">+ Film</button><button class="small" data-kind="products">+ Products</button><button class="small" data-kind="albums">+ Albums</button><button class="small" data-kind="events">+ Events</button><button class="small" data-kind="words">+ Words</button></div>
+          <p class="muted" id="hm-state" style="margin:8px 0 0"></p>
+        </div>
+        <p id="hm-msg" class="muted" role="status" style="min-height:18px;margin:0 2px 10px"></p>
+        <div id="hm-list"></div>
+      </div>
+      <div class="about"><b>About this page</b>Home is made of blocks. A Banner is a headline over your photo, a film or pieces hung on a wall, with a button if you like. Products shows art or furniture the server picks, with its own prices. Films are the ones on your Videos page. A switched-on block with nothing to show is left out and says why. Changes reach people the next time they open Home (within about a minute).</div>
+    </section>
+
     <!-- Upload -->
     <section id="view-upload" hidden>
       <div class="pagehead"><div><h1>Upload</h1><span class="muted">Choose a folder. Each folder becomes a category, and every picture is named and saved in one go.</span></div></div>
@@ -312,23 +332,32 @@
           </div>
         </div>
       </div>
-      <div class="about"><b>About this page</b>This is where art goes into Uncollos, the app that sells framed art. Choose a folder: each folder becomes a category (a shelf in the app). A picture appears in the app only when it is switched on and has a price; new pictures start at the starting price for their shape's default size. "Already framed" tells the app the frame is part of the picture, so it never adds a second one. "Name with AI" gives each picture a short title while it uploads. A picture that fails stays in the list with the reason in red, and Retry sends only those.</div>
+      <div class="about"><b>About this page</b>This is where art goes into Uncollos, the app that sells framed art. Choose a folder: each folder becomes a category (a shelf in the app). A picture appears in the app only when it is switched on and has a price; new pictures start at the starting price of each size you have priced. "Already framed" tells the app the frame is part of the picture, so it never adds a second one. "Name with AI" gives each picture a short title while it uploads. A picture that fails stays in the list with the reason in red, and Retry sends only those.</div>
     </section>
 
     <!-- Library -->
     <section id="view-library" hidden>
-      <div class="pagehead"><div><h1 id="lib-title">Library</h1><span class="muted" id="lib-count"></span></div><div class="row"><button type="button" id="lib-back" class="small" hidden>‹ Folders</button><button type="button" id="lib-add" class="small" hidden>Add pictures here</button><div class="seg" id="lib-seg" role="group" aria-label="View" hidden><button type="button" id="mode-list" aria-pressed="true">List</button><button type="button" id="mode-grid" aria-pressed="false">Grid</button></div></div></div>
+      <div class="pagehead"><div><h1 id="lib-title">Library</h1><span class="muted" id="lib-count"></span></div><div class="row"><button type="button" id="lib-back" class="small" hidden>‹ Folders</button><button type="button" id="lib-add" class="small" hidden>Add pictures here</button><button type="button" id="plain-open" class="small">Add plain art</button><div class="seg" id="lib-seg" role="group" aria-label="View" hidden><button type="button" id="mode-list" aria-pressed="true">List</button><button type="button" id="mode-grid" aria-pressed="false">Grid</button></div></div></div>
       <div class="bulk" id="ai-run" hidden>
         <b id="ai-title"></b><span style="flex:1"></span><button id="ai-stop" class="small">Stop</button>
         <progress id="ai-bar" value="0" max="1"></progress>
         <span class="muted" id="ai-note" role="status"></span>
+      </div>
+      <div class="card" id="plain-card" hidden style="margin-bottom:14px">
+        <h2 style="margin:0 0 4px">Art with no frame, many at once</h2>
+        <p class="muted" style="margin:0 0 10px">Choose the files. One named like its piece attaches itself; for the others choose the piece. Nothing is sent until you press Upload.</p>
+        <div class="row"><button id="plain-pick-folder" class="primary">Choose a folder</button><button id="plain-pick">Choose files</button><button id="plain-send" disabled>Upload</button></div>
+        <input id="plain-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><input id="plain-folder" type="file" webkitdirectory multiple hidden>
+        <datalist id="plain-pieces"></datalist>
+        <p id="plain-msg" class="muted" role="status" style="min-height:18px;margin:8px 0"></p>
+        <div id="plain-list" style="max-height:340px;overflow:auto"></div>
       </div>
       <div id="folders"><div class="fgrid" id="foldergrid"></div></div>
       <div id="lib-inside" hidden>
       <div class="toolbar">
         <input id="q" type="search" placeholder="Search by name or tag" aria-label="Search">
         <select id="f-cat" aria-label="Category"></select>
-        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option><option value="example">Examples only</option><option value="needsname">Needs a name</option><option value="nopriced">No price (not in the app)</option><option value="framed">Framed only</option><option value="unframed">Unframed only</option></select>
+        <select id="f-status" aria-label="Status"><option value="">Live and draft</option><option value="live">Live only</option><option value="draft">Draft only</option><option value="warn">With a warning</option><option value="example">Examples only</option><option value="needsname">Needs a name</option><option value="nopriced">No price (not in the app)</option><option value="framed">Framed only</option><option value="unframed">Unframed only</option><option value="noplain">Framed, no plain art</option></select>
       </div>
       <div class="bulk" id="bulk" hidden>
         <b id="bulk-count"></b>
@@ -342,6 +371,7 @@
       <div id="price-bulk" class="bulk" hidden>
         <b>Set a price for the selected pictures</b>
         <select id="pb-size" aria-label="Size" style="width:auto"></select>
+        <select id="pb-list" aria-label="With or without a frame" style="width:auto"><option value="frame">With a frame</option><option value="plain">No frame</option></select>
         <input id="pb-amount" type="number" min="0" step="100" placeholder="₦ price" aria-label="Price in naira" style="width:140px">
         <button id="pb-save" class="small primary">Save price</button><button id="pb-cancel" class="small">Cancel</button><span class="muted" id="pb-msg" role="status"></span>
       </div>
@@ -366,22 +396,31 @@
 
     <!-- Prices and sizes -->
     <section id="view-prices" hidden>
-      <div class="pagehead"><div><h1>Prices and sizes</h1><span class="muted">Every price is yours. Naira, set per size. A box left empty means that size is not for sale.</span></div>
-        <div class="seg" role="group" aria-label="Which pictures"><button type="button" id="pl-unframed" aria-pressed="true">Unframed pictures</button><button type="button" id="pl-framed" aria-pressed="false">Framed pictures</button></div></div>
+      <div class="pagehead"><div><h1>Prices and sizes</h1><span class="muted">One list of sizes for every piece. Naira. A box left empty means that size is not for sale.</span></div>
+        <div class="seg" role="group" aria-label="With or without a frame"><button type="button" id="pl-with" aria-pressed="true">With a frame</button><button type="button" id="pl-plain" aria-pressed="false">No frame</button></div></div>
       <p id="pr-banner" class="bad" role="alert" hidden></p>
       <div id="pr-body" hidden>
-        <div class="tabs" id="pr-tabs"></div>
+        <div class="card" style="margin-bottom:14px"><h2>Sizes</h2><div id="pr-sizes"></div></div>
+        <div class="card" style="margin-bottom:14px"><h2 id="pr-grid-title">Price with a frame</h2><div class="ptable" id="pr-grid"></div><p id="pr-msg" class="muted" role="status" style="margin:8px 0 0;min-height:18px"></p></div>
         <div class="card" style="margin-bottom:14px">
-          <div class="row" style="justify-content:space-between"><h2 style="margin:0">Sizes for this shape</h2><button id="pr-sizes-toggle" class="small" aria-expanded="false">Edit sizes ▾</button></div>
-          <div id="pr-sizes" hidden style="margin-top:10px"></div>
+          <div class="row" style="justify-content:space-between"><h2 style="margin:0">Any other size</h2><label class="switch"><input type="checkbox" id="own-on" role="switch"><span>Let people type their own size</span></label></div>
+          <div class="evgrid" style="margin-top:10px">
+            <label class="muted">With a frame, per square foot<input type="number" id="own-framed" min="1" step="500" placeholder="₦"></label>
+            <label class="muted">No frame, per square foot<input type="number" id="own-plain" min="1" step="500" placeholder="₦"></label>
+            <label class="muted">Smallest price<input type="number" id="own-small" min="0" step="500" placeholder="₦"></label>
+            <label class="muted">Shortest side (in)<input type="number" id="own-min" min="1" max="200" step="1"></label>
+            <label class="muted">Longest side you can make (in)<input type="number" id="own-max" min="1" max="200" step="1"></label>
+            <button class="primary" id="own-save">Save</button>
+          </div>
+          <p class="muted" id="own-example" style="margin:8px 0 0"></p>
+          <p id="own-msg" class="muted" role="status" style="min-height:18px;margin:6px 0 0"></p>
         </div>
-        <div class="card" style="margin-bottom:14px"><div class="ptable" id="pr-grid"></div><p id="pr-msg" class="muted" role="status" style="margin:8px 0 0;min-height:18px"></p></div>
         <div class="two even" id="pr-frames">
-          <div class="card"><h2>Frame styles</h2><p class="muted" style="margin:0 0 8px">Extra naira added to an unframed picture, for each style at each size. Empty adds nothing.</p><div class="ptable" id="pr-styles"></div></div>
+          <div class="card"><h2>Frame styles</h2><p class="muted" style="margin:0 0 8px">Extra naira for a style at a size, on pictures the app frames (not on framed photos). Empty adds nothing.</p><div class="ptable" id="pr-styles"></div></div>
           <div class="card"><h2>Frame colours</h2><p class="muted" style="margin:0 0 8px">Extra naira for the colour, the same at every size.</p><div id="pr-colours" style="display:grid;gap:8px;max-width:340px"></div></div>
         </div>
       </div>
-      <div class="about"><b>About this page</b>This is the price list for Uncollos. Pictures that already have a frame (Framed) and pictures the app frames for the customer (Unframed) have separate lists: switch at the top. Each shape of picture (4:5, 2:3 and so on) has its own sizes in inches. The top row, "Every category", is the starting price. A category row overrides it for that whole shelf, and a price set on one picture (in the Library) overrides the category. Frame style and colour add to the price of unframed pictures only. 3D view is free and on every artwork. Prices save as you type.</div>
+      <div class="about"><b>About this page</b>Every size here is offered on every piece, turned to suit it: 16 × 20 on a wide picture reads 20 × 16. The art is always shown and printed whole; where its shape differs from the size, white fills the rest. Switch at the top between the price with a frame and with no frame. The top row, "Every category", is the starting price; a category row overrides it, and a price set on one picture (in the Library) overrides both. No frame is only offered on pieces that have art without a frame. Prices save as you type.</div>
     </section>
 
     <!-- Unpriced -->
@@ -592,6 +631,7 @@
 
   </div>
   <div class="more" id="more" hidden>
+    <a href="#homepage" data-view="homepage">Home page</a>
     <a href="#furniture" data-view="furniture">Furniture</a>
     <a href="#3d" data-view="3d">3D test</a>
     <a href="#prices" data-view="prices">Prices and sizes</a>

@@ -1,4 +1,5 @@
-"""The app's Home: a feed of what is new. The server decides what is in it; nothing is picked or made up by the phone.
+"""The app's Home: the blocks staff arranged in the Atelier, or (with none switched on) a feed of what is new. The server decides
+what is in it; nothing is picked or made up by the phone.
 
 An "album" is a Library folder (a category) that has pieces for sale. New albums come first: the folder whose newest piece is newest."""
 
@@ -6,18 +7,12 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from app import catalogue, cloudinary_store, events, furniture, media
+from app import blocks, catalogue, events, furniture, media
+from app.blocks import Album, Block
 from app.catalogue import Artwork, Camel
 
 NEW_FOR_DAYS = 14
 CACHE_SECONDS = 60
-
-
-class Album(Camel):
-    name: str
-    count: int
-    covers: list[str]  # small copies of its newest pictures, up to four
-    is_new: bool
 
 
 class Feed(Camel):
@@ -26,10 +21,12 @@ class Feed(Camel):
     furniture: list[furniture.FurnitureOut]
     events: list[events.EventOut]
     film: media.VideoOut | None = None
+    blocks: list[Block] = []  # staff's own arrangement; empty: the app builds Home from the lists above
+    endless: bool = True  # all the art follows, in two columns
 
 
 _lock = threading.Lock()
-_cached: tuple[float, list[Album], list[Artwork]] | None = None
+_cached: tuple[float, blocks.Shelves, list[Artwork]] | None = None
 
 
 def clear_cache() -> None:
@@ -38,7 +35,7 @@ def clear_cache() -> None:
         _cached = None
 
 
-def _shelves() -> tuple[list[Album], list[Artwork]]:
+def _shelves() -> tuple[blocks.Shelves, list[Artwork]]:
     """Reads every piece for sale (a moment's work), so it is kept for a minute."""
     global _cached
     with _lock:
@@ -57,20 +54,27 @@ def _shelves() -> tuple[list[Album], list[Artwork]]:
         mine = by_category.get(category["id"])
         if not category["is_published"] or not mine:
             continue
-        covers = [cloudinary_store.sized(r["image_url"], catalogue.THUMB_WIDTH) or r["image_url"] for r in mine if r.get("image_url")][:4]
-        albums.append((mine[0].get("created_at") or "", Album(name=category["name"], count=len(mine), covers=covers, is_new=(mine[0].get("created_at") or "") >= recent)))
-    ordered = [a for _, a in sorted(albums, key=lambda pair: pair[0], reverse=True)]
+        covers = [catalogue.thumb(r) or r["image_url"] for r in mine if r.get("image_url")][:4]
+        albums.append((mine[0].get("created_at") or "", category["id"], Album(name=category["name"], count=len(mine), covers=covers, is_new=(mine[0].get("created_at") or "") >= recent)))
+    ordered = {category_id: album for _, category_id, album in sorted(albums, key=lambda entry: entry[0], reverse=True)}
+    shelves = blocks.Shelves(cfg, rows, ordered)
     newest = catalogue._shape(rows[:12], cfg)
     with _lock:
-        _cached = (time.monotonic(), ordered, newest)
-    return ordered, newest
+        _cached = (time.monotonic(), shelves, newest)
+    return shelves, newest
 
 
 def list_albums() -> list[Album]:
+    return list(_shelves()[0].albums.values())
+
+
+def shelves() -> blocks.Shelves:
     return _shelves()[0]
 
 
 def home() -> Feed:
-    albums, newest = _shelves()
+    on_sale, newest = _shelves()
     films = media.list_videos(1)
-    return Feed(albums=albums, art=newest, furniture=furniture.list_public(8), events=events.list_public(), film=films[0] if films else None)
+    arranged, endless = blocks.home(on_sale)
+    return Feed(albums=list(on_sale.albums.values()), art=newest, furniture=furniture.list_public(8), events=events.list_public(),
+                film=films[0] if films else None, blocks=arranged, endless=endless)

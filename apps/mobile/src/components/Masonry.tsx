@@ -2,6 +2,7 @@ import { type ReactElement } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { ArtImage } from './ArtImage';
+import { ArtPicture } from './Shaped';
 import { Icon } from './icons';
 import { Text, money, tap } from './ui';
 import { navScroll } from '@/lib/nav';
@@ -30,9 +31,11 @@ type GridProps<T> = {
   tapsKeepKeyboard?: boolean;
   /** Shown above the first row, scrolling with the pictures (for example the events on Home). */
   header?: ReactElement | null;
+  /** The header runs the full width of the screen (it has its own margins). */
+  edgeHeader?: boolean;
 };
 
-function Grid<T extends { id: string }>({ items, renderCard, onEndReached, loadingMore, refreshing, onRefresh, bottomPad = 120, tapsKeepKeyboard, header }: GridProps<T>) {
+function Grid<T extends { id: string }>({ items, renderCard, onEndReached, loadingMore, refreshing, onRefresh, bottomPad = 120, tapsKeepKeyboard, header, edgeHeader }: GridProps<T>) {
   const { c } = useTheme();
   return (
     <FlashList
@@ -46,7 +49,7 @@ function Grid<T extends { id: string }>({ items, renderCard, onEndReached, loadi
       showsVerticalScrollIndicator={false}
       onScroll={navScroll}
       scrollEventThrottle={16}
-      ListHeaderComponent={header}
+      ListHeaderComponent={header && edgeHeader ? <View style={{ marginHorizontal: GAP / 2 - SIDE, marginBottom: 6 }}>{header}</View> : header}
       onEndReached={onEndReached}
       onEndReachedThreshold={1.2}
       keyboardShouldPersistTaps={tapsKeepKeyboard ? 'handled' : undefined}
@@ -61,13 +64,10 @@ export function Masonry({ items, saved, onOpen, onToggleSave, ...rest }: { items
 }
 
 function Card({ art, saved, onOpen, onToggleSave }: { art: Artwork; saved: boolean; onOpen: () => void; onToggleSave: () => void }) {
-  const { c } = useTheme();
   return (
     <View>
       <Pressable accessibilityRole="button" accessibilityLabel={`${art.title}, from ${money(art.fromPrice)}`} onPress={onOpen} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-        <View style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.soft }}>
-          <ArtImage art={art} small />
-        </View>
+        <ArtPicture art={art} />
         <Text weight={700} size={12} style={{ marginTop: 6 }} lines={1}>{art.title}</Text>
         <Text weight={500} size={11} color="muted">from {money(art.fromPrice)}</Text>
       </Pressable>

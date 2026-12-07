@@ -27,6 +27,7 @@ log = logging.getLogger("uncollos.cloudinary")
 
 ARTWORKS = "artworks"
 ORIGINALS = "originals"
+HOME = "home"  # photos staff put on the app's Home
 
 _client = httpx.Client(timeout=90)
 
@@ -35,11 +36,12 @@ def configured() -> bool:
     return bool(settings.cloudinary_cloud_name and settings.cloudinary_api_key and settings.cloudinary_api_secret)
 
 
-def sized(url: str | None, width: int) -> str | None:
+def sized(url: str | None, width: int, trim: bool = False) -> str | None:
     """A smaller copy of one of our own pictures for lists, made by Cloudinary on the fly (a 1600 px picture is far too heavy
     for a grid of small cards). Anything that is not a Cloudinary address has no smaller copy: None, and the full picture is used."""
     if url and "res.cloudinary.com" in url and "/upload/" in url:
-        return url.replace("/upload/", f"/upload/w_{width},c_limit,q_auto,f_auto/", 1)
+        cut = "e_trim:12/" if trim else ""  # takes away a plain border of one colour (the white around a framed mock-up)
+        return url.replace("/upload/", f"/upload/{cut}w_{width},c_limit,q_auto,f_auto/", 1)
     return None
 
 

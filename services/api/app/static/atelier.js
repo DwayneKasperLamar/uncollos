@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications'];
+  const VIEWS = ['overview', 'homepage', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -91,6 +91,7 @@
     closeMore(); if (typeof closePanel === 'function') closePanel();
     document.querySelectorAll('[data-view]').forEach((a) => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (v === 'upload') showAi();
+    if (v === 'homepage') showHome();
     if (v === 'prices') showPrices();
     if (v === 'unpriced') showUnpriced();
     if (v === 'frames') showFrames();
@@ -159,7 +160,7 @@
   }
   function filtered() {
     const q = $('q').value.trim().toLowerCase(), c = $('f-cat').value, s = $('f-status').value;
-    const byStatus = (a) => (s === 'warn' ? !!(a.warnings && a.warnings.length) : s === 'example' ? a.kind === 'example' : s === 'needsname' ? !!a.needsName : s === 'nopriced' ? a.kind === 'print' && a.priced === false : s === 'framed' ? a.kind === 'print' && !!a.framed : s === 'unframed' ? a.kind === 'print' && !a.framed : a.status === s);
+    const byStatus = (a) => (s === 'warn' ? !!(a.warnings && a.warnings.length) : s === 'example' ? a.kind === 'example' : s === 'needsname' ? !!a.needsName : s === 'nopriced' ? a.kind === 'print' && a.priced === false : s === 'framed' ? a.kind === 'print' && !!a.framed : s === 'unframed' ? a.kind === 'print' && !a.framed : s === 'noplain' ? a.kind === 'print' && !!a.framed && !a.plainUrl : a.status === s);
     return items.filter((a) => (!c || a.categoryId === c) && (!s || byStatus(a)) && (!q || `${a.title} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
   }
   ['q', 'f-cat', 'f-status'].forEach((id) => $(id).addEventListener('input', () => { libShown = SHOW_STEP; renderLibrary(); }));
@@ -247,7 +248,7 @@
     const live = el('input', { type: 'checkbox', checked: a.status === 'live', role: 'switch', ariaLabel: a.status === 'live' ? `${a.title} is in the app (press to hide)` : `${a.title} is hidden (press to show)` });
     const sw = el('label', { className: 'switch', title: a.status === 'live' ? 'In the app' : 'Hidden' }, live);
     const row = el('div', { className: `lrow${selected.has(a.id) ? ' pick' : ''}${openId === a.id ? ' open' : ''}` }, pick, thumb, title, cat,
-      el('span', { className: 'hide-narrow' }, a.kind === 'example' ? el('span', { className: 'badge', textContent: 'Example' }) : el('span', { className: 'badge', textContent: a.framed ? 'Framed' : 'Unframed' })),
+      el('span', { className: 'hide-narrow' }, a.kind === 'example' ? el('span', { className: 'badge', textContent: 'Example' }) : el('span', { className: 'badge', textContent: a.framed ? (a.plainUrl ? 'Framed + plain' : 'Framed') : 'Unframed' })),
       priceCell(a), el('span', { className: 'cell-muted hide-narrow', textContent: a.code || '' }), sw);
     row.dataset.id = a.id;
     const save = async (change) => {
@@ -321,17 +322,39 @@
       el('div', { className: 'row', style: 'justify-content:space-between' }, el('h2', { style: 'margin:0;overflow:hidden;text-overflow:ellipsis', textContent: a.title }), close),
       el('div', { className: 'muted', textContent: `${a.code || 'no code'} · ${a.category} · ${a.ratio[0]}:${a.ratio[1]}${a.widthPx ? ` · ${a.widthPx}×${a.heightPx}px` : ''}` }),
       a.imageUrl ? el('img', { className: 'thumb', src: a.imageUrl, alt: a.title, style: 'aspect-ratio:4/3' }) : '',
+      a.kind === 'example' ? '' : plainBox(a, () => loadPicturePrices(a, prices, msg)),
       a.kind === 'example' ? '' : pictureBox(a),
       el('label', { className: 'switch' }, framed, el('span', { textContent: 'Already framed (the frame is in the picture)' })),
       el('label', { className: 'switch' }, live, el('span', { textContent: 'In the app (it also needs a price)' })),
       el('div', {}, el('label', { textContent: 'Tags' }), tags),
-      el('h2', { style: 'margin:6px 0 0', textContent: `Price of this picture (${a.framed ? 'framed' : 'unframed'} list)` }),
+      el('h2', { style: 'margin:6px 0 0', textContent: 'Price of this picture' }),
       el('p', { className: 'muted', style: 'margin:0', textContent: 'Leave a box empty to use its category price, then the starting price. Type a price to give this picture its own.' }),
       prices, msg,
       el('p', { className: 'muted', style: 'margin:0', textContent: '3D view is on for every artwork and costs nothing.' }),
       del);
     if (a.kind === 'example') prices.replaceChildren(el('span', { className: 'muted', textContent: 'An example is never sold, so it has no price.' }));
     else loadPicturePrices(a, prices, msg);
+  }
+  // ---- the art with no frame around it: what people see and get when they buy with no frame ----
+  function plainBox(a, changed) {
+    const msg = el('div', { className: 'muted', role: 'status', style: 'min-height:18px' });
+    const holder = el('div', { style: 'display:grid;gap:8px' });
+    const run = async (promise, done) => {
+      msg.className = 'muted'; msg.textContent = 'Saving…';
+      try { Object.assign(a, await promise); draw(); msg.className = 'good'; msg.textContent = done; renderLibraryKeepScroll(); changed(); }
+      catch (e) { msg.className = 'bad'; msg.textContent = e.message; }
+    };
+    function draw() {
+      const file = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', ariaLabel: 'Choose the art with no frame' });
+      file.addEventListener('change', () => { if (!file.files[0]) return; const form = new FormData(); form.append('file', file.files[0]); run(api(`/v1/atelier/artworks/${a.id}/plain`, { method: 'POST', body: form }), 'Plain art saved.'); });
+      const remove = el('button', { className: 'small', textContent: 'Remove plain art', style: 'justify-self:start' });
+      remove.addEventListener('click', () => { if (confirm('Remove the plain art?')) run(api(`/v1/atelier/artworks/${a.id}/plain`, { method: 'DELETE' }), 'Removed.'); });
+      holder.replaceChildren(
+        el('div', { className: 'muted', textContent: a.plainUrl ? 'This is what a person gets with no frame.' : a.framed ? 'This picture has its frame in it. Add the art file to sell it with no frame too.' : 'This picture has no frame in it, so it is also what gets printed. Add a file only if you have a cleaner one.' }),
+        a.plainUrl ? el('img', { className: 'thumb', src: a.plainUrl, alt: `${a.title}, no frame` }) : '', file, a.plainUrl ? remove : '');
+    }
+    draw();
+    return el('div', { style: 'display:grid;gap:8px' }, el('h2', { style: 'margin:6px 0 0', textContent: 'Art with no frame' }), holder, msg);
   }
   // ---- the other pictures of one piece (a side, a corner, in a room): up to 5 more, never in the shop grid ----
   const SIDE_NAMES = ['Front', 'Side', 'Corner', 'Back', 'Detail', 'In a room', 'Other'];
@@ -374,16 +397,18 @@
   async function loadPicturePrices(a, box, msg) {
     try {
       const p = await api(`/v1/atelier/artworks/${a.id}/prices`);
-      if (!p.sizes.length) { box.replaceChildren(el('span', { className: 'muted', textContent: `No sizes are set for the shape ${a.ratio[0]}:${a.ratio[1]}. Add some in Prices and sizes.` })); return; }
-      box.replaceChildren(...p.sizes.map((s) => {
-        const input = el('input', { type: 'number', min: 0, step: 100, className: `cellin${s.own != null ? ' own' : ''}`, value: s.own != null ? String(s.own) : '', placeholder: s.inherited != null ? `${money(s.inherited)} (${s.inheritedFrom === 'category' ? 'its category' : 'starting price'})` : 'not for sale', ariaLabel: `Price for ${s.label}` });
+      if (!p.sizes.length) { box.replaceChildren(el('span', { className: 'muted', textContent: 'No sizes yet. Add some in Prices and sizes.' })); return; }
+      const rows = (sizes, plain) => sizes.map((s) => {
+        const input = el('input', { type: 'number', min: 0, step: 100, className: `cellin${s.own != null ? ' own' : ''}`, value: s.own != null ? String(s.own) : '', placeholder: s.inherited != null ? `${money(s.inherited)} (${s.inheritedFrom === 'category' ? 'its category' : 'starting price'})` : 'not for sale', ariaLabel: `Price for ${s.label}${plain ? ' with no frame' : ''}` });
         input.addEventListener('change', async () => {
           msg.className = 'muted'; msg.textContent = 'Saving price…';
-          try { await api('/v1/atelier/prices', json('PUT', { cells: [{ sizeId: s.id, framed: p.framed, artworkId: a.id, amount: input.value === '' ? null : Math.round(Number(input.value)) }] })); await loadItems(); renderStats(); renderLibraryKeepScroll(); msg.className = 'good'; msg.textContent = 'Price saved.'; loadPicturePrices(items.find((x) => x.id === a.id) || a, box, msg); }
+          try { await api('/v1/atelier/prices', json('PUT', { cells: [{ sizeId: s.id, framed: plain ? false : p.framed, plain, artworkId: a.id, amount: input.value === '' ? null : Math.round(Number(input.value)) }] })); await loadItems(); renderStats(); renderLibraryKeepScroll(); msg.className = 'good'; msg.textContent = 'Price saved.'; loadPicturePrices(items.find((x) => x.id === a.id) || a, box, msg); }
           catch (e) { msg.className = 'bad'; msg.textContent = e.message; }
         });
-        return el('div', { style: 'display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center' }, el('span', { textContent: s.label + (s.published ? '' : ' (hidden)') }), input, s.own != null ? el('span', { className: 'badge live', textContent: 'Own' }) : el('span'));
-      }));
+        return el('div', { style: 'display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center' }, el('span', { textContent: s.label + (s.published ? '' : ' (hidden)') }), input, s.own != null ? el('span', { className: 'badge live', textContent: 'Own' }) : el('span'));
+      });
+      box.replaceChildren(el('b', { textContent: 'With a frame' }), ...rows(p.sizes, false),
+        el('b', { textContent: 'No frame' }), ...(p.plainSizes ? rows(p.plainSizes, true) : [el('span', { className: 'muted', textContent: 'Add the art with no frame above first.' })]));
     } catch (e) { box.replaceChildren(el('span', { className: 'bad', textContent: e.message })); }
   }
 
@@ -391,19 +416,19 @@
   $('bulk-price').addEventListener('click', async () => {
     $('price-bulk').hidden = false; $('pb-msg').textContent = '';
     try { await loadPrices(); } catch (e) { $('pb-msg').className = 'bad'; $('pb-msg').textContent = e.message; return; }
-    if (!pr.ready) { $('pb-msg').className = 'bad'; $('pb-msg').textContent = 'The price list needs migration 0008 first.'; return; }
-    $('pb-size').replaceChildren(...pr.shapes.flatMap((sh) => sh.sizes.map((s) => el('option', { value: s.id, textContent: `${s.label} (${sh.ratio[0]}:${sh.ratio[1]})` }))));
+    if (!pr.ready) { $('pb-msg').className = 'bad'; $('pb-msg').textContent = 'The size list is not set up yet. Wait a minute, then try again.'; return; }
+    $('pb-size').replaceChildren(...pr.sizes.map((s) => el('option', { value: s.id, textContent: s.label, selected: s.isDefault })));
   });
   $('pb-cancel').addEventListener('click', () => { $('price-bulk').hidden = true; });
   $('pb-save').addEventListener('click', async () => {
-    const sizeId = $('pb-size').value, amount = $('pb-amount').value === '' ? null : Math.round(Number($('pb-amount').value)), msg = $('pb-msg');
-    const shape = pr.shapes.find((sh) => sh.sizes.some((s) => s.id === sizeId)); if (!shape) return;
-    const chosen = [...selected].map((id) => items.find((x) => x.id === id)).filter((a) => a && a.kind === 'print' && a.ratio[0] === shape.ratio[0] && a.ratio[1] === shape.ratio[1]);
-    if (!chosen.length) { msg.className = 'bad'; msg.textContent = `None of the ticked pictures has the shape ${shape.ratio[0]}:${shape.ratio[1]}.`; return; }
+    const sizeId = $('pb-size').value, amount = $('pb-amount').value === '' ? null : Math.round(Number($('pb-amount').value)), plain = $('pb-list').value === 'plain', msg = $('pb-msg');
+    if (!sizeId) return;
+    const chosen = [...selected].map((id) => items.find((x) => x.id === id)).filter((a) => a && a.kind === 'print');
+    if (!chosen.length) { msg.className = 'bad'; msg.textContent = 'None of the ticked pictures is sold (examples have no price).'; return; }
     msg.className = 'muted'; msg.textContent = 'Saving…'; $('pb-save').disabled = true;
     try {
-      for (let i = 0; i < chosen.length; i += 200) await api('/v1/atelier/prices', json('PUT', { cells: chosen.slice(i, i + 200).map((a) => ({ sizeId, framed: !!a.framed, artworkId: a.id, amount })) }));
-      await loadItems(); renderStats(); renderLibrary(); msg.className = 'good'; msg.textContent = `Price set on ${plural(chosen.length, 'picture', 'pictures')}${chosen.length < selected.size ? ` (${selected.size - chosen.length} skipped: another shape, or an example)` : ''}.`;
+      for (let i = 0; i < chosen.length; i += 200) await api('/v1/atelier/prices', json('PUT', { cells: chosen.slice(i, i + 200).map((a) => ({ sizeId, framed: plain ? false : !!a.framed, plain, artworkId: a.id, amount })) }));
+      await loadItems(); renderStats(); renderLibrary(); msg.className = 'good'; msg.textContent = `Price set on ${plural(chosen.length, 'picture', 'pictures')}${chosen.length < selected.size ? ` (${selected.size - chosen.length} skipped: examples)` : ''}.`;
     } catch (e) { msg.className = 'bad'; msg.textContent = e.message; }
     $('pb-save').disabled = false;
   });
@@ -898,12 +923,14 @@
 
   // ================= prices and sizes =================
   // Every price is typed by Dwayne. The server keeps them and works out what a customer pays; this page only edits the numbers.
-  let pr = { ready: false, shapes: [], categories: [], starting: {}, byCategory: {}, styles: [], colours: [], styleExtras: {}, colourExtras: {} };
-  let prFramed = false, prShape = 0;
+  // One list of sizes serves every piece, each with a price "with frame" and one with "no frame".
+  let pr = { ready: false, sizes: [], categories: [], starting: {}, byCategory: {}, styles: [], colours: [], styleExtras: {}, colourExtras: {}, ownSize: {} };
+  let prPlain = false;
   async function loadPrices() { pr = await api('/v1/atelier/prices'); return pr; }
-  const shapeName = (r) => `${r[0]}:${r[1]} ${r[0] === r[1] ? 'square' : r[0] < r[1] ? 'portrait' : 'landscape'}`;
   const prMsg = (text, cls = 'muted') => { $('pr-msg').className = cls; $('pr-msg').textContent = text; };
-  const kind = () => (prFramed ? 'framed' : 'unframed');
+  const feet = (s) => (s.widthIn % 12 === 0 && s.heightIn % 12 === 0 ? ` (${s.widthIn / 12} × ${s.heightIn / 12} ft)` : '');
+  // "With frame" is two lists underneath (framed photos, and pictures the app frames); one number fills both.
+  const listed = (trio) => (!trio ? null : prPlain ? trio.plain : trio.framed ?? trio.unframed);
   function priceInput(value, placeholder, onSave, label) {
     const input = el('input', { type: 'number', min: 0, step: 100, className: `cellin${value != null ? ' own' : ''}`, value: value != null ? String(value) : '', placeholder: placeholder || '', ariaLabel: label });
     input.addEventListener('change', async () => {
@@ -916,53 +943,78 @@
     return input;
   }
   async function savePrice(sizeId, categoryId, amount) {
-    await api('/v1/atelier/prices', json('PUT', { cells: [{ sizeId, framed: prFramed, categoryId: categoryId || null, amount }] }));
+    const base = { sizeId, categoryId: categoryId || null, amount };
+    const cells = prPlain ? [{ ...base, plain: true }] : [{ ...base, framed: true }, { ...base, framed: false }];
+    await api('/v1/atelier/prices', json('PUT', { cells }));
     await loadPrices(); renderPricesGrid(); loadItems().then(() => { renderStats(); renderLibraryKeepScroll(); });
   }
   function renderPrices() {
     const banner = $('pr-banner');
     banner.hidden = pr.ready; $('pr-body').hidden = !pr.ready;
-    if (!pr.ready) { banner.textContent = 'The price list is not set up yet. Run migration 0008_price_list.sql in Supabase (SQL Editor), then reload this page.'; return; }
-    $('pl-unframed').setAttribute('aria-pressed', String(!prFramed)); $('pl-framed').setAttribute('aria-pressed', String(prFramed));
-    if (prShape >= pr.shapes.length) prShape = 0;
-    $('pr-tabs').replaceChildren(...pr.shapes.map((sh, i) => { const b = el('button', { type: 'button', textContent: shapeName(sh.ratio) }); b.setAttribute('aria-pressed', String(i === prShape)); b.addEventListener('click', () => { prShape = i; renderPrices(); }); return b; }));
-    renderSizes(); renderPricesGrid();
+    if (!pr.ready) { banner.textContent = 'The size list is not set up yet. The server sets it up when it starts: wait a minute, then reload this page.'; return; }
+    $('pl-with').setAttribute('aria-pressed', String(!prPlain)); $('pl-plain').setAttribute('aria-pressed', String(prPlain));
+    renderSizes(); renderPricesGrid(); renderOwnSize();
+  }
+  async function sizeChange(path, options, done) {
+    try { await api(path, options); await loadPrices(); renderPrices(); prMsg(done, 'good'); loadItems().then(() => { renderStats(); renderLibraryKeepScroll(); }); }
+    catch (e) { prMsg(e.message, 'bad'); renderSizes(); }
   }
   function renderSizes() {
-    const sh = pr.shapes[prShape], box = $('pr-sizes');
-    const rows = sh.sizes.map((s) => {
+    const rows = pr.sizes.map((s) => {
       const pub = el('input', { type: 'checkbox', checked: s.published, role: 'switch', ariaLabel: `${s.label} published` });
-      pub.addEventListener('change', async () => { try { await api(`/v1/atelier/sizes/${s.id}`, json('PATCH', { published: pub.checked })); await loadPrices(); renderPrices(); prMsg(pub.checked ? 'Size published.' : 'Size hidden: it is not offered in the app.', 'good'); } catch (e) { pub.checked = !pub.checked; prMsg(e.message, 'bad'); } });
+      pub.addEventListener('change', () => sizeChange(`/v1/atelier/sizes/${s.id}`, json('PATCH', { published: pub.checked }), pub.checked ? 'Size published.' : 'Size hidden: it is not offered in the app.'));
       const def = s.isDefault ? el('span', { className: 'badge live', textContent: 'Default' }) : el('button', { className: 'small', textContent: 'Make default' });
-      if (!s.isDefault) def.addEventListener('click', async () => { try { await api(`/v1/atelier/sizes/${s.id}`, json('PATCH', { isDefault: true })); await loadPrices(); renderPrices(); } catch (e) { prMsg(e.message, 'bad'); } });
-      return el('div', { className: 'row', style: 'justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)' }, el('b', { textContent: s.label }), el('label', { className: 'switch' }, pub, el('span', { textContent: s.published ? 'Published' : 'Hidden' })), def);
+      if (!s.isDefault) def.addEventListener('click', () => sizeChange(`/v1/atelier/sizes/${s.id}`, json('PATCH', { isDefault: true }), `${s.label} is now the default.`));
+      const remove = el('button', { className: 'small', textContent: 'Remove', disabled: s.isDefault });
+      remove.addEventListener('click', () => { if (confirm(`Remove ${s.label} and its prices?`)) sizeChange(`/v1/atelier/sizes/${s.id}`, { method: 'DELETE' }, 'Size removed.'); });
+      return el('div', { className: 'szrow' }, el('b', { textContent: s.label + feet(s) }), el('label', { className: 'switch' }, pub, el('span', { textContent: s.published ? 'Published' : 'Hidden' })), def, remove);
     });
     const w = el('input', { type: 'number', min: 1, step: 0.5, placeholder: 'width', ariaLabel: 'Width in inches', style: 'width:90px' }), h = el('input', { type: 'number', min: 1, step: 0.5, placeholder: 'height', ariaLabel: 'Height in inches', style: 'width:90px' });
     const add = el('button', { className: 'small primary', textContent: 'Add size' });
-    add.addEventListener('click', async () => { try { await api('/v1/atelier/sizes', json('POST', { ratio: sh.ratio, widthIn: Number(w.value), heightIn: Number(h.value) })); await loadPrices(); renderPrices(); $('pr-sizes').hidden = false; prMsg('Size added. Give it a price below.', 'good'); } catch (e) { prMsg(e.message, 'bad'); } });
-    box.replaceChildren(...rows, el('div', { className: 'row', style: 'margin-top:10px' }, el('span', { className: 'muted', textContent: `Add a size for ${shapeName(sh.ratio)} (inches):` }), w, el('span', { textContent: '×' }), h, add));
+    add.addEventListener('click', () => sizeChange('/v1/atelier/sizes', json('POST', { widthIn: Number(w.value), heightIn: Number(h.value) }), 'Size added. Give it a price below.'));
+    $('pr-sizes').replaceChildren(...rows, el('div', { className: 'row', style: 'margin-top:10px' }, el('span', { className: 'muted', textContent: 'Add any size, in inches:' }), w, el('span', { textContent: '×' }), h, add));
   }
-  $('pr-sizes-toggle').addEventListener('click', () => { const open = $('pr-sizes').hidden; $('pr-sizes').hidden = !open; $('pr-sizes-toggle').setAttribute('aria-expanded', String(open)); $('pr-sizes-toggle').textContent = open ? 'Close ▴' : 'Edit sizes ▾'; });
   function renderPricesGrid() {
-    const sh = pr.shapes[prShape], n = sh.sizes.length, cols = `minmax(150px,1.4fr) repeat(${n}, minmax(96px,1fr))`;
-    const head = el('div', { className: 'prow', style: `grid-template-columns:${cols}` }, el('span', { className: 'phead', textContent: 'Category' }), ...sh.sizes.map((s) => el('span', { className: 'phead', textContent: `${s.label}${s.isDefault ? ' ★' : ''}${s.published ? '' : ' (hidden)'}` })));
+    const sizes = pr.sizes, n = sizes.length, cols = `minmax(150px,1.4fr) repeat(${n}, minmax(96px,1fr))`;
+    const head = el('div', { className: 'prow', style: `grid-template-columns:${cols}` }, el('span', { className: 'phead', textContent: 'Category' }), ...sizes.map((s) => el('span', { className: 'phead', textContent: `${s.label}${s.isDefault ? ' ★' : ''}${s.published ? '' : ' (hidden)'}` })));
     const start = el('div', { className: 'prow start', style: `grid-template-columns:${cols}` }, el('div', {}, el('b', { textContent: 'Every category' }), el('div', { className: 'muted', textContent: 'the starting price' })),
-      ...sh.sizes.map((s) => priceInput((pr.starting[s.id] || {})[kind()], 'empty', (a) => savePrice(s.id, null, a), `Starting price for ${s.label}`)));
+      ...sizes.map((s) => priceInput(listed(pr.starting[s.id]), 'empty', (a) => savePrice(s.id, null, a), `Starting price for ${s.label}`)));
     const cats = pr.categories.map((c) => el('div', { className: 'prow', style: `grid-template-columns:${cols}` }, el('div', {}, el('b', { textContent: c.name }), el('div', { className: 'muted', textContent: plural(c.pictures, 'picture', 'pictures') })),
-      ...sh.sizes.map((s) => { const own = ((pr.byCategory[c.id] || {})[s.id] || {})[kind()], base = (pr.starting[s.id] || {})[kind()];
+      ...sizes.map((s) => { const own = listed((pr.byCategory[c.id] || {})[s.id]), base = listed(pr.starting[s.id]);
         return priceInput(own, base != null ? `${money(base)}` : 'empty', (a) => savePrice(s.id, c.id, a), `${c.name} price for ${s.label}`); })));
     $('pr-grid').replaceChildren(head, start, ...cats);
-    $('pr-frames').hidden = prFramed;
-    if (prFramed) return;
+    $('pr-grid-title').textContent = prPlain ? 'Price with no frame' : 'Price with a frame';
+    $('pr-frames').hidden = prPlain;
+    if (prPlain) return;
     const scols = `minmax(110px,1fr) repeat(${n}, minmax(80px,1fr))`;
-    $('pr-styles').replaceChildren(el('div', { className: 'prow', style: `grid-template-columns:${scols};min-width:480px` }, el('span', { className: 'phead', textContent: 'Style' }), ...sh.sizes.map((s) => el('span', { className: 'phead', textContent: s.label.replace(' in', '') }))),
+    $('pr-styles').replaceChildren(el('div', { className: 'prow', style: `grid-template-columns:${scols};min-width:480px` }, el('span', { className: 'phead', textContent: 'Style' }), ...sizes.map((s) => el('span', { className: 'phead', textContent: s.label.replace(' in', '') }))),
       ...pr.styles.map((st) => el('div', { className: 'prow', style: `grid-template-columns:${scols};min-width:480px` }, el('b', { textContent: st.label }),
-        ...sh.sizes.map((s) => priceInput((pr.styleExtras[st.key] || {})[s.id], '0', async (a) => { await api('/v1/atelier/frame-prices', json('PUT', { styles: [{ key: st.key, sizeId: s.id, amount: a }] })); await loadPrices(); }, `${st.label} frame extra at ${s.label}`)))));
+        ...sizes.map((s) => priceInput((pr.styleExtras[st.key] || {})[s.id], '0', async (a) => { await api('/v1/atelier/frame-prices', json('PUT', { styles: [{ key: st.key, sizeId: s.id, amount: a }] })); await loadPrices(); }, `${st.label} frame extra at ${s.label}`)))));
     $('pr-colours').replaceChildren(...pr.colours.map((c) => el('div', { style: 'display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center' }, el('b', { textContent: c.label }),
       priceInput(pr.colourExtras[c.key], '0', async (a) => { await api('/v1/atelier/frame-prices', json('PUT', { colours: [{ key: c.key, amount: a }] })); await loadPrices(); }, `${c.label} colour extra`))));
   }
-  $('pl-unframed').addEventListener('click', () => { prFramed = false; if (pr.ready) renderPrices(); });
-  $('pl-framed').addEventListener('click', () => { prFramed = true; if (pr.ready) renderPrices(); });
+  function renderOwnSize() {
+    const o = pr.ownSize;
+    $('own-on').checked = !!o.on;
+    $('own-framed').value = o.framedPerSqft ?? ''; $('own-plain').value = o.plainPerSqft ?? ''; $('own-small').value = o.smallestPrice ?? '';
+    $('own-min').value = o.minSideIn ?? 6; $('own-max').value = o.maxSideIn ?? 96;
+    ownExample();
+  }
+  // Says in plain words what the typed rate means, before it is saved. (The server does the real working out.)
+  function ownExample() {
+    const rate = Number($('own-framed').value), small = Number($('own-small').value) || 0;
+    $('own-example').textContent = rate > 0 ? `For example, 24 × 36 in with a frame is 6 square feet: ${money(Math.max(rate * 6, small))}. Prices round up to the next ₦100.` : 'Type a price per square foot to see an example.';
+  }
+  ['own-framed', 'own-small'].forEach((id) => $(id).addEventListener('input', ownExample));
+  $('own-save').addEventListener('click', async () => {
+    const number = (id) => ($(id).value === '' ? null : Number($(id).value));
+    try {
+      pr.ownSize = await api('/v1/atelier/own-size', json('PUT', { on: $('own-on').checked, framedPerSqft: number('own-framed'), plainPerSqft: number('own-plain'), smallestPrice: number('own-small'), minSideIn: number('own-min') ?? 6, maxSideIn: number('own-max') ?? 96 }));
+      renderOwnSize(); say('own-msg', pr.ownSize.on ? 'Saved. People can now type their own size.' : 'Saved. Own sizes are switched off.', 'good');
+    } catch (e) { say('own-msg', e.message, 'bad'); }
+  });
+  $('pl-with').addEventListener('click', () => { prPlain = false; if (pr.ready) renderPrices(); });
+  $('pl-plain').addEventListener('click', () => { prPlain = true; if (pr.ready) renderPrices(); });
   async function showPrices() { try { await loadPrices(); renderPrices(); } catch (e) { $('pr-banner').hidden = false; $('pr-banner').textContent = e.message; } }
 
   // ---- Frames: colours and styles ----
@@ -1035,7 +1087,7 @@
   async function showUnpriced() {
     let u;
     try { u = await api('/v1/atelier/unpriced'); } catch (e) { $('un-banner').hidden = false; $('un-banner').textContent = e.message; return; }
-    $('un-banner').hidden = u.ready; if (!u.ready) { $('un-banner').textContent = 'The price list is not set up yet. Run migration 0008_price_list.sql in Supabase (SQL Editor), then reload.'; return; }
+    $('un-banner').hidden = u.ready; if (!u.ready) { $('un-banner').textContent = 'The price list is not set up yet. The server sets it up when it starts: wait a minute, then reload this page.'; return; }
     $('un-stats').replaceChildren(...[['Pictures sold', u.sold], ['In the app (priced)', u.sold - u.unpriced], ['Unpriced, hidden', u.unpriced]].map(([l, n], i) => el('div', { className: 'stat' }, el('b', { textContent: String(n), style: i === 2 && n ? 'color:var(--accent)' : '' }), el('span', { className: 'muted', textContent: l }))));
     const cats = u.categories.map((c) => {
       const all = u.allUnpriced.includes(c.name), b = el('button', { className: 'small', textContent: 'Show them' });
@@ -1501,6 +1553,188 @@
   ['pointerup', 'pointercancel'].forEach((name) => $('d3-stage').addEventListener(name, () => { d3.drag = null; }));
   $('d3-stage').addEventListener('wheel', (e) => { e.preventDefault(); d3.look = { ...d3.look, zoom: clamp(d3.look.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.7, 3.5) }; draw3d(); }, { passive: false });
   window.addEventListener('resize', () => { if (!$('view-3d').hidden) draw3d(); });
+
+  // ================= Home page: the blocks of the app's Home =================
+  const HM_NAMES = { banner: 'Banner', film: 'Film', products: 'Products', albums: 'Albums', events: 'Events', words: 'Words', all: 'All art, never ends' };
+  let hm = { ready: false, blocks: [] }, hmOpen = null, hmVideos = [], hmFurniture = [], hmEvents = [];
+  const pieceLabel = (a) => (a.code ? `${a.title} (${a.code})` : a.title);
+  const prints = () => items.filter((a) => a.kind === 'print' && a.status === 'live');
+  const catName = (id) => (categories.find((c) => c.id === id) || {}).name || 'an album';
+  function hmSummary(b) {
+    const s = b.settings;
+    if (b.kind === 'products') {
+      const from = s.source === 'newest' ? 'Newest art' : s.source === 'album' ? catName(s.categoryId) : s.source === 'picked' ? plural(s.ids.length, 'piece you picked', 'pieces you picked') : 'Furniture';
+      return [from, { row: 'row', two: 'two columns', big: 'one big' }[s.layout], s.source === 'furniture' ? '' : s.show === 'plain' ? 'plain art' : 'framed'].filter(Boolean).join(' · ');
+    }
+    if (b.kind === 'albums') return s.ids.length ? s.ids.map(catName).join(', ') : 'Your newest albums';
+    if (b.kind === 'film') return (hmVideos.find((v) => v.id === s.videoId) || {}).title || 'No film chosen';
+    if (b.kind === 'banner') return { wall: 'Pieces on a wall', photo: 'Your photo', film: 'A film' }[s.background] + (s.opens.kind === 'none' ? '' : ' · has a button');
+    if (b.kind === 'words') return s.line || 'A headline';
+    if (b.kind === 'events') return 'Your switched-on events';
+    return 'Two columns that load more as people scroll. Always last.';
+  }
+  async function hmCall(path, options, done) {
+    try { hm = await api(path, options); renderHome(); if (done) say('hm-msg', done, 'good'); return true; }
+    catch (e) { say('hm-msg', e.message, 'bad'); renderHome(); return false; }
+  }
+  function hmRow(b, i, movable) {
+    const arrow = (text, move, off) => { const x = el('button', { type: 'button', className: 'small', textContent: text, ariaLabel: `Move ${move}`, disabled: off }); x.addEventListener('click', () => hmCall(`/v1/atelier/home/${b.id}`, json('PATCH', { move }))); return x; };
+    const flip = el('input', { type: 'checkbox', checked: b.published, role: 'switch', ariaLabel: `${HM_NAMES[b.kind]} in the app` });
+    flip.addEventListener('change', () => hmCall(`/v1/atelier/home/${b.id}`, json('PATCH', { published: flip.checked }), flip.checked ? 'Switched on: it shows the next time Home is opened.' : 'Switched off.'));
+    const buttons = el('div', { className: 'row' });
+    if (b.kind !== 'all') {
+      const edit = el('button', { className: 'small', textContent: hmOpen === b.id ? 'Close' : 'Edit' });
+      edit.addEventListener('click', () => { hmOpen = hmOpen === b.id ? null : b.id; renderHome(); });
+      const del = el('button', { className: 'small', textContent: 'Delete' });
+      del.addEventListener('click', () => { if (confirm('Delete this block?')) hmCall(`/v1/atelier/home/${b.id}`, { method: 'DELETE' }, 'Deleted.'); });
+      buttons.append(edit, del);
+    }
+    const title = b.kind === 'all' ? HM_NAMES.all : `${HM_NAMES[b.kind]}${b.settings.heading ? `: ${b.settings.heading}` : ''}`;
+    const words = el('div', { style: 'min-width:0' }, el('b', { textContent: title }), el('div', { className: 'muted', textContent: b.published ? hmSummary(b) : `${hmSummary(b)} · Switched off: not in the app` }));
+    if (b.problem) words.append(el('div', { className: 'warn', style: 'font-size:12px', textContent: `Not showing yet: ${b.problem}` }));
+    const row = el('div', { className: `evcard${b.published ? '' : ' off'}` },
+      el('div', { className: 'blk' }, el('div', { className: 'arrows' }, ...(movable ? [arrow('▲', 'up', i === 0), arrow('▼', 'down', i === movable - 1)] : [])), words, el('label', { className: 'switch' }, flip), buttons));
+    if (hmOpen === b.id) row.append(hmEditor(b));
+    return row;
+  }
+  function hmEditor(b) {
+    const s = JSON.parse(JSON.stringify(b.settings));
+    const box = el('div', { style: 'display:grid;gap:12px;border-top:1px solid var(--line);padding-top:12px;max-width:640px' });
+    const field = (label, node) => el('div', {}, el('label', { textContent: label }), node);
+    const text = (key, label, max, placeholder) => { const i = el('input', { type: 'text', value: s[key], maxLength: max, placeholder: placeholder || '' }); i.addEventListener('input', () => { s[key] = i.value; }); return field(label, i); };
+    const choose = (key, label, options) => {
+      const seg = el('div', { className: 'tabs', style: 'margin:0' }, ...options.map(([value, name]) => { const x = el('button', { type: 'button', textContent: name }); x.setAttribute('aria-pressed', String(s[key] === value)); x.addEventListener('click', () => { s[key] = value; draw(); }); return x; }));
+      return field(label, seg);
+    };
+    const select = (value, options, empty, onChange) => { const sel = el('select', {}, el('option', { value: '', textContent: empty }), ...options.map(([v, n]) => el('option', { value: v, textContent: n, selected: v === value }))); sel.addEventListener('change', () => onChange(sel.value)); return sel; };
+    const films = () => field('Film (from your Videos page)', select(s.videoId, hmVideos.map((v) => [v.id, v.published ? v.title : `${v.title} (switched off)`]), hmVideos.length ? 'Choose a film' : 'No films yet: add one on Videos', (v) => { s.videoId = v; }));
+    function picker() {
+      const list = el('datalist', { id: `hm-pieces-${b.id}` }, ...prints().map((a) => el('option', { value: pieceLabel(a) })));
+      const input = el('input', { type: 'search', placeholder: 'Type a name, then choose it', ariaLabel: 'Add a piece' });
+      input.setAttribute('list', list.id);
+      input.addEventListener('change', () => { const a = prints().find((x) => pieceLabel(x) === input.value); if (a && !s.ids.includes(a.id) && s.ids.length < 24) { s.ids.push(a.id); draw(); } });
+      const chosen = s.ids.map((id) => { const a = items.find((x) => x.id === id); const out = el('button', { type: 'button', className: 'small', textContent: `${a ? a.title : 'A removed piece'}  ✕` }); out.addEventListener('click', () => { s.ids = s.ids.filter((x) => x !== id); draw(); }); return out; });
+      return field('Pieces, in the order they show', el('div', { style: 'display:grid;gap:8px' }, el('div', { className: 'row' }, ...chosen), input, list));
+    }
+    function draw() {
+      const parts = [];
+      if (b.kind === 'banner' || b.kind === 'words') parts.push(text('heading', 'Headline', 80), text('line', 'One line under it', 200));
+      else if (b.kind !== 'film') parts.push(text('heading', 'Heading (leave empty for the usual one)', 80));
+      if (b.kind === 'banner') {
+        parts.push(choose('background', 'Behind the words', [['wall', 'Pieces on a wall'], ['photo', 'My photo'], ['film', 'A film']]));
+        if (s.background === 'film') parts.push(films());
+        if (s.background === 'photo') {
+          const file = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', ariaLabel: 'Choose a photo' });
+          file.addEventListener('change', async () => {
+            if (!file.files[0]) return;
+            const form = new FormData(); form.append('file', file.files[0]);
+            say('hm-msg', 'Uploading the photo…');
+            try { hm = await api(`/v1/atelier/home/${b.id}/photo`, { method: 'POST', body: form }); b.imageUrl = (hm.blocks.find((x) => x.id === b.id) || {}).imageUrl; say('hm-msg', 'Photo added.', 'good'); draw(); }
+            catch (e) { say('hm-msg', e.message, 'bad'); }
+          });
+          parts.push(field('Photo', el('div', { style: 'display:grid;gap:6px' }, b.imageUrl ? el('img', { src: b.imageUrl, alt: '', style: 'max-width:220px;border-radius:10px' }) : el('span', { className: 'muted', textContent: 'No photo yet.' }), file)));
+        }
+        parts.push(text('button', 'Button words', 30, 'e.g. See the collection'));
+        const kinds = [['album', 'An album'], ['piece', 'One piece'], ['furniture', 'A piece of furniture'], ['event', 'An event']];
+        parts.push(field('The button opens', select(s.opens.kind === 'none' ? '' : s.opens.kind, kinds, 'Nothing (no button)', (v) => { s.opens = { kind: v || 'none', target: '' }; draw(); })));
+        if (s.opens.kind !== 'none') {
+          const choices = { album: categories.map((c) => [c.id, c.name]), piece: prints().map((a) => [a.id, pieceLabel(a)]), furniture: hmFurniture.map((f) => [f.id, f.name]), event: hmEvents.map((e) => [e.id, e.title]) }[s.opens.kind];
+          parts.push(field('Which one', select(s.opens.target, choices, 'Choose', (v) => { s.opens.target = v; })));
+        }
+      }
+      if (b.kind === 'film') parts.push(films());
+      if (b.kind === 'products') {
+        parts.push(choose('source', 'Which pieces', [['newest', 'Newest'], ['album', 'One album'], ['picked', 'I pick them'], ['furniture', 'Furniture']]));
+        if (s.source === 'album') parts.push(field('Album', select(s.categoryId, categories.map((c) => [c.id, c.name]), 'Choose an album', (v) => { s.categoryId = v; })));
+        if (s.source === 'picked') parts.push(picker());
+        parts.push(choose('layout', 'Laid out as', [['row', 'Row'], ['two', 'Two columns'], ['big', 'One big']]));
+        if (s.source !== 'furniture') parts.push(choose('show', 'Show them', [['framed', 'Framed'], ['plain', 'Plain art']]));
+      }
+      if (b.kind === 'albums') {
+        const ticks = categories.map((c) => { const t = el('input', { type: 'checkbox', checked: s.ids.includes(c.id) }); t.addEventListener('change', () => { s.ids = t.checked ? [...s.ids, c.id] : s.ids.filter((x) => x !== c.id); }); return el('label', { className: 'check' }, t, el('span', { textContent: c.name })); });
+        parts.push(field('Which albums (tick none for the newest)', el('div', { className: 'row' }, ...ticks)));
+      }
+      const save = el('button', { className: 'primary', textContent: 'Save' });
+      save.addEventListener('click', async () => { if (await hmCall(`/v1/atelier/home/${b.id}`, json('PUT', { settings: s }), 'Saved.')) { hmOpen = null; renderHome(); } });
+      const cancel = el('button', { textContent: 'Cancel' });
+      cancel.addEventListener('click', () => { hmOpen = null; renderHome(); });
+      box.replaceChildren(...parts, el('div', { className: 'row' }, save, cancel));
+    }
+    draw();
+    return box;
+  }
+  function renderHome() {
+    $('hm-banner').hidden = hm.ready; $('hm-body').hidden = !hm.ready;
+    if (!hm.ready) { $('hm-banner').textContent = 'The Home page is not set up yet. The server sets it up when it starts: wait a minute, then reload this page.'; return; }
+    const movable = hm.blocks.filter((b) => b.kind !== 'all').length;
+    const on = hm.blocks.some((b) => b.published && b.kind !== 'all' && !b.problem);
+    $('hm-state').textContent = on ? "The app's Home is your switched-on blocks, top to bottom." : 'No block is showing yet, so the app builds Home by itself.';
+    $('hm-list').replaceChildren(...hm.blocks.map((b, i) => hmRow(b, i, b.kind === 'all' ? 0 : movable)));
+  }
+  async function showHome() {
+    try {
+      if (!items.length) await loadItems();
+      const [home, videos, pieces, evs] = await Promise.all([api('/v1/atelier/home'), api('/v1/atelier/videos').catch(() => []), api('/v1/atelier/furniture').catch(() => ({ items: [] })), api('/v1/atelier/events').catch(() => [])]);
+      hm = home; hmVideos = videos; hmFurniture = pieces.items || []; hmEvents = evs; renderHome();
+    } catch (e) { $('hm-banner').hidden = false; $('hm-banner').textContent = e.message; }
+  }
+  $('hm-add').querySelectorAll('button').forEach((x) => x.addEventListener('click', async () => {
+    x.disabled = true;
+    const before = new Set(hm.blocks.map((b) => b.id));
+    if (await hmCall('/v1/atelier/home', json('POST', { kind: x.dataset.kind }), 'Added, switched off. Fill it in, then switch it on.')) {
+      const added = hm.blocks.find((b) => !before.has(b.id));
+      if (added) { hmOpen = added.id; renderHome(); }
+    }
+    x.disabled = false;
+  }));
+
+  // ================= plain art for many pieces at once =================
+  let plainQueue = [];
+  const bare = (name) => name.toLowerCase().replace(/\.[a-z0-9]{2,5}$/, '').replace(/[^a-z0-9]/g, '');
+  const sellable = () => items.filter((a) => a.kind === 'print');
+  function matchPiece(file) {
+    const want = bare(file.name), inFolder = $('lib-inside').hidden ? '' : $('f-cat').value;
+    const hit = (a) => bare(a.title) === want || bare(a.title.split(' - ').slice(1).join(' - ')) === want || bare(a.code || '') === want;
+    let found = want ? sellable().filter(hit) : [];
+    if (found.length > 1 && inFolder) found = found.filter((a) => a.categoryId === inFolder);
+    return found.length === 1 ? pieceLabel(found[0]) : '';
+  }
+  function renderPlainQueue() {
+    $('plain-list').replaceChildren(...plainQueue.map((q) => {
+      const input = el('input', { type: 'search', value: q.piece, placeholder: 'Choose a piece, or leave empty to skip', ariaLabel: `Piece for ${q.file.name}`, disabled: q.state === 'done' });
+      input.setAttribute('list', 'plain-pieces');
+      input.addEventListener('change', () => { q.piece = input.value; });
+      return el('div', { style: 'display:grid;grid-template-columns:minmax(120px,1fr) minmax(160px,1.4fr) minmax(90px,.8fr);gap:8px;align-items:center;padding:4px 0' },
+        el('span', { textContent: q.file.name, style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }), input, el('span', { className: q.state === 'error' ? 'bad' : q.state === 'done' ? 'good' : 'muted', style: 'font-size:12px', textContent: q.msg }));
+    }));
+    $('plain-send').disabled = !plainQueue.some((q) => q.state !== 'done');
+  }
+  function takePlainFiles(files) {
+    plainQueue = [...files].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type)).map((file) => { const piece = matchPiece(file); return { file, piece, state: 'ready', msg: piece ? 'Matched by name' : 'No match: choose' }; });
+    $('plain-pieces').replaceChildren(...sellable().map((a) => el('option', { value: pieceLabel(a) })));
+    renderPlainQueue();
+    say('plain-msg', plainQueue.length ? `${plural(plainQueue.length, 'file', 'files')}, ${plainQueue.filter((q) => q.piece).length} matched by name. Check them, then press Upload.` : 'No JPEG, PNG or WebP files there.', plainQueue.length ? 'muted' : 'bad');
+  }
+  $('plain-open').addEventListener('click', () => { $('plain-card').hidden = !$('plain-card').hidden; });
+  $('plain-pick').addEventListener('click', () => $('plain-files').click());
+  $('plain-pick-folder').addEventListener('click', () => $('plain-folder').click());
+  ['plain-files', 'plain-folder'].forEach((id) => $(id).addEventListener('change', () => { takePlainFiles($(id).files); $(id).value = ''; }));
+  $('plain-send').addEventListener('click', async () => {
+    $('plain-send').disabled = true;
+    let done = 0, failed = 0;
+    for (const q of plainQueue) {
+      if (q.state === 'done' || !q.piece) continue;
+      const a = sellable().find((x) => pieceLabel(x) === q.piece);
+      if (!a) { q.state = 'error'; q.msg = 'No piece of that name'; failed++; renderPlainQueue(); continue; }
+      q.msg = 'Uploading…'; renderPlainQueue();
+      const form = new FormData(); form.append('file', q.file);
+      try { Object.assign(a, await api(`/v1/atelier/artworks/${a.id}/plain`, { method: 'POST', body: form })); q.state = 'done'; q.msg = 'Added'; done++; }
+      catch (e) { q.state = 'error'; q.msg = e.message; failed++; if (e.message === 'Not staff.' || e.message === 'Session ended.') break; }
+      renderPlainQueue();
+    }
+    renderPlainQueue(); renderLibraryKeepScroll();
+    say('plain-msg', `${done} added${failed ? `, ${failed} failed` : ''}.`, failed ? 'bad' : 'good');
+  });
 
   // ================= start =================
   async function enter() {

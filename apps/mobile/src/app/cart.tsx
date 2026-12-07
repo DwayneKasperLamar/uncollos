@@ -1,10 +1,11 @@
 import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { FramedArt } from '@/components/FramedArt';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
 import { SubHeader } from '@/components/Settings';
+import { ArtPicture } from '@/components/Shaped';
+import { SizedPrint } from '@/components/SizedPrint';
 import { Button, GlassFill, Note, Text, money, tap } from '@/components/ui';
 import { deliveryLine, useFrames, useShipping } from '@/lib/frames';
 import { useStore } from '@/lib/store';
@@ -42,14 +43,16 @@ export default function Cart() {
             return (
               <View key={r.index} style={{ flexDirection: 'row', gap: 14, backgroundColor: c.card, borderRadius: 18, padding: 12 }}>
                 <View style={{ width: 84, alignItems: 'center', justifyContent: 'center' }}>
-                  {r.kind === 'art' ? <FramedArt art={r.art} colour={l.colour} style={l.style} width={70} />
+                  {r.kind === 'art' ? (r.art.framed && !l.noFrame
+                      ? <View style={{ width: 78 }}><ArtPicture art={r.art} /></View>
+                      : <SizedPrint art={r.art} sizeIn={r.quote.sizeIn} frame={l.noFrame ? null : { colour: l.colour, style: l.style }} maxWidth={76} maxHeight={96} />)
                     : <Image source={{ uri: thumb!.thumbUrl ?? thumb!.imageUrl }} contentFit="contain" style={{ width: 80, height: 80, borderRadius: 10, backgroundColor: c.soft }} />}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text weight={800} size={13}>{r.kind === 'art' ? r.art.title : r.piece.name}</Text>
                   <Text color="muted" size={11} weight={500} style={{ lineHeight: 16 }}>
                     {r.kind === 'art'
-                      ? `${r.quote.sizeIn[0]} × ${r.quote.sizeIn[1]} in\n${r.art.framed ? 'Already framed' : `${frames?.styles.find((x) => x.key === l.style)?.label ?? l.style} frame, ${(frames?.colours.find((x) => x.key === l.colour)?.label ?? l.colour).toLowerCase()}`}`
+                      ? `${r.quote.sizeIn[0]} × ${r.quote.sizeIn[1]} in\n${l.noFrame ? 'No frame' : r.art.framed ? 'Already framed' : `${frames?.styles.find((x) => x.key === l.style)?.label ?? l.style} frame, ${(frames?.colours.find((x) => x.key === l.colour)?.label ?? l.colour).toLowerCase()}`}`
                       : `${r.piece.sizeIn.join(' × ')} in${l.colour ? `\n${l.colour}` : ''}`}
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>

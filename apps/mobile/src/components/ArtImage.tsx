@@ -126,7 +126,8 @@ export function ArtImage({ art, style, fill, small }: { art: Pick<Artwork, 'art'
     const uri = small && art.thumbUrl ? art.thumbUrl : art.imageUrl;
     // Lazy, like Vulttra: the blurred scrap of the picture shows first (the small copy the grid already loaded, when there is one, else a
     // tiny blurred one), then the real picture fades in over it. Nothing spins.
-    const holder = small ? tinyBlur(art.thumbUrl ?? art.imageUrl) : art.thumbUrl ?? tinyBlur(art.imageUrl);
+    const first = small ? tinyBlur(art.thumbUrl ?? art.imageUrl) : art.thumbUrl ?? tinyBlur(art.imageUrl);
+    const holder = first === uri ? undefined : first;  // the same address twice can leave nothing showing
     // expo-image keeps pictures it has loaded (memory and disk), fades them in, and reuses a recycled list cell cleanly (recyclingKey).
     // "contain": the whole picture is always shown, never trimmed. The box is already the picture's own shape, so nothing is left over.
     return <Image source={{ uri }} placeholder={holder ? { uri: holder } : undefined} placeholderContentFit="contain" recyclingKey={uri} accessibilityLabel={art.title} style={box as never} contentFit="contain" transition={220} cachePolicy="memory-disk" />;

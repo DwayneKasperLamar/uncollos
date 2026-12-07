@@ -1,9 +1,9 @@
 // The pieces the Home feed and the shop screens are built from. Art is always shown whole, never trimmed.
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, View, type DimensionValue } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ArtImage } from './ArtImage';
+import { ArtPicture } from './Shaped';
 import { Icon } from './icons';
 import { GlassFill, Text, money, tap } from './ui';
 import { useStore } from '@/lib/store';
@@ -71,15 +71,16 @@ export function AlbumCard({ album, width = 140, onPress }: { album: Album; width
   );
 }
 
-export function ArtCard({ art, width = 140, onPress }: { art: Artwork; width?: DimensionValue; onPress: () => void }) {
-  const { c } = useTheme();
+/** A piece in a row or a column. With no `width`, the card is as wide as the picture needs at this `height`.
+ * `plain` shows the art with no frame, with the price of buying it that way. */
+export function ArtCard({ art, width, height = 190, plain, onPress }: { art: Artwork; width?: number; height?: number; plain?: boolean; onPress: () => void }) {
+  const [measured, setMeasured] = useState(Math.round(height * 0.8));
+  const price = plain && art.plainFromPrice != null ? `from ${money(art.plainFromPrice)}` : `from ${money(art.fromPrice)}${plain ? ' framed' : ''}`;
   return (
-    <Press label={`${art.title}, from ${money(art.fromPrice)}`} width={width} onPress={onPress}>
-      <View style={{ height: 170, borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.soft }}>
-        <ArtImage art={art} small fill />
-      </View>
+    <Press label={`${art.title}, ${price}`} width={width ?? measured} onPress={onPress}>
+      <ArtPicture art={art} plain={plain} height={width ? undefined : height} onWidth={width ? undefined : setMeasured} />
       <Text weight={700} size={12} lines={1} style={{ marginTop: 6 }}>{art.title}</Text>
-      <Text weight={500} size={11} color="muted">from {money(art.fromPrice)}</Text>
+      <Text weight={500} size={11} color="muted" lines={1}>{price}</Text>
     </Press>
   );
 }

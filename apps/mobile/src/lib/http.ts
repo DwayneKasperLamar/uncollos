@@ -117,7 +117,7 @@ export async function quote(r: Recipe): Promise<Quote | null> {
   const res = await call('/v1/quote', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ artworkId: r.artworkId, sizeIndex: r.sizeIndex, colour: r.colour, style: r.style }),
+    body: JSON.stringify({ artworkId: r.artworkId, sizeIndex: r.sizeIndex, colour: r.colour, style: r.style, noFrame: !!r.noFrame, widthIn: r.widthIn, heightIn: r.heightIn }),
   });
   if (res.status === 404 || res.status === 422) return null;
   if (!res.ok) throw new Error(`Server answered ${res.status}`);

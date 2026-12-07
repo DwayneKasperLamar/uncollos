@@ -33,6 +33,10 @@ def _match(row: dict, params: dict[str, str]) -> bool:
 def mem(monkeypatch):
     tables = copy.deepcopy(TABLES)
     tables["artworks"] = copy.deepcopy(ARTWORKS)
+    # after migration 0016: one size list for every piece, and every price row says whether it is a no-frame price
+    tables["size_options"] = [{**r, "ratio_w": None, "ratio_h": None} for r in tables["size_options"]]
+    tables["size_prices"] = [{**r, "plain": False} for r in tables["size_prices"]]
+    tables["size_settings"] = []
     counter = {"n": 100}
 
     def select(table, params):
@@ -84,17 +88,19 @@ def test_only_staff_may_touch_prices(mem):
 def test_the_price_page_lists_shapes_sizes_and_what_is_set(mem):
     body = client.get("/v1/atelier/prices", headers=STAFF).json()
     assert body["ready"] is True
-    assert [s["label"] for s in body["shapes"][0]["sizes"]] == ["9 × 12 in", "12 × 16 in", "18 × 24 in"]
-    assert body["starting"][S1] == {"framed": 28000, "unframed": 30000}
-    assert body["byCategory"][CAT_LAND][S1] == {"framed": None, "unframed": 32000}
+    assert [s["label"] for s in body["sizes"]] == ["9 × 12 in", "12 × 16 in", "18 × 24 in"]
+    assert body["starting"][S1] == {"framed": 28000, "unframed": 30000, "plain": None}
+    assert body["byCategory"][CAT_LAND][S1] == {"framed": None, "unframed": 32000, "plain": None}
     assert body["styleExtras"]["classic"][S1] == 5000 and body["colourExtras"] == {"walnut": 3000}
     minimal = [c for c in body["categories"] if c["id"] == CAT_MIN][0]
-    assert minimal["pictures"] == 2 and minimal["unpriced"] == 1  # Odd Shape has no sizes at all
+    assert minimal["pictures"] == 2 and minimal["unpriced"] == 0  # one list: every shape of picture has sizes
+    assert body["ownSize"]["on"] is False
 
 
 def test_before_migration_0008_the_page_says_so(mem, monkeypatch):
     monkeypatch.setattr(db, "table_exists", lambda table: False)
-    assert client.get("/v1/atelier/prices", headers=STAFF).json() == {"ready": False, "shapes": [], "categories": [], "starting": {}, "byCategory": {}, "styles": [], "colours": [], "styleExtras": {}, "colourExtras": {}}
+    got = client.get("/v1/atelier/prices", headers=STAFF).json()
+    assert got["ready"] is False and got["sizes"] == [] and got["starting"] == {}
     assert put("/prices", {"cells": [{"sizeId": S1, "framed": False, "amount": 1}]}).status_code == 409
 
 
@@ -133,21 +139,38 @@ def test_frame_extras(mem):
     assert put("/frame-prices", {"styles": [{"key": "baroque", "sizeId": S1, "amount": 1}]}).status_code == 422
 
 
-def test_adding_a_size_checks_the_shape(mem):
-    ok = client.post("/v1/atelier/sizes", headers=STAFF, json={"ratio": [3, 4], "widthIn": 15, "heightIn": 20})
-    assert ok.status_code == 201 and ok.json()["label"] == "15 × 20 in" and ok.json()["isDefault"] is False
-    stretched = client.post("/v1/atelier/sizes", headers=STAFF, json={"ratio": [3, 4], "widthIn": 15, "heightIn": 21})
-    assert stretched.status_code == 422 and "stretched" in stretched.json()["detail"]
-    assert client.post("/v1/atelier/sizes", headers=STAFF, json={"ratio": [3, 4], "widthIn": 9, "heightIn": 12}).status_code == 409
-    assert client.post("/v1/atelier/sizes", headers=STAFF, json={"ratio": [7, 9], "widthIn": 7, "heightIn": 9}).status_code == 422  # not a shape we sell
+def test_a_new_size_is_for_every_piece_and_stored_standing(mem):
+    ok = client.post("/v1/atelier/sizes", headers=STAFF, json={"widthIn": 48, "heightIn": 24})
+    assert ok.status_code == 201 and ok.json()["label"] == "24 × 48 in" and ok.json()["isDefault"] is False
+    assert mem["size_options"][-1]["ratio_w"] is None
+    assert client.post("/v1/atelier/sizes", headers=STAFF, json={"widthIn": 12, "heightIn": 9}).status_code == 409  # either way round
+    assert client.post("/v1/atelier/sizes", headers=STAFF, json={"widthIn": 12.25, "heightIn": 9}).status_code == 422
+    assert client.post("/v1/atelier/sizes", headers=STAFF, json={"widthIn": 300, "heightIn": 9}).status_code == 422
 
 
-def test_a_size_can_be_hidden_and_made_the_default(mem):
+def test_a_size_can_be_hidden_made_the_default_and_removed(mem):
+    assert client.delete(f"/v1/atelier/sizes/{S1}", headers=STAFF).status_code == 409  # the default stays
     assert client.patch(f"/v1/atelier/sizes/{S2}", headers=STAFF, json={"published": False, "isDefault": True}).json() == {"ok": True}
     rows = {r["id"]: r for r in mem["size_options"]}
     assert rows[S2]["published"] is False and rows[S2]["is_default"] is True and rows[S1]["is_default"] is False
     assert client.get(f"/v1/artworks/{ART_A}").json()["sizes"] == [[9, 12]]
     assert client.patch(f"/v1/atelier/sizes/{S2}", headers=STAFF, json={}).status_code == 422
+    assert client.delete(f"/v1/atelier/sizes/{S1}", headers=STAFF).json() == {"ok": True}
+    assert S1 not in {r["id"] for r in mem["size_options"]}
+
+
+def test_a_no_frame_price_is_its_own_list(mem):
+    assert put("/prices", {"cells": [{"sizeId": S1, "plain": True, "amount": 15000}]}).json() == {"saved": 1}
+    assert len([r for r in mem["size_prices"] if r["size_id"] == S1 and r["category_id"] is None]) == 3  # framed, unframed, plain
+    assert client.get("/v1/atelier/prices", headers=STAFF).json()["starting"][S1] == {"framed": 28000, "unframed": 30000, "plain": 15000}
+    assert put("/prices", {"cells": [{"sizeId": S1, "plain": True, "framed": True, "amount": 1}]}).status_code == 422
+
+
+def test_own_sizes_need_a_price_before_they_switch_on(mem):
+    assert put("/own-size", {"on": True}).status_code == 422
+    assert put("/own-size", {"on": False, "minSideIn": 50, "maxSideIn": 20}).status_code == 422
+    saved = put("/own-size", {"on": True, "framedPerSqft": 12000, "smallestPrice": 20000, "minSideIn": 8, "maxSideIn": 60}).json()
+    assert saved["on"] is True and saved["framedPerSqft"] == 12000 and saved["maxSideIn"] == 60
 
 
 def test_one_pictures_prices_show_where_each_comes_from(mem):
@@ -156,14 +179,17 @@ def test_one_pictures_prices_show_where_each_comes_from(mem):
     first = body["sizes"][0]
     assert (first["own"], first["inherited"], first["inheritedFrom"], first["price"]) == (None, 32000, "category", 32000)
     assert body["sizes"][1]["inheritedFrom"] == "starting"
+    assert body["plainSizes"] is None  # no picture file at all, so nothing to print without a frame
     assert client.get("/v1/atelier/artworks/not-an-id/prices", headers=STAFF).status_code == 422
 
 
 def test_unpriced_groups_pictures_by_category(mem):
+    mem["size_prices"][:] = [r for r in mem["size_prices"] if r["category_id"] == CAT_LAND]  # only Landscape has a price
+    catalogue.clear_cache()
     body = client.get("/v1/atelier/unpriced", headers=STAFF).json()
-    assert body["ready"] is True and body["sold"] == 3 and body["unpriced"] == 1
-    assert body["categories"] == [{"id": CAT_MIN, "name": "Minimal", "pictures": 2, "unpriced": 1}]
-    assert body["allUnpriced"] == [] and [p["title"] for p in body["pictures"]] == ["Odd Shape"]
+    assert body["ready"] is True and body["sold"] == 3 and body["unpriced"] == 2
+    assert body["categories"] == [{"id": CAT_MIN, "name": "Minimal", "pictures": 2, "unpriced": 2}]
+    assert body["allUnpriced"] == ["Minimal"] and sorted(p["title"] for p in body["pictures"]) == ["Odd Shape", "Red Horizon"]
 
 
 def test_a_category_where_nothing_is_priced_is_named(mem):

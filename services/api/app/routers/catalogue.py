@@ -20,9 +20,12 @@ def _next(response: Response, next_offset: int | None) -> None:
 
 class QuoteRequest(Camel):
     artwork_id: str
-    size_index: int = Field(ge=0)
-    colour: str
-    style: str
+    size_index: int = Field(0, ge=0)
+    colour: str = ""
+    style: str = ""
+    no_frame: bool = False
+    width_in: float | None = Field(None, gt=0, le=1000)
+    height_in: float | None = Field(None, gt=0, le=1000)
 
 
 class CheckoutItem(Camel):
@@ -34,6 +37,9 @@ class CheckoutItem(Camel):
     colour: str = Field("", max_length=40)
     style: str = Field("", max_length=40)
     qty: int = Field(ge=1, le=99)
+    no_frame: bool = False
+    width_in: float | None = Field(None, gt=0, le=1000)
+    height_in: float | None = Field(None, gt=0, le=1000)
 
     @model_validator(mode="after")
     def _one_kind(self):
@@ -48,7 +54,7 @@ class CheckoutRequest(Camel):
 
 
 def to_cart(items: list[CheckoutItem]) -> list[catalogue.CartItem]:
-    return [catalogue.CartItem(i.artwork_id, i.size_index, i.style, i.colour, i.qty, i.furniture_id) for i in items]
+    return [catalogue.CartItem(i.artwork_id, i.size_index, i.style, i.colour, i.qty, i.furniture_id, i.no_frame, i.width_in, i.height_in) for i in items]
 
 
 @router.get("/categories")
@@ -165,7 +171,7 @@ def example(example_id: str) -> Example:
 @router.post("/quote")
 def quote(body: QuoteRequest) -> Quote:
     """The price of one choice (size, frame style and colour). The phone shows this and never works it out itself."""
-    result = catalogue.make_quote(body.artwork_id, body.size_index, body.style, body.colour)
+    result = catalogue.make_quote(body.artwork_id, body.size_index, body.style, body.colour, body.no_frame, body.width_in, body.height_in)
     if not result:
         raise HTTPException(status_code=404, detail="Artwork not found")
     return result

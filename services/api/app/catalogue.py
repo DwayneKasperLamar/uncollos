@@ -16,12 +16,15 @@ from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
 from app import cloudinary_store, db, pricelist
-from app.pricelist import PriceList, SizeOption
+from app.pricelist import PLAIN, PriceList, SizeOption, custom_price, size_label
 
 CONFIG_SECONDS = 60
 THUMB_WIDTH = 640  # px; the grid shows two columns, so this is sharp on any phone
 MAX_RAW_PAGES = 6  # how many database pages one request may read while looking for pictures that have a price
 ART_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,art,creator_name,category_id,categories(name)"
+PLAIN_COLUMNS = "plain_url,plain_width_px,plain_height_px"
+# The shapes an upload is snapped to when one size list serves every piece.
+PRINT_SHAPES = ((4, 5), (2, 3), (3, 4), (1, 1), (5, 4), (3, 2), (4, 3))
 
 
 class Camel(BaseModel):
@@ -40,6 +43,15 @@ class PictureOut(Camel):
     ratio: tuple[int, int]  # its own shape, so the app can show it whole
 
 
+class OwnSize(Camel):
+    """Whether a buyer may type their own size for this piece, and between what limits."""
+
+    framed: bool
+    plain: bool
+    min_in: float
+    max_in: float
+
+
 class Artwork(Camel):
     id: str
     title: str
@@ -55,6 +67,15 @@ class Artwork(Camel):
     framed: bool = False  # the frame is part of the picture: the app shows it as it is and never adds one
     pictures: list[PictureOut] | None = None  # extra pictures of this piece, only on the one-piece answer (not in lists)
     video_id: str | None = None  # a film that belongs to this piece, only on the one-piece answer
+    default_size: int = 0  # which of `sizes` the app picks first
+    trimmed_url: str | None = None  # a small copy of a framed photo with its blank white surround cut away; the frame stays whole
+    plain_sizes: list[tuple[float, float]] = []  # sizes it is sold in with no frame; empty: not sold that way
+    plain_default_size: int = 0
+    plain_from_price: int | None = None
+    plain_url: str | None = None  # the art with no frame around it
+    plain_thumb_url: str | None = None
+    plain_ratio: tuple[int, int] | None = None
+    custom: OwnSize | None = None  # None: only the listed sizes
 
 
 class Example(Camel):
@@ -77,6 +98,16 @@ class Quote(Camel):
     lines: list[QuoteLine]
     total: int
     ready_in_days: int | None
+    no_frame: bool = False
+
+
+@dataclass(frozen=True)
+class CustomRules:
+    framed_per_sqft: int | None
+    plain_per_sqft: int | None
+    smallest_price: int | None
+    min_side_in: float
+    max_side_in: float
 
 
 @dataclass(frozen=True)
@@ -88,6 +119,9 @@ class Config:
     colours: dict[str, str]  # frame colour key -> label
     has_kind: bool  # False until migration 0005 is run: then every picture counts as a print and there are no examples
     has_framed: bool = False  # False until migration 0007 is run: then every picture counts as unframed
+    all_sizes: tuple[SizeOption, ...] = ()  # the one list every piece is sold in (0016); empty: the older list per shape
+    custom: CustomRules | None = None  # None: buyers cannot type their own size
+    has_plain: bool = False  # False until 0016: no piece has plain art of its own
 
 
 _lock = threading.Lock()
@@ -123,17 +157,23 @@ def _load_config() -> Config:
             for c in db.select("categories", {"select": "*", "order": "sort_order,name"})]
     size_rows = select_all("size_options", {"select": "*", "order": "ratio_w,ratio_h,position,id"})
     sizes: dict[tuple[int, int], list[SizeOption]] = {}
+    all_sizes: list[SizeOption] = []
     for r in size_rows:
-        ratio = (r["ratio_w"], r["ratio_h"])
-        sizes.setdefault(ratio, []).append(SizeOption(r["id"], ratio, float(r["width_in"]), float(r["height_in"]), bool(r["is_default"]), bool(r["published"]), r["position"]))
+        ratio = (r["ratio_w"] or 0, r["ratio_h"] or 0)
+        option = SizeOption(r["id"], ratio, float(r["width_in"]), float(r["height_in"]), bool(r["is_default"]), bool(r["published"]), r["position"])
+        if r["ratio_w"] is None:
+            all_sizes.append(option)
+        else:
+            sizes.setdefault(ratio, []).append(option)
     starting, by_category, by_artwork = {}, {}, {}
     for r in select_all("size_prices", {"select": "*", "order": "id"}):
+        price_list = PLAIN if r.get("plain") else r["framed"]
         if r["artwork_id"]:
-            by_artwork[(r["framed"], r["size_id"], r["artwork_id"])] = r["amount"]
+            by_artwork[(price_list, r["size_id"], r["artwork_id"])] = r["amount"]
         elif r["category_id"]:
-            by_category[(r["framed"], r["size_id"], r["category_id"])] = r["amount"]
+            by_category[(price_list, r["size_id"], r["category_id"])] = r["amount"]
         else:
-            starting[(r["framed"], r["size_id"])] = r["amount"]
+            starting[(price_list, r["size_id"])] = r["amount"]
     style_rows = db.select("frame_styles", {"select": "key,label", "active": "eq.true", "order": "sort_order"})
     colour_rows = db.select("frame_colours", {"select": "key,label", "active": "eq.true", "order": "sort_order"})
     if not style_rows or not colour_rows:
@@ -147,7 +187,19 @@ def _load_config() -> Config:
         categories=cats, sizes=sizes, prices=prices,
         styles={r["key"]: r["label"] for r in style_rows}, colours={r["key"]: r["label"] for r in colour_rows},
         has_kind=db.column_exists("artworks", "kind"), has_framed=db.column_exists("artworks", "is_framed"),
+        all_sizes=tuple(all_sizes), custom=_custom_rules() if all_sizes else None,
+        has_plain=bool(all_sizes) and db.column_exists("artworks", "plain_url"),
     )
+
+
+def _custom_rules() -> CustomRules | None:
+    if not db.table_exists("size_settings"):
+        return None
+    rows = db.select("size_settings", {"select": "*", "limit": "1"})
+    r = rows[0] if rows else {}
+    if not r.get("custom_on") or not (r.get("framed_per_sqft") or r.get("plain_per_sqft")):
+        return None
+    return CustomRules(r.get("framed_per_sqft"), r.get("plain_per_sqft"), r.get("smallest_price"), float(r["min_side_in"]), float(r["max_side_in"]))
 
 
 def config() -> Config:
@@ -161,36 +213,109 @@ def config() -> Config:
     return fresh
 
 
-def print_sizes_cm(cfg: Config) -> dict[tuple[int, int], list[tuple[float, float]]]:
-    """The published sizes of each shape in centimetres, for judging whether a picture is sharp enough to print at them."""
-    return {ratio: [(round(s.width_in * 2.54, 1), round(s.height_in * 2.54, 1)) for s in options if s.published] for ratio, options in cfg.sizes.items()}
+def print_shapes(cfg: Config) -> list[tuple[int, int]]:
+    """The shapes an uploaded picture is matched to."""
+    if cfg.all_sizes:
+        return list(PRINT_SHAPES)
+    return [ratio for ratio, options in cfg.sizes.items() if any(s.published for s in options)]
+
+
+def print_sizes_cm(cfg: Config, ratio: tuple[int, int]) -> list[tuple[float, float]]:
+    """How big the art itself is printed, in centimetres, at each size on sale: for judging whether a picture is sharp
+    enough. With one list for every piece the art is fitted whole inside the size, so white fills what it does not."""
+    if not cfg.all_sizes:
+        return [(round(s.width_in * 2.54, 1), round(s.height_in * 2.54, 1)) for s in cfg.sizes.get(ratio, []) if s.published]
+    shape = ratio[0] / ratio[1]
+    out = []
+    for size in cfg.all_sizes:
+        if size.published:
+            turned = size.turned(ratio)
+            width = min(turned.width_in, turned.height_in * shape)
+            out.append((round(width * 2.54, 1), round(width / shape * 2.54, 1)))
+    return out
+
+
+def art_shape(row: dict) -> tuple[int, int]:
+    """The shape of the art itself: its plain picture when it has one (a framed photo is often square when the art is not)."""
+    if row.get("plain_url") and row.get("plain_width_px") and row.get("plain_height_px"):
+        return (row["plain_width_px"], row["plain_height_px"])
+    return (row["ratio_w"], row["ratio_h"])
+
+
+def sizes_of(row: dict, cfg: Config) -> list[SizeOption]:
+    if not cfg.all_sizes:
+        return cfg.sizes.get((row["ratio_w"], row["ratio_h"]), [])
+    shape = art_shape(row)
+    return [s.turned(shape) for s in cfg.all_sizes]
 
 
 def for_sale(row: dict, cfg: Config) -> list[SizeOption]:
-    """The sizes this picture can be bought in: published, and priced for it."""
-    return pricelist.sizes_for_sale(cfg.sizes.get((row["ratio_w"], row["ratio_h"]), []), cfg.prices, bool(row.get("is_framed")), row["category_id"], row["id"])
+    """The sizes this picture can be bought in WITH a frame: published, and priced for it."""
+    return pricelist.sizes_for_sale(sizes_of(row, cfg), cfg.prices, bool(row.get("is_framed")), row["category_id"], row["id"])
+
+
+def plain_art(row: dict) -> str | None:
+    """The picture to print when there is no frame: the plain art, or the picture itself when it has no frame in it."""
+    return row.get("plain_url") or (None if row.get("is_framed") else row.get("image_url"))
+
+
+def plain_for_sale(row: dict, cfg: Config) -> list[SizeOption]:
+    if not cfg.all_sizes or not plain_art(row):
+        return []
+    return pricelist.sizes_for_sale(sizes_of(row, cfg), cfg.prices, PLAIN, row["category_id"], row["id"])
 
 
 def from_price(row: dict, cfg: Config) -> int | None:
-    """The least this picture costs, or None when it has no price yet (then the app does not show it)."""
+    """The least this picture costs with a frame (with none if it is only sold that way), or None when it has no price
+    yet (then the app does not show it)."""
     framed = bool(row.get("is_framed"))
     found = [p for s in for_sale(row, cfg) if (p := cfg.prices.cheapest(framed, s.id, row["category_id"], row["id"], list(cfg.styles), list(cfg.colours))) is not None]
+    return min(found) if found else plain_from_price(row, cfg)
+
+
+def plain_from_price(row: dict, cfg: Config) -> int | None:
+    found = [p for s in plain_for_sale(row, cfg) if (p := cfg.prices.base(PLAIN, s.id, row["category_id"], row["id"])) is not None]
     return min(found) if found else None
 
 
 def _columns(cfg: Config) -> str:
-    return ART_COLUMNS + ",is_framed" if cfg.has_framed else ART_COLUMNS
+    columns = ART_COLUMNS + (",is_framed" if cfg.has_framed else "")
+    return f"{columns},{PLAIN_COLUMNS}" if cfg.has_plain else columns
+
+
+def thumb(row: dict, width: int = THUMB_WIDTH) -> str | None:
+    """A small copy for cards: a framed photo has its blank white surround cut away."""
+    url = row.get("image_url")
+    return cloudinary_store.sized(url, width, trim=bool(row.get("is_framed")))
+
+
+def _default_at(options: list[SizeOption]) -> int:
+    return next((i for i, s in enumerate(options) if s.is_default), 0)
+
+
+def _own_size(row: dict, cfg: Config) -> OwnSize | None:
+    rules = cfg.custom
+    if not rules:
+        return None
+    framed, plain = bool(rules.framed_per_sqft), bool(rules.plain_per_sqft and plain_art(row))
+    return OwnSize(framed=framed, plain=plain, min_in=rules.min_side_in, max_in=rules.max_side_in) if framed or plain else None
 
 
 def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
-    options = for_sale(row, cfg)
+    options, plain_options = for_sale(row, cfg), plain_for_sale(row, cfg)
     cheapest = from_price(row, cfg)
-    if not options or cheapest is None:
+    if cheapest is None:
         return None  # a picture with no price yet is not shown in the app (the Atelier lists it as unpriced)
+    plain = plain_art(row)
+    shape = art_shape(row)
     return Artwork(
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), tags=row["tags"] or [],
         ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], thumb_url=cloudinary_store.sized(row["image_url"], THUMB_WIDTH), art=row["art"], creator_name=row["creator_name"],
-        from_price=cheapest, sizes=[s.inches for s in options], framed=bool(row.get("is_framed")),
+        from_price=cheapest, sizes=[s.inches for s in options], framed=bool(row.get("is_framed")), default_size=_default_at(options),
+        trimmed_url=thumb(row) if row.get("is_framed") else None,
+        plain_sizes=[s.inches for s in plain_options], plain_default_size=_default_at(plain_options), plain_from_price=plain_from_price(row, cfg),
+        plain_url=plain, plain_thumb_url=cloudinary_store.sized(plain, THUMB_WIDTH), plain_ratio=shape if plain else None,
+        custom=_own_size(row, cfg),
     )
 
 
@@ -336,6 +461,9 @@ class CartItem:
     colour: str  # a frame colour key for art; the colour's name for furniture
     qty: int
     furniture_id: str = ""  # set instead of artwork_id for a piece of furniture
+    no_frame: bool = False  # the print alone
+    width_in: float | None = None  # the size in inches. Without it, size_index says which listed size (older app)
+    height_in: float | None = None
 
 
 @dataclass(frozen=True)
@@ -360,14 +488,14 @@ def price_cart(cart: list[CartItem]) -> list[PricedLine]:
             wanted = sum(i.qty for i in cart if i.furniture_id == item.furniture_id)
             lines.append(furniture.price_line(item.furniture_id, item.colour, item.qty, wanted))
             continue
-        quote = make_quote(item.artwork_id, item.size_index, item.style, item.colour)
+        quote = make_quote(item.artwork_id, item.size_index, item.style, item.colour, item.no_frame, item.width_in, item.height_in)
         art = get_artwork(item.artwork_id) if quote else None
         if not quote or not art:
             raise HTTPException(status_code=422, detail="Something in your cart is no longer available.")
         cfg = config()
-        frame = "framed" if art.framed else f"{cfg.colours.get(item.colour, '')} {cfg.styles.get(item.style, '')} frame"
-        w, h = quote.size_in
-        lines.append(PricedLine("art", art.id, art.title, f"{w:g} × {h:g} in · {frame}", art.thumb_url or art.image_url, item.qty, quote.total))
+        frame = "no frame" if item.no_frame else "framed" if art.framed else f"{cfg.colours.get(item.colour, '')} {cfg.styles.get(item.style, '')} frame"
+        picture = (art.plain_thumb_url or art.plain_url) if item.no_frame else (art.thumb_url or art.image_url)
+        lines.append(PricedLine("art", art.id, art.title, f"{size_label(*quote.size_in)} · {frame}", picture, item.qty, quote.total))
     return lines
 
 
@@ -441,25 +569,57 @@ def list_similar(artwork_id: str, count: int = 6) -> list[Artwork]:
     return close + rest
 
 
-def make_quote(artwork_id: str, size_index: int, style_key: str, colour_key: str) -> Quote | None:
+def _typed_size(width_in: float, height_in: float, rules: CustomRules | None, per_sqft: int | None) -> int:
+    """The price of a size the buyer typed, or a 422 saying why it cannot be made."""
+    if not rules or not per_sqft:
+        raise HTTPException(status_code=422, detail="That size is not available for this piece.")
+    for side in (width_in, height_in):
+        if not rules.min_side_in <= side <= rules.max_side_in or round(side, 1) != side:
+            raise HTTPException(status_code=422, detail=f"Each side can be {rules.min_side_in:g} to {rules.max_side_in:g} inches.")
+    return custom_price(width_in, height_in, per_sqft, rules.smallest_price)
+
+
+def make_quote(artwork_id: str, size_index: int, style_key: str, colour_key: str, no_frame: bool = False,
+               width_in: float | None = None, height_in: float | None = None) -> Quote | None:
     """None if the piece does not exist or has no price. Raises 422 if the choice cannot be made (so a stale cart cannot be priced).
-    A framed picture ignores the frame style and colour: its frame is already in the picture."""
+    A framed picture ignores the frame style and colour: its frame is already in the picture. `no_frame` is the print alone.
+    A size given in inches is priced from the list when it is on it (either way round), otherwise as a typed size."""
     cfg = config()
     row = _one(artwork_id, cfg)
     if not row:
         return None
-    options = for_sale(row, cfg)
-    if not options:
-        return None
-    if not (0 <= size_index < len(options)):
-        raise HTTPException(status_code=422, detail="That size is not available for this piece.")
     framed = bool(row.get("is_framed"))
-    if not framed and (style_key not in cfg.styles or colour_key not in cfg.colours):
+    price_list = PLAIN if no_frame else framed
+    if no_frame and not plain_art(row):
+        raise HTTPException(status_code=422, detail="This piece is not sold without a frame.")
+    options = plain_for_sale(row, cfg) if no_frame else for_sale(row, cfg)
+    typed = width_in is not None and height_in is not None
+    if not options and (not typed or from_price(row, cfg) is None):
+        return None
+    if price_list is False and (style_key not in cfg.styles or colour_key not in cfg.colours):
         raise HTTPException(status_code=422, detail="That frame is not available.")
-    size = options[size_index]
-    found = cfg.prices.total(framed, size.id, row["category_id"], row["id"], None if framed else style_key, None if framed else colour_key)
-    if found is None:
-        raise HTTPException(status_code=422, detail="That size is not available for this piece.")
-    total, lines = found
-    labels = {"Frame style": f"Frame: {cfg.styles.get(style_key, '')}", "Frame colour": f"Colour: {cfg.colours.get(colour_key, '')}"}
-    return Quote(size_in=size.inches, lines=[QuoteLine(label=labels.get(l, f"Picture, {size.label}" if l == "Picture" else l), amount=a) for l, a in lines], total=total, ready_in_days=None)
+    if typed:
+        wanted = sorted((width_in, height_in))
+        size = next((s for s in options if sorted(s.inches) == wanted), None)
+        inches = (width_in, height_in)
+    else:
+        if not 0 <= size_index < len(options):
+            raise HTTPException(status_code=422, detail="That size is not available for this piece.")
+        size = options[size_index]
+        inches = size.inches
+    style = style_key if price_list is False else None
+    colour = colour_key if price_list is False else None
+    if size:
+        found = cfg.prices.total(price_list, size.id, row["category_id"], row["id"], style, colour)
+        if found is None:
+            raise HTTPException(status_code=422, detail="That size is not available for this piece.")
+        total, lines = found
+    else:
+        rules = cfg.custom
+        base = _typed_size(inches[0], inches[1], rules, rules and (rules.plain_per_sqft if no_frame else rules.framed_per_sqft))
+        extra = cfg.prices.colour_extra.get(colour, 0) if colour else 0
+        lines = [("Picture", base)] + ([("Frame colour", extra)] if extra else [])
+        total = base + extra
+    what = f"{'Print' if no_frame else 'Picture'}, {size_label(*inches)}"
+    labels = {"Frame style": f"Frame: {cfg.styles.get(style_key, '')}", "Frame colour": f"Colour: {cfg.colours.get(colour_key, '')}", "Picture": what}
+    return Quote(size_in=inches, lines=[QuoteLine(label=labels.get(l, l), amount=a) for l, a in lines], total=total, ready_in_days=None, no_frame=no_frame)

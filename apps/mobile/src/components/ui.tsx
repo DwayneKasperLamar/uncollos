@@ -74,16 +74,17 @@ export function Field({ error, style, ...props }: TextInputProps & { error?: boo
   );
 }
 
-export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress?: () => void }) {
+export function Chip({ label, on, soon, onPress }: { label: string; on?: boolean; soon?: boolean; onPress?: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: !!on }}
+      accessibilityState={{ selected: !!on, disabled: !!soon }}
+      disabled={soon}
       onPress={() => { tap(); onPress?.(); }}
-      style={({ pressed }) => ({ height: 36, paddingHorizontal: 15, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}
+      style={({ pressed }) => ({ height: 36, paddingHorizontal: 15, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', opacity: soon ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}
     >
       <GlassFill accent={!!on} />
-      <Text weight={on ? 800 : 700} size={12}>{label}</Text>
+      <Text weight={on ? 800 : 700} size={12}>{soon ? `${label} · Soon` : label}</Text>
     </Pressable>
   );
 }
