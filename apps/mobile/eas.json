@@ -12,7 +12,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://uncollos-production.up.railway.app",
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.uncollos.site",
         "APP_VARIANT": "development"
       }
     },
@@ -23,7 +23,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://uncollos-production.up.railway.app",
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.uncollos.site",
         "APP_VARIANT": "preview"
       }
     },
@@ -31,7 +31,7 @@
       "channel": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://uncollos-production.up.railway.app"
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.uncollos.site"
       }
     }
   },
