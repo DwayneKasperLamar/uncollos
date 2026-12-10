@@ -11,7 +11,7 @@ import { loadFrames } from '@/lib/frames';
 import { useTheme } from '@/lib/theme';
 import type { Artwork, Frames } from '@/lib/types';
 
-const ANGLES = { Front: { yaw: 0, pitch: 0 }, Corner: { yaw: -0.62, pitch: 0.16 }, Side: { yaw: -1.32, pitch: 0 } };
+const ANGLES = { Front: { yaw: 0, pitch: 0 }, Corner: { yaw: -0.62, pitch: 0.16 }, Side: { yaw: -1.32, pitch: 0 }, Back: { yaw: Math.PI, pitch: 0 } };
 type Angle = keyof typeof ANGLES;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 const spread = (e: GestureResponderEvent) => {
@@ -20,10 +20,13 @@ const spread = (e: GestureResponderEvent) => {
 };
 // A copy no bigger than 1024 pixels: sharp enough to zoom into, light enough to redraw smoothly.
 const smaller = (url: string) => (url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/c_limit,w_1024,h_1024,q_85,f_jpg/') : url);
+// A picture that already has its frame is a photo of the frame on a white background. The object that turns is the framed piece itself,
+// so the plain border is cut away first (the same trim the cards use) and what is left becomes the board.
+const framedOnly = (url: string) => (url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/e_trim:12/c_limit,w_1100,h_1100,q_85,f_jpg/') : url);
 
 type Loaded = { art: Artwork; frames: Frames; uri: string; ratio: number };
 
-/** The piece in 3D: drag to turn, pinch to zoom, or jump to Front, Corner or Side. */
+/** The piece in 3D: drag to turn all the way round, pinch to zoom, or jump to Front, Corner, Side or Back. */
 export default function View3D() {
   const { id, colour, style, longIn, shortIn } = useLocalSearchParams<{ id: string; colour?: string; style?: string; longIn?: string; shortIn?: string }>();
   const router = useRouter();
@@ -42,7 +45,7 @@ export default function View3D() {
     (async () => {
       const [art, frames] = await Promise.all([getArtwork(id), loadFrames()]);
       if (!art?.imageUrl) throw new Error('no picture');
-      const uri = smaller(art.imageUrl);
+      const uri = art.framed ? framedOnly(art.imageUrl) : smaller(art.imageUrl);
       await Image.prefetch(uri).catch(() => {});
       // The picture's own pixels give its true shape; the shape on file is only the nearest one it is sold in.
       const { width, height } = await Image.getSize(uri).catch(() => ({ width: art.ratio[0], height: art.ratio[1] }));
@@ -74,7 +77,7 @@ export default function View3D() {
       setLook((v) => ({ ...v, zoom }));
     } else {
       if (t.spread) { begin(e); return; } // a finger lifted: carry on turning from here
-      const yaw = clamp(t.yaw + (pageX - t.x) / 140, -1.45, 1.45), pitch = clamp(t.pitch + (pageY - t.y) / 200, -0.7, 0.7);
+      const yaw = t.yaw + (pageX - t.x) / 140, pitch = clamp(t.pitch + (pageY - t.y) / 200, -0.7, 0.7);
       setLook((v) => ({ ...v, yaw, pitch }));
       setAngle(null);
     }

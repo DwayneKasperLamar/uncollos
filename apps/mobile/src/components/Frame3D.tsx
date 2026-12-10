@@ -14,9 +14,11 @@ export function Frame3D({ scene, view, picture, width, height, shadeColor, onPic
   return (
     <Svg width={width} height={height}>
       {pieces(d.mat, 'm')}
-      <G transform={`matrix(${d.picture.join(' ')})`}>
-        <SvgImage href={{ uri: picture }} x={0} y={0} width={PICTURE_UNITS} height={PICTURE_UNITS / scene.ratio} preserveAspectRatio="none" onLoad={onPictureLoad} />
-      </G>
+      {d.facing ? (
+        <G transform={`matrix(${d.picture.join(' ')})`}>
+          <SvgImage href={{ uri: picture }} x={0} y={0} width={PICTURE_UNITS} height={PICTURE_UNITS / scene.ratio} preserveAspectRatio="none" onLoad={onPictureLoad} />
+        </G>
+      ) : null}
       {d.shade > 0.01 ? <Polygon points={d.outline} fill={shadeColor} opacity={d.shade} /> : null}
       {pieces(d.faces, 'f')}
     </Svg>

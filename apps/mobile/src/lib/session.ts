@@ -3,8 +3,9 @@
 // It is kept in the phone's secure storage. Our server checks the key with Supabase itself; it never trusts the app's word.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
-import { BASE_URL } from './config';
+import { BASE_URL, GOOGLE_WEB_CLIENT_ID } from './config';
 
 export type Session = { accessToken: string; refreshToken: string; expiresAt: number; name: string; email: string };
 export type SignUpResult = { session: Session } | { confirmEmail: true };
@@ -101,6 +102,69 @@ export async function logIn(email: string, password: string): Promise<Session> {
   const { ok, status, data } = await ask('token?grant_type=password', { email, password });
   if (!ok || !data.access_token) throw why(status, data);
   return toSession(data);
+}
+
+/**
+ * Google on Android, the phone's own way: Google's account chooser opens over the app, Google hands back a signed token, and the sign-in service
+ * (Supabase) checks that token with Google and gives us our session. Needs a build that contains the Google module; without one this answers
+ * "unavailable" and the browser way below is used. null: the person closed the chooser.
+ */
+async function nativeGoogle(): Promise<Session | null | 'unavailable'> {
+  if (Platform.OS !== 'android') return 'unavailable';
+  let google: typeof import('@react-native-google-signin/google-signin');
+  try {
+    google = await import('@react-native-google-signin/google-signin');
+  } catch {
+    return 'unavailable'; // this build was made before the Google module was added
+  }
+  const { GoogleSignin } = google;
+  let idToken: string | null | undefined;
+  try {
+    GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    const answer = await GoogleSignin.signIn();
+    if (answer.type !== 'success') return null;
+    idToken = answer.data.idToken;
+  } catch (e) {
+    const code = String((e as { code?: unknown })?.code ?? '');
+    if (code === 'IN_PROGRESS') return null;
+    if (/DEVELOPER_ERROR|^10$/.test(code) || /DEVELOPER_ERROR/.test(String((e as Error)?.message))) {
+      throw new Error('Google does not recognise this build of the app yet. It has to be added in Google Cloud with the signing fingerprint of this build.');
+    }
+    if (code === 'PLAY_SERVICES_NOT_AVAILABLE') throw new Error('Google Play services are missing or out of date on this phone.');
+    throw new Error('Google sign-in did not work. Try again.');
+  }
+  if (!idToken) throw new Error('Google sign-in did not give back a token. Try again.');
+  const { ok, status, data } = await ask('token?grant_type=id_token', { provider: 'google', id_token: idToken });
+  if (!ok || !data.access_token) throw why(status, data);
+  return toSession(data);
+}
+
+/**
+ * Google, through the sign-in service: the phone opens a page of the service, which sends the person to Google and then back to the app
+ * with the keys after a "#". Nothing of Google's is kept in the app. null: the person closed the page without signing in.
+ */
+export async function logInWithGoogle(redirectTo: string): Promise<Session | null> {
+  if (!BASE_URL) return sample('', 'sample@example.com');
+  const native = await nativeGoogle();
+  if (native !== 'unavailable') return native;
+  const { url, anonKey } = await supabase();
+  const result = await WebBrowser.openAuthSessionAsync(`${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`, redirectTo);
+  if (result.type !== 'success') return null;
+  const [beforeHash, hash = ''] = result.url.split('#');
+  const back = new URLSearchParams(hash);
+  const problem = back.get('error_description') || new URLSearchParams(beforeHash.split('?')[1] ?? '').get('error_description');
+  if (problem) throw new Error(problem.replace(/\+/g, ' '));
+  const access = back.get('access_token'), refresh = back.get('refresh_token');
+  if (!access || !refresh) throw new Error('Google sign-in did not finish. Try again.');
+  let user: Answer['user'];
+  try {
+    const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${access}` } });
+    user = res.ok ? ((await res.json()) as Answer['user']) : undefined;
+  } catch {
+    throw new Error('You seem to be offline. Check your connection and try again.');
+  }
+  return toSession({ access_token: access, refresh_token: refresh, expires_in: Number(back.get('expires_in')) || 3600, user });
 }
 
 let renewing: Promise<string | null> | null = null;

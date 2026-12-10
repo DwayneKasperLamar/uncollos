@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'rea
 import { useRouter } from 'expo-router';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
+import { GoogleButton } from '@/components/GoogleButton';
 import { Button, Field, RoundButton, Text } from '@/components/ui';
 import { logIn } from '@/lib/session';
 import { useStore } from '@/lib/store';
@@ -51,7 +52,7 @@ export default function LogIn() {
           <Text size={12} weight={700} color="muted" align="right">Forgot password? · Soon</Text>
           <Button label={busy ? 'Logging in…' : 'Log in'} disabled={busy} onPress={submit} />
           <Text color="muted" size={11} weight={700} align="center">or</Text>
-          <Button label="Continue with Google · Soon" variant="line" disabled />
+          <GoogleButton />
           <Pressable accessibilityRole="link" accessibilityLabel="Create an account" onPress={() => router.replace('/sign-up')} style={{ paddingVertical: 8 }}>
             <Text color="muted" size={12} weight={500} align="center">
               New here? <Text weight={800} size={12} style={{ textDecorationLine: 'underline' }}>Create an account</Text>

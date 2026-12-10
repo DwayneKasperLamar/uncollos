@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'rea
 import { useRouter } from 'expo-router';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
+import { GoogleButton } from '@/components/GoogleButton';
 import { Button, Field, RoundButton, Text } from '@/components/ui';
 import { signUp } from '@/lib/session';
 import { useStore } from '@/lib/store';
@@ -67,7 +68,7 @@ export default function SignUp() {
           {error && <Text color="bad" size={12} weight={700}>{error}</Text>}
           <Button label={busy ? 'Creating…' : 'Create account'} disabled={busy} onPress={submit} />
           <Text color="muted" size={11} weight={700} align="center">or</Text>
-          <Button label="Continue with Google · Soon" variant="line" disabled />
+          <GoogleButton />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

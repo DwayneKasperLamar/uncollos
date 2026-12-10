@@ -25,6 +25,8 @@ const PROFILES: Record<string, [number, number][]> = {
 };
 const MAT_HEX = '#F1ECE0'; // the ivory mount board round an unframed print
 const SIDE_HEX = '#2B2B2E'; // the edges of a picture that already has its frame
+const BACK_HEX = '#4D463F'; // the back: plain board
+const LABEL_HEX = '#CFC8BB'; // a paper label on it, so the back reads as a back
 
 export function hexRgb(hex: string): RGB {
   const h = hex.replace('#', '');
@@ -41,6 +43,8 @@ export type Model = {
   picture: [Pt, Pt, Pt];
   /** Moulding and sides, drawn back to front. */
   faces: Face[];
+  /** The back of the piece: seen only when it is turned round. */
+  back: Face[];
   /** Half the outside width and height. */
   halfWidth: number;
   halfHeight: number;
@@ -58,7 +62,7 @@ function band(out: Face[], a: Pt[], b: Pt[], colour: RGB) {
 }
 
 export function buildModel(s: Scene): Model {
-  const mat: Face[] = [], faces: Face[] = [];
+  const mat: Face[] = [], faces: Face[] = [], back: Face[] = [];
   const wide = s.ratio >= 1;
   // The picture itself, never stretched or cropped: its own shape, fitted inside the sold size.
   // A framed picture is the object itself, so only its longer side comes from the size.
@@ -81,10 +85,14 @@ export function buildModel(s: Scene): Model {
     front = depth = 3;
     band(faces, rect(hw, hh, 0), rect(hw, hh, depth), hexRgb(SIDE_HEX));
   }
+  // The back is the same outline at depth 0, written the other way round so it faces backwards, with a small paper label low down.
+  const behind = (p: Pt[]): Pt[] => [p[3], p[2], p[1], p[0]];
+  back.push({ pts: behind(rect(hw, hh, 0)), colour: hexRgb(BACK_HEX) });
+  back.push({ pts: behind([[-0.2 * hw, -0.78 * hh, -0.02], [0.2 * hw, -0.78 * hh, -0.02], [0.2 * hw, -0.6 * hh, -0.02], [-0.2 * hw, -0.6 * hh, -0.02]]), colour: hexRgb(LABEL_HEX) });
   // Centre it front to back, so it turns about its own middle.
   const z = front - depth / 2;
   const centre = (list: Face[]) => list.map((f) => ({ ...f, pts: f.pts.map(([x, y, d]): Pt => [x, y, d - depth / 2]) }));
-  return { mat: centre(mat), faces: centre(faces), picture: [[-w / 2, h / 2, z], [w / 2, h / 2, z], [-w / 2, -h / 2, z]], halfWidth: hw, halfHeight: hh };
+  return { mat: centre(mat), faces: centre(faces), back: centre(back), picture: [[-w / 2, h / 2, z], [w / 2, h / 2, z], [-w / 2, -h / 2, z]], halfWidth: hw, halfHeight: hh };
 }
 
 export type Shape = { points: string; fill: string };
@@ -96,6 +104,8 @@ export type Drawing = {
   outline: string;
   shade: number;
   faces: Shape[];
+  /** False once the piece is turned so that its back faces us: then there is no picture to show, only sides and the back. */
+  facing: boolean;
 };
 export const PICTURE_UNITS = 1000;
 
@@ -125,6 +135,11 @@ export function draw(model: Model, view: View, width: number, height: number, ra
   };
 
   const faces = model.faces.map(shaded).filter((f) => f.n[2] > 0.001).sort((a, b) => a.depth - b.depth).map((f) => f.shape);
+  if (turn([0, 0, 1])[2] <= 0) {
+    // Seen from behind: the sides, then the back on top (the label after the board).
+    const rear = model.back.map(shaded).filter((f) => f.n[2] > 0.001).map((f) => f.shape);
+    return { mat: [], picture: [0, 0, 0, 0, 0, 0], outline: '', shade: 0, faces: [...faces, ...rear], facing: false };
+  }
   const [tl, tr, bl] = model.picture.map(turn);
   const br: Pt = [tr[0] + bl[0] - tl[0], tr[1] + bl[1] - tl[1], tr[2] + bl[2] - tl[2]];
   const [p0, p1, p2] = [tl, tr, bl].map(screen);
@@ -136,5 +151,6 @@ export function draw(model: Model, view: View, width: number, height: number, ra
     // The picture keeps its true colours; it only dims a little as it turns from the light.
     shade: Math.max(0, Math.min(0.5, 1 - (0.28 + 0.8 * lightOn(turn([0, 0, 1]))))),
     faces,
+    facing: true,
   };
 }

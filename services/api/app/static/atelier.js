@@ -52,6 +52,24 @@
     catch (err) { msg.textContent = err.message; }
     btn.disabled = false;
   });
+  // Google: the sign-in service sends the browser to Google and back to this page with the keys after the "#".
+  $('google-btn').addEventListener('click', () => {
+    location.href = `${SUPABASE}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
+  });
+  async function finishGoogle() {
+    const back = new URLSearchParams(location.hash.replace(/^#/, '')), asked = new URLSearchParams(location.search);
+    const problem = back.get('error_description') || asked.get('error_description');
+    if (!back.get('access_token') && !problem) return false;
+    history.replaceState(null, '', location.pathname);  // the keys must not stay in the address bar
+    if (problem) { $('signin').hidden = false; $('signin-msg').textContent = problem.replace(/\+/g, ' '); return true; }
+    try {
+      const who = await fetch(`${SUPABASE}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${back.get('access_token')}` } });
+      const user = await who.json().catch(() => ({}));
+      keep({ access_token: back.get('access_token'), refresh_token: back.get('refresh_token'), expires_in: Number(back.get('expires_in')) || 3600, user });
+      await enter();
+    } catch { showSignIn('Google sign-in did not finish. Try again.'); }
+    return true;
+  }
   $('signout').addEventListener('click', () => showSignIn(''));
   $('signout-side').addEventListener('click', () => showSignIn(''));
 
@@ -1463,13 +1481,15 @@
   });
 
   // ================= 3D test =================
-  const ANGLES = { Front: { yaw: 0, pitch: 0 }, Corner: { yaw: -0.62, pitch: 0.16 }, Side: { yaw: -1.32, pitch: 0 } };
+  const ANGLES = { Front: { yaw: 0, pitch: 0 }, Corner: { yaw: -0.62, pitch: 0.16 }, Side: { yaw: -1.32, pitch: 0 }, Back: { yaw: Math.PI, pitch: 0 } };
   const SVGNS = 'http://www.w3.org/2000/svg';
   const d3 = { frames: null, id: '', ratio: 1, uri: '', style: '', colour: '', look: { ...ANGLES.Corner, zoom: 1 }, drag: null, load: 0 };
   const svg = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
   const smaller = (url) => (url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/c_limit,w_1024,h_1024,q_85,f_jpg/') : url);
 
+  // A picture that already has its frame is a photo of the frame on white: the white is cut away so the framed piece itself turns.
+  const framedOnly = (url) => (url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/e_trim:12/c_limit,w_1100,h_1100,q_85,f_jpg/') : url);
   function draw3d() {
     const stage = $('d3-stage');
     if (!d3.uri || !window.Frame3D) { stage.replaceChildren(); return; }
@@ -1483,7 +1503,8 @@
     const picture = svg('g', { transform: `matrix(${d.picture.join(' ')})` });
     picture.append(svg('image', { href: d3.uri, x: 0, y: 0, width: window.Frame3D.PICTURE_UNITS, height: window.Frame3D.PICTURE_UNITS / d3.ratio, preserveAspectRatio: 'none' }));
     const all = svg('svg', { width, height });
-    all.append(...d.mat.map(piece), picture);
+    all.append(...d.mat.map(piece));
+    if (d.facing) all.append(picture);
     if (d.shade > 0.01) all.append(svg('polygon', { points: d.outline, fill: '#000', opacity: d.shade }));
     all.append(...d.faces.map(piece));
     stage.replaceChildren(all);
@@ -1516,7 +1537,7 @@
     // The sizes it is really sold in, when it is in the app; otherwise a few common ones in its shape.
     let sizes = [];
     try { const r = await fetch(`/v1/artworks/${encodeURIComponent(id)}`); if (r.ok) sizes = (await r.json()).sizes || []; } catch { sizes = []; }
-    const uri = smaller(art.imageUrl);
+    const uri = art.framed ? framedOnly(art.imageUrl) : smaller(art.imageUrl);
     const image = new Image();
     image.onload = () => {
       if (load !== d3.load) return;
@@ -1547,7 +1568,7 @@
   $('d3-stage').addEventListener('pointerdown', (e) => { d3.drag = { x: e.clientX, y: e.clientY, yaw: d3.look.yaw, pitch: d3.look.pitch }; $('d3-stage').setPointerCapture(e.pointerId); });
   $('d3-stage').addEventListener('pointermove', (e) => {
     if (!d3.drag) return;
-    d3.look = { ...d3.look, yaw: clamp(d3.drag.yaw + (e.clientX - d3.drag.x) / 160, -1.45, 1.45), pitch: clamp(d3.drag.pitch + (e.clientY - d3.drag.y) / 220, -0.7, 0.7) };
+    d3.look = { ...d3.look, yaw: d3.drag.yaw + (e.clientX - d3.drag.x) / 160, pitch: clamp(d3.drag.pitch + (e.clientY - d3.drag.y) / 220, -0.7, 0.7) };
     setAngle(''); draw3d();
   });
   ['pointerup', 'pointercancel'].forEach((name) => $('d3-stage').addEventListener(name, () => { d3.drag = null; }));
@@ -1743,5 +1764,5 @@
     loadAi();
     try { await refresh(); } catch (e) { if (!$('app').hidden) { $('lib-msg').className = 'bad'; $('lib-msg').textContent = `Could not load: ${e.message}`; } }
   }
-  if (session) enter(); else $('signin').hidden = false;
+  finishGoogle().then((handled) => { if (handled) return; if (session) enter(); else $('signin').hidden = false; });
 })();

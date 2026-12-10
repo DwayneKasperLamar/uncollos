@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import migrate
+from app import migrate, paystack
 from app.config import settings
 from app.deps.auth import CurrentUser, require_user
 from app.routers import atelier, atelier_ai, atelier_events, atelier_frames, atelier_furniture, atelier_home, atelier_media, atelier_orders, atelier_page, atelier_prices, atelier_team, atelier_users, auth_public, catalogue, orders
@@ -55,7 +55,8 @@ app.include_router(atelier_page.router)
 def health():
     # The commit Railway built, so "is the new version running?" can be answered from outside.
     commit = os.environ.get("RAILWAY_GIT_COMMIT_SHA", "")[:7]
-    return {"status": "ok", **({"commit": commit} if commit else {}), "migrations": migrate.status()}
+    # "payments" only says whether a Paystack key is set (never the key), so "is payment on?" can be answered from outside.
+    return {"status": "ok", **({"commit": commit} if commit else {}), "migrations": migrate.status(), "payments": "on" if paystack.configured() else "off"}
 
 
 @app.get("/v1/me", response_model=CurrentUser, response_model_exclude={"role"})

@@ -51,7 +51,7 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "runtimeVersion": "2",
+    "runtimeVersion": "3",
     "updates": {
       "url": "https://u.expo.dev/e71bd343-83c9-4290-9266-40efd4436646"
     },
