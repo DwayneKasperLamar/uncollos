@@ -60,3 +60,9 @@ def reset_page() -> HTMLResponse:
 @router.get("/reset.js", include_in_schema=False)
 def reset_script() -> FileResponse:
     return FileResponse(STATIC / "reset.js", media_type="text/javascript", headers=RESET_SECURITY)
+
+
+@router.get("/brand/logo.png", include_in_schema=False)
+def brand_logo() -> FileResponse:
+    """The Uncollos face, at an address emails can point to (an email cannot carry a file from the phone or the computer)."""
+    return FileResponse(STATIC / "brand" / "logo.png", media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})

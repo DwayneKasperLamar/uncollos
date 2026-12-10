@@ -24,3 +24,8 @@ def test_the_reset_page_and_its_script_are_served_with_a_strict_policy():
     assert "default-src 'none'" in page.headers["content-security-policy"] and page.headers["cache-control"] == "no-store"
     script = client.get("/reset.js")
     assert script.status_code == 200 and "recovery" in script.text
+
+
+def test_the_logo_is_served_for_emails():
+    resp = client.get("/brand/logo.png")
+    assert resp.status_code == 200 and resp.headers["content-type"] == "image/png" and resp.content[:4] == b"\x89PNG"
