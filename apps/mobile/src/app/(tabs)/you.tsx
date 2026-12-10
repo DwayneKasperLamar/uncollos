@@ -5,6 +5,7 @@ import { Screen } from '@/components/Screen';
 import { Group, Row } from '@/components/Settings';
 import { Note, Text } from '@/components/ui';
 import { listOrders } from '@/lib/api';
+import { getMe, type Me } from '@/lib/staff';
 import { useStore } from '@/lib/store';
 import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
@@ -15,7 +16,12 @@ export default function You() {
   const { profile, address, signOut } = useStore();
   const name = profile?.name ?? 'Your account';
   const [orders, setOrders] = useState<number | null>(null);
-  useFocusEffect(useCallback(() => { listOrders().then((list) => setOrders(list.length)).catch(() => {}); }, []));
+  const [staff, setStaff] = useState<Me | null>(null);
+  useFocusEffect(useCallback(() => {
+    listOrders().then((list) => setOrders(list.length)).catch(() => {});
+    // Only staff get an answer; everyone else is told "not found", so the row never shows for them.
+    getMe().then(setStaff);
+  }, []));
   return (
     <Screen bottom={false}>
       <ScrollView onScroll={navScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, paddingBottom: 130, gap: 14 }} showsVerticalScrollIndicator={false}>
@@ -36,6 +42,11 @@ export default function You() {
           <Row icon="bell" label="Notifications" onPress={() => router.push('/notification-settings')} />
           <Row icon="moon" label="Appearance" hint={appearance === 'system' ? 'Follows your phone' : appearance === 'dark' ? 'Dark' : 'Light'} onPress={() => router.push('/appearance')} last />
         </Group>
+        {staff ? (
+          <Group>
+            <Row icon="art" label="Atelier" hint={staff.role === 'super_admin' ? 'Super admin' : 'Admin'} onPress={() => router.push('/atelier' as Href)} last />
+          </Group>
+        ) : null}
         <Group>
           <Row icon="plus" label="Sell your art" hint="Soon" dim />
           <Row icon="help" label="Help" hint="Soon" dim />

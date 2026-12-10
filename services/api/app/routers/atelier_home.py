@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from app import blocks, cloudinary_store, db, feed, photos
 from app.blocks import ALL, BlockSettings
 from app.catalogue import Camel
-from app.deps.auth import require_staff
+from app.deps.auth import require_staff, require_super
 
 router = APIRouter(prefix="/v1/atelier/home", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
 
@@ -120,7 +120,7 @@ def change_block(block_id: str, body: BlockChange) -> HomeOut:
     return _out()
 
 
-@router.delete("/{block_id}")
+@router.delete("/{block_id}", dependencies=[Depends(require_super)])
 def delete_block(block_id: str) -> HomeOut:
     mine = _one(block_id)
     if mine["kind"] == ALL:

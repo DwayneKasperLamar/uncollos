@@ -9,10 +9,10 @@ from pydantic import BaseModel, Field
 
 from app import catalogue, db
 from app.catalogue import Camel
-from app.deps.auth import require_staff
+from app.deps.auth import require_staff, require_super
 from app.pricelist import PLAIN, SizeOption
 
-router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
+router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_super)], include_in_schema=False)
 
 MAX_NAIRA = 100_000_000
 

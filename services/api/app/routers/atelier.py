@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app import ai_naming, catalogue, cloudinary_store, db, media, photos
 from app.catalogue import Camel
-from app.deps.auth import CurrentUser, require_staff
+from app.deps.auth import CurrentUser, require_staff, require_super
 
 log = logging.getLogger("uncollos.atelier")
 router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
@@ -237,7 +237,7 @@ def change_category(category_id: str, body: CategoryChange) -> AtelierCategory:
     return _cat(row)
 
 
-@router.delete("/categories/{category_id}")
+@router.delete("/categories/{category_id}", dependencies=[Depends(require_super)])
 def delete_category(category_id: str, with_pictures: bool = Query(False)) -> dict:
     """Delete a folder. One with pictures in it is refused unless `with_pictures` says to delete those too (the app's Library asks first)."""
     try:
@@ -355,7 +355,7 @@ def change_artwork(artwork_id: str, body: ArtworkChange) -> AtelierArtwork:
     return _shape(rows[0])
 
 
-@router.delete("/artworks/{artwork_id}")
+@router.delete("/artworks/{artwork_id}", dependencies=[Depends(require_super)])
 def delete_artwork(artwork_id: str, user: CurrentUser = Depends(require_staff)) -> dict:
     """Delete one picture for good: the row, its prices, its extra pictures and its files. Switch it to a draft instead to keep it."""
     try:
@@ -412,7 +412,7 @@ def add_plain_art(artwork_id: str, file: UploadFile = File(...)) -> AtelierArtwo
     return _shape(rows[0])
 
 
-@router.delete("/artworks/{artwork_id}/plain")
+@router.delete("/artworks/{artwork_id}/plain", dependencies=[Depends(require_super)])
 def remove_plain_art(artwork_id: str) -> AtelierArtwork:
     old = _plain_target(artwork_id)
     rows = db.update("artworks", {"id": f"eq.{artwork_id}", "select": ATELIER_COLUMNS}, NO_PLAIN)

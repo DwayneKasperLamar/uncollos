@@ -9,9 +9,9 @@ from pydantic import Field
 
 from app import catalogue, db
 from app.catalogue import Camel
-from app.deps.auth import require_staff
+from app.deps.auth import require_staff, require_super
 
-router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
+router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_super)], include_in_schema=False)
 
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 

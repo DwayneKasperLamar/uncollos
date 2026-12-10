@@ -2,15 +2,17 @@
 sign-in). We ask Supabase whose token it is. Nothing here trusts what the phone says about itself."""
 
 import httpx
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException
 from pydantic import BaseModel
 
+from app import team
 from app.config import settings
 
 
 class CurrentUser(BaseModel):
     user_id: str
     email: str | None
+    role: str | None = None  # staff only: "super_admin" or "admin"
 
 
 def _get_user(token: str) -> dict:
@@ -61,6 +63,14 @@ def require_staff(authorization: str | None = Header(default=None)) -> CurrentUs
         raise nothing_here if exc.status_code == 401 else exc
     email = (user.get("email") or "").lower()
     # A staff email only counts once Supabase has confirmed the person owns it.
-    if not email or not user.get("email_confirmed_at") or email not in settings.staff_email_set:
+    role = team.role_of(email) if email and user.get("email_confirmed_at") else None
+    if not role:
         raise nothing_here
-    return CurrentUser(user_id=user["id"], email=user.get("email"))
+    return CurrentUser(user_id=user["id"], email=user.get("email"), role=role)
+
+
+def require_super(user: CurrentUser = Depends(require_staff)) -> CurrentUser:
+    """A super admin only: prices, shipping, deleting, who is on the team. An admin is told so plainly."""
+    if user.role != team.SUPER:
+        raise HTTPException(status_code=403, detail="Only a super admin can do that.")
+    return user

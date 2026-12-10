@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncollos: the Atelier on your phone</title>
+<style>
+  :root { color-scheme:light; --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --tint:#E9E9E5; --text:"Work Sans","Segoe UI",Arial,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; } }
+  :root[data-theme="dark"] { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:500 14px/1.55 var(--text); padding:28px 16px 56px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font-size:26px; font-weight:800; line-height:1.2; margin:0 0 6px; } h2 { font-size:19px; font-weight:800; margin:0; } h3 { font-size:14px; font-weight:800; margin:18px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:76ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .asks { background:var(--tint); border-radius:10px; padding:2px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  .tw { overflow-x:auto; }
+  table { border-collapse:collapse; margin-top:6px; min-width:420px; }
+  th, td { text-align:left; padding:6px 14px 6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font-weight:800; font-size:13px; margin-bottom:8px; }
+  .cap { font-size:11.5px; line-height:1.4; color:var(--muted); width:320px; text-align:center; margin-top:8px; }
+
+  /* the phone: app colours */
+  .phone { --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#9A9AA0; --a-good:#17704C;
+    width:320px; height:660px; background:var(--a-bg); color:var(--a-ink); border:3px solid #0B0B0C; border-radius:40px; overflow:hidden; position:relative; font-size:12px; line-height:1.4; }
+  body[data-look="dark"] .phone { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-off:#5A5A60; --a-good:#5FCB9A; border-color:#2B2B30; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; padding:18px 14px 14px; overflow:hidden; }
+  .bar { display:flex; align-items:center; gap:10px; min-height:30px; } .bar .back { font-size:20px; line-height:1; } .bar b { font-size:19px; font-weight:900; letter-spacing:-.3px; flex:1; }
+  .card { background:var(--a-card); border-radius:16px; padding:12px; }
+  .list { background:var(--a-card); border-radius:16px; padding:2px 12px; }
+  .item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--a-line); } .item:last-child { border-bottom:0; }
+  .item .grow { flex:1; min-width:0; } .item b { display:block; font-weight:800; font-size:12.5px; } .item span.s { color:var(--a-muted); font-size:11px; display:block; }
+  .item img { width:38px; height:46px; object-fit:contain; flex:none; }
+  .chev { color:var(--a-muted); font-size:17px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tile { background:var(--a-card); border-radius:16px; padding:12px; min-height:70px; } .tile b { display:block; font-weight:900; font-size:13.5px; } .tile span { color:var(--a-muted); font-size:11px; }
+  .tile.soon, .item.soon { opacity:.45; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { padding:7px 12px; border-radius:999px; border:1px solid var(--a-line); background:var(--a-soft); font-weight:700; font-size:11.5px; white-space:nowrap; }
+  .chip.on, .btn { background:rgba(255,193,7,.45); border-color:#D69800; }
+  .btn { display:flex; justify-content:center; padding:12px; border-radius:999px; border:1px solid #D69800; font-weight:800; font-size:13px; }
+  .btn.plain { background:var(--a-soft); border-color:var(--a-line); }
+  .sw { width:34px; height:20px; border-radius:999px; background:#FFC107; position:relative; flex:none; } .sw::after { content:""; position:absolute; top:3px; right:3px; width:14px; height:14px; border-radius:50%; background:#0B0B0C; }
+  .sw.off { background:var(--a-off); } .sw.off::after { right:auto; left:3px; background:#FFFFFF; }
+  .field { background:var(--a-soft); border-radius:12px; padding:7px 12px; } .field small { display:block; color:var(--a-muted); font-size:10px; font-weight:700; } .field b { font-size:13px; }
+  .money { width:78px; text-align:right; background:var(--a-soft); border-radius:10px; padding:7px 8px; font-weight:700; flex:none; font-size:11.5px; }
+  .note { border:1.5px dashed var(--a-off); border-radius:12px; padding:8px 10px; color:var(--a-muted); font-size:11px; }
+  .pill { font-size:10px; font-weight:800; border-radius:999px; padding:2px 8px; border:1px solid var(--a-line); white-space:nowrap; } .pill.new { background:#FFC107; border-color:#FFC107; color:#0B0B0C; }
+  .sect { font-weight:800; font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--a-muted); margin-top:2px; }
+  .arrows { display:flex; flex-direction:column; gap:3px; font-size:9px; color:var(--a-muted); flex:none; } .arrows span { border:1px solid var(--a-line); border-radius:6px; padding:0 6px; }
+  .push { margin-top:auto; }
+</style>
+</head>
+<body data-look="light">
+<div class="wrap">
+
+<div class="panel">
+  <div class="topbar"><h1>The Atelier on your phone</h1><div class="seg" role="group" aria-label="Look of the app screens"><button data-set="light" aria-pressed="true">App light</button><button data-set="dark" aria-pressed="false">App dark</button></div></div>
+  <p class="lead">Asked on 7 December 2026. A drawing only: nothing is built until you say yes. Words in [brackets] stand for real names and amounts.</p>
+  <h3>What I propose</h3>
+  <ol>
+    <li><b>It lives inside the Uncollos app.</b> You log in as usual. If your account is staff, the You tab has an extra row, <b>Atelier</b>. Everyone else never sees it.</li>
+    <li><b>The server decides who is staff</b>, and checks every change. Hiding the row is not the lock; the server is.</li>
+    <li><b>Two kinds of staff.</b> A super admin can do everything. An admin handles the daily work but not money, deleting or the team.</li>
+    <li><b>First version:</b> Orders, Pieces and adding pictures, Prices, Home page, Team. Events, Furniture and Videos say Soon and stay on the computer for now.</li>
+    <li>The Atelier on your computer stays as it is. Both change the same shop.</li>
+  </ol>
+  <h3>Who can do what</h3>
+  <div class="tw"><table>
+    <tr><th></th><th>Super admin</th><th>Admin</th></tr>
+    <tr><td>See orders and move them to the next step</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Add pictures, rename, switch on or off</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Arrange the Home page</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Change prices</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Delete things</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Add or remove staff</td><td>Yes</td><td>No</td></tr>
+  </table></div>
+  <h3>One thing to know about adding pictures</h3>
+  <p>I can't make a new Android build until January. The app you have already contains a file chooser, so choosing pictures from your phone should work with a normal update. I will prove that on your phone first. If it doesn't, that button opens the computer Atelier in your phone's browser until January.</p>
+  <div class="asks">
+    <h3>Three questions</h3>
+    <ol>
+      <li><b>Is the table above right</b> about what an admin may and may not do?</li>
+      <li><b>Is that the right first version,</b> or do you need Events, Furniture or Videos on the phone from the start?</li>
+      <li><b>Should you add staff yourself,</b> by typing their email on the Team screen? I recommend it. Your own super admin email stays fixed on the server, so no one can remove you.</li>
+    </ol>
+  </div>
+</div>
+
+<section><h2>1. Getting in</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">You tab, staff</div><div class="phone"><div class="screen">
+    <div class="bar"><b>You</b></div>
+    <div class="card"><b>[Your name]</b><div style="color:var(--a-muted)">[your email]</div></div>
+    <div class="list">
+      <div class="item"><div class="grow"><b>Atelier</b><span class="s">Run the shop</span></div><span class="pill new">Super admin</span><span class="chev">›</span></div>
+    </div>
+    <div class="list">
+      <div class="item"><div class="grow"><b>Orders</b></div><span class="chev">›</span></div>
+      <div class="item"><div class="grow"><b>Delivery address</b></div><span class="chev">›</span></div>
+      <div class="item"><div class="grow"><b>Appearance</b></div><span class="chev">›</span></div>
+      <div class="item"><div class="grow"><b>Notifications</b></div><span class="chev">›</span></div>
+    </div>
+  </div></div><div class="cap">A customer's You tab is the same without the Atelier row.</div></div>
+
+  <div class="unit"><div class="label">Atelier</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>Atelier</b><span class="pill">Super admin</span></div>
+    <div class="card"><div class="sect">Waiting for you</div>
+      <div class="item"><div class="grow"><b>[2] paid orders to start</b></div><span class="chev">›</span></div>
+      <div class="item"><div class="grow"><b>[3] pieces with no price</b></div><span class="chev">›</span></div>
+    </div>
+    <div class="grid2">
+      <div class="tile"><b>Orders</b><span>[2] new</span></div>
+      <div class="tile"><b>Add pictures</b><span>From this phone</span></div>
+      <div class="tile"><b>Pieces</b><span>[number] in the app</span></div>
+      <div class="tile"><b>Prices</b><span>Sizes and own size</span></div>
+      <div class="tile"><b>Home page</b><span>Blocks</span></div>
+      <div class="tile"><b>Team</b><span>Who is staff</span></div>
+      <div class="tile soon"><b>Events</b><span>Soon</span></div>
+      <div class="tile soon"><b>Furniture</b><span>Soon</span></div>
+      <div class="tile soon"><b>Videos</b><span>Soon</span></div>
+    </div>
+  </div></div><div class="cap">What needs doing is at the top.</div></div>
+
+  <div class="unit"><div class="label">The same, for an admin</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>Atelier</b><span class="pill">Admin</span></div>
+    <div class="card"><div class="sect">Waiting for you</div>
+      <div class="item"><div class="grow"><b>[2] paid orders to start</b></div><span class="chev">›</span></div>
+    </div>
+    <div class="grid2">
+      <div class="tile"><b>Orders</b><span>[2] new</span></div>
+      <div class="tile"><b>Add pictures</b><span>From this phone</span></div>
+      <div class="tile"><b>Pieces</b><span>[number] in the app</span></div>
+      <div class="tile"><b>Home page</b><span>Blocks</span></div>
+      <div class="tile soon"><b>Events</b><span>Soon</span></div>
+      <div class="tile soon"><b>Furniture</b><span>Soon</span></div>
+    </div>
+  </div></div><div class="cap">No Prices and no Team.</div></div>
+</div></div></section>
+
+<section><h2>2. Orders</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">The list</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>Orders</b></div>
+    <div class="chips"><span class="chip on">To do</span><span class="chip">Sent</span><span class="chip">Delivered</span><span class="chip">All</span></div>
+    <div class="list">
+      <div class="item"><div class="grow"><b>[Order number] · [customer name]</b><span class="s">[2 pieces] · [total] · [city]</span></div><span class="pill new">Paid</span><span class="chev">›</span></div>
+      <div class="item"><div class="grow"><b>[Order number] · [customer name]</b><span class="s">[1 piece] · [total] · [city]</span></div><span class="pill">Being made</span><span class="chev">›</span></div>
+      <div class="item"><div class="grow"><b>[Order number] · [customer name]</b><span class="s">[1 piece] · [total] · [city]</span></div><span class="pill">Ready</span><span class="chev">›</span></div>
+    </div>
+  </div></div><div class="cap">Paid orders first.</div></div>
+
+  <div class="unit"><div class="label">One order</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>[Order number]</b><span class="pill new">Paid</span></div>
+    <div class="list">
+      <div class="item"><img src="home2/t1.jpg" alt=""><div class="grow"><b>[Piece name]</b><span class="s">16 × 20 in · framed · 1</span></div><b>[price]</b></div>
+      <div class="item"><img src="home2/t4.jpg" alt=""><div class="grow"><b>[Piece name]</b><span class="s">24 × 36 in · no frame · 1</span></div><b>[price]</b></div>
+    </div>
+    <div class="card"><div class="sect">Deliver to</div><b>[Customer name]</b><div>[Street], [city], [state]</div><div style="color:var(--a-muted)">[Phone number]</div>
+      <div class="chips" style="margin-top:8px"><span class="chip">Call</span><span class="chip">Copy address</span></div></div>
+    <div class="card"><div style="display:flex;justify-content:space-between"><span>Delivery</span><b>[fee]</b></div><div style="display:flex;justify-content:space-between"><span>Total paid</span><b>[total]</b></div></div>
+    <div class="push btn">Start making it</div>
+  </div></div><div class="cap">One button: the next step. Then Ready, Sent, Delivered. The customer sees each step.</div></div>
+</div></div></section>
+
+<section><h2>3. Pieces and pictures</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Pieces</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>Pieces</b></div>
+    <div class="field" style="color:var(--a-muted)">Search by name</div>
+    <div class="chips"><span class="chip on">All</span><span class="chip">[Album]</span><span class="chip">No price</span><span class="chip">Hidden</span></div>
+    <div class="list">
+      <div class="item"><img src="home2/t0.jpg" alt=""><div class="grow"><b>[Piece name]</b><span class="s">[Album] · from [price]</span></div><span class="sw"></span></div>
+      <div class="item"><img src="home2/t1.jpg" alt=""><div class="grow"><b>[Piece name]</b><span class="s">[Album] · from [price]</span></div><span class="sw"></span></div>
+      <div class="item"><img src="home2/t2.jpg" alt=""><div class="grow"><b>[Piece name]</b><span class="s">[Album] · no price yet</span></div><span class="sw off"></span></div>
+      <div class="item"><img src="home2/t3.jpg" alt=""><div class="grow"><b>[Piece name]</b><span class="s">[Album] · from [price]</span></div><span class="sw"></span></div>
+      <div class="item"><img src="home2/t5.jpg" alt=""><div class="grow"><b>[Piece name]</b><span class="s">[Album] · from [price]</span></div><span class="sw"></span></div>
+    </div>
+  </div></div><div class="cap">The switch shows or hides a piece at once.</div></div>
+
+  <div class="unit"><div class="label">One piece</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>[Piece name]</b></div>
+    <div style="display:flex;justify-content:center;gap:10px"><img src="home2/t1.jpg" alt="" style="height:130px"><div class="note" style="width:104px;display:flex;align-items:center;text-align:center">Add the art with no frame</div></div>
+    <div class="field"><small>Name</small><b>[Piece name]</b></div>
+    <div class="field"><small>Album</small><b>[Album] ⌄</b></div>
+    <div class="list">
+      <div class="item"><div class="grow"><b>In the app</b></div><span class="sw"></span></div>
+      <div class="item"><div class="grow"><b>Price of this piece</b><span class="s">Same as the others</span></div><span class="chev">›</span></div>
+    </div>
+    <div class="push btn">Save</div>
+    <div class="btn plain">Delete this piece</div>
+  </div></div><div class="cap">An admin sees no price row and no Delete.</div></div>
+
+  <div class="unit"><div class="label">Add pictures</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>Add pictures</b></div>
+    <div class="field"><small>Album</small><b>[Album] ⌄</b></div>
+    <div class="list">
+      <div class="item"><div class="grow"><b>These pictures already have a frame</b></div><span class="sw"></span></div>
+    </div>
+    <div class="btn plain">Choose pictures from this phone</div>
+    <div class="list">
+      <div class="item"><img src="home2/t6.jpg" alt=""><div class="grow"><b>[File name]</b><span class="s" style="color:var(--a-good)">Added</span></div></div>
+      <div class="item"><img src="home2/t7.jpg" alt=""><div class="grow"><b>[File name]</b><span class="s">Sending…</span></div></div>
+      <div class="item"><img src="home2/t8.jpg" alt=""><div class="grow"><b>[File name]</b><span class="s">Waiting</span></div></div>
+    </div>
+    <div class="note push">Keep the app open until all are added. Names can be changed afterwards.</div>
+  </div></div><div class="cap">Several at once, into one album.</div></div>
+</div></div></section>
+
+<section><h2>4. Prices, Home page and Team</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Prices (super admin)</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>Prices</b></div>
+    <div class="chips"><span class="chip on">With a frame</span><span class="chip">No frame</span></div>
+    <div class="list">
+      <div class="item"><div class="grow"><b>12 × 16 in</b></div><span class="money">not sold</span></div>
+      <div class="item"><div class="grow"><b>16 × 20 in</b><span class="s">Default</span></div><span class="money">[price]</span></div>
+      <div class="item"><div class="grow"><b>18 × 24 in</b></div><span class="money">not sold</span></div>
+      <div class="item"><div class="grow"><b>24 × 36 in</b></div><span class="money">not sold</span></div>
+      <div class="item"><div class="grow"><b>24 × 48 in</b></div><span class="money">not sold</span></div>
+    </div>
+    <div class="list">
+      <div class="item"><div class="grow"><b>Let people type their own size</b></div><span class="sw off"></span></div>
+      <div class="item"><div class="grow"><b>Per square foot</b></div><span class="money">[price]</span></div>
+      <div class="item"><div class="grow"><b>Smallest price</b></div><span class="money">[price]</span></div>
+    </div>
+    <div class="push btn">Save prices</div>
+  </div></div><div class="cap">Nothing changes until you press Save.</div></div>
+
+  <div class="unit"><div class="label">Home page</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>Home page</b></div>
+    <div class="chips"><span class="chip">+ Banner</span><span class="chip">+ Products</span><span class="chip">+ Words</span><span class="chip">+ Albums</span><span class="chip">+ Events</span><span class="chip">+ Film</span></div>
+    <div class="list">
+      <div class="item"><span class="arrows"><span>▲</span><span>▼</span></span><div class="grow"><b>Banner: [headline]</b><span class="s">Pieces on a wall</span></div><span class="sw"></span></div>
+      <div class="item"><span class="arrows"><span>▲</span><span>▼</span></span><div class="grow"><b>Products: Just in</b><span class="s">Newest · row · framed</span></div><span class="sw"></span></div>
+      <div class="item"><span class="arrows"><span>▲</span><span>▼</span></span><div class="grow"><b>Words: [headline]</b><span class="s">Switched off</span></div><span class="sw off"></span></div>
+      <div class="item"><span class="arrows"></span><div class="grow"><b>All art, never ends</b><span class="s">Always last</span></div><span class="sw"></span></div>
+    </div>
+    <div class="note push">Tap a block to change its words, pieces or picture.</div>
+  </div></div><div class="cap">The same blocks as on the computer.</div></div>
+
+  <div class="unit"><div class="label">Team (super admin)</div><div class="phone"><div class="screen">
+    <div class="bar"><span class="back">‹</span><b>Team</b></div>
+    <div class="list">
+      <div class="item"><div class="grow"><b>[your email]</b><span class="s">You. Fixed on the server.</span></div><span class="pill new">Super admin</span></div>
+      <div class="item"><div class="grow"><b>[email]</b><span class="s">Added [date]</span></div><span class="pill">Admin</span><span class="chev">›</span></div>
+    </div>
+    <div class="field"><small>Add someone by email</small><b style="color:var(--a-muted)">name@example.com</b></div>
+    <div class="chips"><span class="chip on">Admin</span><span class="chip">Super admin</span></div>
+    <div class="btn">Add to the team</div>
+    <div class="note">They sign up in the app with that email and confirm it. The Atelier row then appears for them. Removing someone takes it away at once.</div>
+  </div></div><div class="cap">Only a super admin sees this.</div></div>
+</div></div></section>
+
+</div>
+<script>
+  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    document.body.dataset.look = b.dataset.set;
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+</script>
+</body>
+</html>

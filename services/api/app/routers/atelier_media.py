@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app import catalogue, cloudinary_store, db, media, photos
 from app.catalogue import Camel
-from app.deps.auth import require_staff
+from app.deps.auth import require_staff, require_super
 
 log = logging.getLogger("uncollos.atelier.media")
 router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
@@ -121,7 +121,7 @@ def change_picture(picture_id: str, body: PictureChange) -> list[StaffPicture]:
     return _pictures(mine["artwork_id"])
 
 
-@router.delete("/pictures/{picture_id}")
+@router.delete("/pictures/{picture_id}", dependencies=[Depends(require_super)])
 def delete_picture(picture_id: str) -> list[StaffPicture]:
     _uuid(picture_id)
     _need_pictures()
@@ -248,7 +248,7 @@ def change_video(video_id: str, body: VideoChange) -> list[StaffVideo]:
     return _videos()
 
 
-@router.delete("/videos/{video_id}")
+@router.delete("/videos/{video_id}", dependencies=[Depends(require_super)])
 def delete_video(video_id: str) -> list[StaffVideo]:
     _uuid(video_id)
     _need_videos()

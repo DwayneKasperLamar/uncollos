@@ -62,7 +62,8 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [x] UN-063 Home news feed, Art tab, All categories (extends UN-043), built and pushed 2026-12-06
 - [x] UN-065 Home made of blocks staff arrange (Atelier > Home page), buying with no frame, one size list for every piece (16 x 20 default) and typed sizes: migration 0016, built and pushed 2026-12-07
 - [ ] UN-066 Dwayne: type prices for the other sizes, No frame and Your own size (Atelier > Prices and sizes), add plain art (Library), arrange Home (added 2026-12-07) !high
-- [ ] UN-067 Admin panel on the phone, only for admin / super admin: drawing first, approve before code (asked 2026-12-07) !high
+- [x] UN-067 Admin panel on the phone (built 2026-12-09, drawing 2026-12-07-uncollos-phone-admin): You > Atelier for staff only; Orders, Add pictures, Pieces, Prices, Home page, Team; admin vs super admin on the server (migration 0017). Events, Furniture and Videos stay on the computer.
+- [ ] UN-068 Prove on Dwayne's phone: Add pictures (the phone's file chooser, native code unproven), then the rest of the phone admin !high
 - [ ] UN-021 Server job that makes the depth map for 3D-depth prints (added 2026-12-04) !med
 - [ ] UN-022 Photo-of-your-wall placement (works on every phone) (added 2026-12-04) !med
 - [ ] UN-023 Live AR spike on Android: find a wall, hang one frame (added 2026-12-04) !med

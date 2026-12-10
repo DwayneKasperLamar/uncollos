@@ -8,11 +8,12 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.catalogue import Camel
+from app import team
 from app.config import settings
-from app.deps.auth import require_staff
+from app.deps.auth import require_staff, require_super
 
 log = logging.getLogger("uncollos.atelier.users")
-router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
+router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_super)], include_in_schema=False)
 
 
 class Person(Camel):
@@ -53,7 +54,7 @@ def _person(u: dict) -> Person:
     email = u.get("email")
     provider = (u.get("app_metadata") or {}).get("provider") or "email"
     return Person(id=u["id"], email=email, name=_name(u.get("user_metadata") or {}), signed_up_with=str(provider), created_at=u.get("created_at") or "",
-                  last_sign_in_at=u.get("last_sign_in_at"), email_confirmed=bool(u.get("email_confirmed_at")), staff=bool(email) and email.lower() in settings.staff_email_set)
+                  last_sign_in_at=u.get("last_sign_in_at"), email_confirmed=bool(u.get("email_confirmed_at")), staff=bool(email) and email.lower() in team.staff_emails())
 
 
 @router.get("/users")

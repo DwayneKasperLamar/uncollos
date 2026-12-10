@@ -183,3 +183,27 @@ export const placeOrder = (lines: CartLine[], address: Address, expectedTotal: n
   mine<StartedOrder>('/v1/orders', { items: lines.map((l) => ({ ...l.recipe, qty: l.qty })), address, expectedTotal, returnUrl });
 
 export const payAgain = (id: string, returnUrl: string) => mine<StartedOrder>(`/v1/orders/${encodeURIComponent(id)}/pay`, { returnUrl });
+
+/**
+ * A question for staff (the Atelier). The server answers 404 to anyone who is not staff and 403 to an admin who asks for something
+ * only a super admin may do; both come back as an ApiError with the server's own words.
+ */
+export async function staffCall<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: object | FormData): Promise<T> {
+  const token = await accessToken();
+  if (!token) throw new ApiError('Log in again.', 401);
+  const form = typeof FormData !== 'undefined' && body instanceof FormData;
+  let res: Response;
+  try {
+    res = await call(path, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...(body && !form ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? (form ? (body as FormData) : JSON.stringify(body)) : undefined,
+    }, form ? 120000 : 30000);
+  } catch {
+    throw new ApiError('You seem to be offline. Check your connection and try again.', 0);
+  }
+  if (res.status === 401) { await rejected(); throw new ApiError('Log in again.', 401); }
+  const data: unknown = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(detailOf(data, 'Something went wrong. Try again.'), res.status);
+  return data as T;
+}

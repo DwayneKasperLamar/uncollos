@@ -17,6 +17,14 @@ import pytest  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
+def _no_team_table(monkeypatch):
+    """Staff are the emails above unless a test adds a team (the people added in the app)."""
+    from app import team
+
+    monkeypatch.setattr(team, "_table", lambda: {})
+
+
+@pytest.fixture(autouse=True)
 def _kind_column_exists(monkeypatch):
     """Tests assume migration 0005 has been run; the ones about it not being run say otherwise themselves."""
     from app import db

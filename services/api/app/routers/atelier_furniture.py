@@ -8,7 +8,7 @@ from pydantic import Field
 
 from app import cloudinary_store, db, furniture, photos
 from app.catalogue import Camel
-from app.deps.auth import require_staff
+from app.deps.auth import require_staff, require_super
 
 MAX_PICTURES = 6
 KIND = "furniture"  # the folder in the photo store
@@ -138,7 +138,7 @@ def switch_furniture(furniture_id: str, body: Switch) -> Page:
     return list_furniture()
 
 
-@router.delete("/furniture/{furniture_id}")
+@router.delete("/furniture/{furniture_id}", dependencies=[Depends(require_super)])
 def delete_furniture(furniture_id: str) -> Page:
     _row(furniture_id)
     pictures = furniture.pictures_for([furniture_id]).get(furniture_id, [])
