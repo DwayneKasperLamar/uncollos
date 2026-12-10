@@ -3,8 +3,10 @@
 The phone sends passwords straight to Supabase (the sign-in service), so they never pass through this server. To do that it needs
 Supabase's address and PUBLIC key: the same two values every web app shows its visitors. The secret key is never sent anywhere."""
 
+from pathlib import Path
+
 from fastapi import APIRouter
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
 from app.catalogue import Camel
 from app.config import settings
@@ -38,3 +40,23 @@ def plain_page(title: str, line: str, extra: str = "") -> HTMLResponse:
 @router.get("/confirmed", include_in_schema=False)
 def confirmed() -> HTMLResponse:
     return plain_page("Email confirmed", "Go back to Uncollos and log in.")
+
+
+# The page the "reset your password" email opens: it takes the key from the address and sets the new password straight with Supabase.
+STATIC = Path(__file__).resolve().parent.parent / "static"
+RESET_SECURITY = {
+    "Content-Security-Policy": (
+        f"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' {settings.supabase_url}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    ),
+    "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store", "X-Robots-Tag": "noindex",
+}
+
+
+@router.get("/reset", include_in_schema=False)
+def reset_page() -> HTMLResponse:
+    return HTMLResponse((STATIC / "reset.html").read_text(encoding="utf-8"), headers=RESET_SECURITY)
+
+
+@router.get("/reset.js", include_in_schema=False)
+def reset_script() -> FileResponse:
+    return FileResponse(STATIC / "reset.js", media_type="text/javascript", headers=RESET_SECURITY)

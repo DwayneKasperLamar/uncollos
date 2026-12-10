@@ -20,6 +20,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: v.name,
     slug: config.slug ?? 'uncollos', // the same slug and EAS project for every variant
     scheme: v.scheme,
+    // An update goes only to builds with the same runtime version. UNCOLLOS_RUNTIME_VERSION lets one update be sent to the older build still on a phone.
+    runtimeVersion: process.env.UNCOLLOS_RUNTIME_VERSION ?? config.runtimeVersion,
     ios: { ...config.ios, bundleIdentifier: `${config.ios?.bundleIdentifier}${v.idSuffix}` },
     android: {
       ...config.android,

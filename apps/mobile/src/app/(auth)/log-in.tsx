@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
 import { GoogleButton } from '@/components/GoogleButton';
@@ -49,7 +49,9 @@ export default function LogIn() {
             </Pressable>
           </View>
           {error && <Text color="bad" size={12} weight={700}>{error}</Text>}
-          <Text size={12} weight={700} color="muted" align="right">Forgot password? · Soon</Text>
+          <Pressable accessibilityRole="link" accessibilityLabel="Forgot password" onPress={() => router.push('/forgot' as Href)} hitSlop={8}>
+            <Text size={12} weight={700} color="muted" align="right">Forgot password?</Text>
+          </Pressable>
           <Button label={busy ? 'Logging in…' : 'Log in'} disabled={busy} onPress={submit} />
           <Text color="muted" size={11} weight={700} align="center">or</Text>
           <GoogleButton />

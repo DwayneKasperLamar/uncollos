@@ -167,6 +167,13 @@ export async function logInWithGoogle(redirectTo: string): Promise<Session | nul
   return toSession({ access_token: access, refresh_token: refresh, expires_in: Number(back.get('expires_in')) || 3600, user });
 }
 
+/** Asks the sign-in service to email a "choose a new password" link. It answers the same whether or not the email has an account, so nobody can use it to find out who has one. */
+export async function sendPasswordReset(email: string): Promise<void> {
+  if (!BASE_URL) return;
+  const { ok, status, data } = await ask(`recover?redirect_to=${encodeURIComponent(`${BASE_URL}/reset`)}`, { email });
+  if (!ok) throw why(status, data);
+}
+
 let renewing: Promise<string | null> | null = null;
 
 /** The key to send our server, renewed first if it is about to run out. null: not signed in (any more). */
