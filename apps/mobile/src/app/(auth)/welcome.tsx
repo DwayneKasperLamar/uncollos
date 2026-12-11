@@ -101,9 +101,8 @@ function Collage({ art, width, height }: { art: Artwork[]; width: number; height
   );
 }
 
-/** Pieces stacked and turned a little, the top one tagged with its edition. */
+/** Pieces stacked and turned a little. */
 function Stack({ art, width, height }: { art: Artwork[]; width: number; height: number }) {
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const cardW = Math.min(130, width * 0.34), cardH = Math.round(cardW * 1.32);
   const top = insets.top + 10;
@@ -119,13 +118,7 @@ function Stack({ art, width, height }: { art: Artwork[]; width: number; height: 
         if (!a) return null;
         return (
           <View key={a.id} style={{ position: 'absolute', left: p.left, top: p.top, width: cardW, height: cardH, transform: [{ rotate: p.rot }] }}>
-            <OnBlur uri={pictureOf(a)} inset={{ top: 14, bottom: 14, side: 12 }} style={{ flex: 1, borderRadius: 20 }}>
-              {i === 2 && a.editionSize ? (
-                <View style={{ position: 'absolute', left: 8, top: 8, backgroundColor: c.scrim, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                  <Text weight={800} size={9} color="scrimInk">{a.editionSize === 1 ? 'Single release' : `Edition of ${a.editionSize}`}</Text>
-                </View>
-              ) : null}
-            </OnBlur>
+            <OnBlur uri={pictureOf(a)} inset={{ top: 14, bottom: 14, side: 12 }} style={{ flex: 1, borderRadius: 20 }} />
           </View>
         );
       })}

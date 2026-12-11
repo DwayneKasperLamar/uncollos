@@ -57,10 +57,9 @@ export default function Categories() {
           {tiles === null
             ? [0, 1, 2, 3].map((i) => <View key={i} style={{ width: half, height: 200, borderRadius: radius.card, backgroundColor: c.soft }} />)
             : tiles.map((t) => (
-              <Pressable key={t.name} accessibilityRole="button" accessibilityLabel={`${t.name}, ${t.count}`} onPress={() => open(t)} style={({ pressed }) => ({ width: half, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Pressable key={t.name} accessibilityRole="button" accessibilityLabel={t.name} onPress={() => open(t)} style={({ pressed }) => ({ width: half, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                 <Whole uri={t.cover} height={200} />
                 <Text weight={800} size={13} lines={1} style={{ marginTop: 6 }}>{t.name}</Text>
-                <Text weight={500} size={11} color="muted">{t.count}</Text>
               </Pressable>
             ))}
         </ScrollView>
