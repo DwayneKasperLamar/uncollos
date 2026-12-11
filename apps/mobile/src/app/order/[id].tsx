@@ -110,6 +110,7 @@ export default function OrderPage() {
                 <View style={{ flex: 1 }}>
                   <Text weight={800} size={12}>{i.qty > 1 ? `${i.qty} × ${i.title}` : i.title}</Text>
                   <Text color="muted" size={11} weight={500}>{i.detail}</Text>
+                  {i.copyNo ? <Text size={11} weight={800}>{i.editionSize === 1 ? 'Single release' : `Copy No. ${i.copyNo} of ${i.editionSize}`}</Text> : null}
                 </View>
                 <Text weight={800} size={12}>{money(i.unitPrice * i.qty)}</Text>
               </View>

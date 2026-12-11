@@ -35,7 +35,7 @@ export default function Pieces() {
                 <Image source={p.imageUrl ? { uri: p.imageUrl } : null} contentFit="contain" style={{ width: 52, height: 52, borderRadius: 8, backgroundColor: c.soft }} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text weight={800} size={13} lines={1}>{p.title}</Text>
-                  <Text color="muted" size={11} weight={600} lines={1}>{`${p.category}${p.code ? ` · ${p.code}` : ''}`}</Text>
+                  <Text color="muted" size={11} weight={600} lines={1}>{`${p.category}${p.code ? ` · ${p.code}` : ''} · ${p.soldOut ? 'Sold out' : `${p.copiesSold} of ${p.editionSize} sold`}`}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 4 }}>
                   <Text weight={800} size={12}>{p.fromPrice ? `from ${money(p.fromPrice)}` : 'No price'}</Text>

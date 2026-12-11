@@ -80,10 +80,12 @@ function toSession(d: Answer, fallbackName = ''): Session {
 /** The sign-in service's reasons, in plain words. */
 function why(status: number, d: Answer): Error {
   if (status === 429 || d.error_code === 'over_email_send_rate_limit') return new Error('Too many tries. Wait a few minutes and try again.');
-  if (d.error_code === 'email_not_confirmed') return new Error('Confirm your email first: tap the link we sent you, then log in.');
+  if (d.error_code === 'email_not_confirmed') return Object.assign(new Error('This email is not confirmed yet.'), { notConfirmed: true });
+  if (d.error_code === 'otp_expired' || d.error_code === 'otp_disabled') return new Error('That code is wrong or has run out. Check the newest email, or send a new code.');
   if (d.error_code === 'invalid_credentials') return new Error('That email and password do not match.');
   if (d.error_code === 'user_already_exists') return new Error('There is already an account with that email. Log in instead.');
   if (d.error_code === 'weak_password') return new Error('Choose a longer or less common password.');
+  if (d.error_code === 'same_password') return new Error('Choose a password you have not used before.');
   return new Error(d.msg || d.error_description || 'Sign-in did not work. Try again.');
 }
 
@@ -95,6 +97,58 @@ export async function signUp(name: string, email: string, password: string): Pro
   const { ok, status, data } = await ask('signup', { email, password, data: { full_name: name } });
   if (!ok) throw why(status, data);
   return data.access_token ? { session: toSession(data, name) } : { confirmEmail: true };
+}
+
+/** How many digits the emailed code has. It follows the Supabase setting "Email OTP Length"; change both together. */
+export const CODE_LENGTH = 8;
+
+/** True when the sign-in service said the person has not confirmed their email yet. */
+export const isNotConfirmed = (e: unknown): boolean => !!e && typeof e === 'object' && 'notConfirmed' in e;
+
+/** Checks the code from the confirm email. A right code confirms the email and logs the person in. */
+export async function confirmWithCode(email: string, code: string): Promise<Session> {
+  if (!BASE_URL) return sample('', email);
+  const { ok, status, data } = await ask('verify', { type: 'signup', email, token: code });
+  if (!ok || !data.access_token) throw why(status, data);
+  return toSession(data);
+}
+
+/** Emails a fresh code. The old one stops working. The service refuses a second send within about a minute. */
+export async function sendNewCode(email: string): Promise<void> {
+  if (!BASE_URL) return;
+  const { ok, status, data } = await ask('resend', { type: 'signup', email });
+  if (!ok) throw why(status, data);
+}
+
+// The short-lived session a right recovery code gives. It is held only until the new password is saved, then it becomes the login.
+let recovering: Session | null = null;
+
+/** Checks the code from the reset email. A right code lets the person choose a new password (nothing is logged in yet). */
+export async function checkResetCode(email: string, code: string): Promise<void> {
+  if (!BASE_URL) { recovering = sample('', email); return; }
+  const { ok, status, data } = await ask('verify', { type: 'recovery', email, token: code });
+  if (!ok || !data.access_token) throw why(status, data);
+  recovering = toSession(data);
+}
+
+/** Saves the new password and returns the logged-in session. Needs checkResetCode to have just succeeded. */
+export async function chooseNewPassword(password: string): Promise<Session> {
+  const kept = recovering;
+  if (!kept) throw new Error('Your code has run out. Go back and ask for a new one.');
+  if (!BASE_URL) { recovering = null; return kept; }
+  const { url, anonKey } = await supabase();
+  let res: Response;
+  try {
+    res = await fetch(`${url}/auth/v1/user`, { method: 'PUT', headers: { apikey: anonKey, Authorization: `Bearer ${kept.accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+  } catch {
+    throw new Error('You seem to be offline. Check your connection and try again.');
+  }
+  if (!res.ok) {
+    const d = (await res.json().catch(() => ({}))) as Answer;
+    throw why(res.status, d);
+  }
+  recovering = null;
+  return kept;
 }
 
 export async function logIn(email: string, password: string): Promise<Session> {

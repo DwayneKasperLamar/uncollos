@@ -5,7 +5,7 @@ import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
 import { GoogleButton } from '@/components/GoogleButton';
 import { Button, Field, RoundButton, Text } from '@/components/ui';
-import { logIn } from '@/lib/session';
+import { isNotConfirmed, logIn, sendNewCode } from '@/lib/session';
 import { useStore } from '@/lib/store';
 
 export default function LogIn() {
@@ -17,6 +17,7 @@ export default function LogIn() {
   const [error, setError] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
   async function submit() {
     if (!email.trim() || !password) return setError('Enter your email and password.');
@@ -27,7 +28,21 @@ export default function LogIn() {
       if (notificationsAsked) signIn(session);
       else { holdSession(session); router.push('/notifications'); }
     } catch (e) {
+      setUnconfirmed(isNotConfirmed(e));
       setError(e instanceof Error ? e.message : 'Sign-in did not work. Try again.');
+    }
+    setBusy(false);
+  }
+
+  // Never confirmed: email a fresh code and open the screen where it is typed.
+  async function newCode() {
+    setBusy(true);
+    try {
+      await sendNewCode(email.trim());
+      setUnconfirmed(false);
+      router.push(`/confirm?email=${encodeURIComponent(email.trim())}` as Href);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send a new code. Try again.');
     }
     setBusy(false);
   }
@@ -49,6 +64,7 @@ export default function LogIn() {
             </Pressable>
           </View>
           {error && <Text color="bad" size={12} weight={700}>{error}</Text>}
+          {unconfirmed && <Button label={busy ? 'Sending…' : 'Send me a new code'} disabled={busy} onPress={newCode} />}
           <Pressable accessibilityRole="link" accessibilityLabel="Forgot password" onPress={() => router.push('/forgot' as Href)} hitSlop={8}>
             <Text size={12} weight={700} color="muted" align="right">Forgot password?</Text>
           </Pressable>

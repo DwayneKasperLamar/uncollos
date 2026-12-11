@@ -3,7 +3,7 @@
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
 import { BASE_URL } from './config';
 import { accessToken, rejected } from './session';
-import type { Address, Album, AppEvent, Artwork, CartLine, CheckoutQuote, Example, Feed, Film, Frames, Furniture, Order, Page, Quote, Recipe, ShippingArea, StartedOrder } from './types';
+import type { Address, Album, AppEvent, Artwork, CartLine, CheckoutQuote, Example, Feed, Film, Frames, Furniture, MyCopy, Order, Page, Quote, Recipe, ShippingArea, StartedOrder } from './types';
 
 export { BASE_URL };
 
@@ -175,6 +175,9 @@ async function mine<T>(path: string, body?: object): Promise<T> {
 }
 
 export const listOrders = () => mine<Order[]>('/v1/orders');
+
+/** The limited pieces this person owns, so a piece they already have is not offered to them again. */
+export const getMyCopies = () => mine<MyCopy[]>('/v1/me/copies');
 
 /** The order as it stands now. For one that is not paid, the server first asks Paystack: the phone's word is not enough. */
 export const checkOrder = (id: string) => mine<Order>(`/v1/orders/${encodeURIComponent(id)}/check`, {});

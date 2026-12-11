@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
 import { GoogleButton } from '@/components/GoogleButton';
@@ -17,7 +17,6 @@ export default function SignUp() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [check, setCheck] = useState(false);
 
   async function submit() {
     if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email)) return setError('Enter your name and a valid email.');
@@ -26,25 +25,13 @@ export default function SignUp() {
     setBusy(true);
     try {
       const made = await signUp(name.trim(), email.trim(), password);
-      if ('confirmEmail' in made) setCheck(true);
+      if ('confirmEmail' in made) router.push(`/confirm?email=${encodeURIComponent(email.trim())}` as Href);
       else if (notificationsAsked) signIn(made.session);
       else { holdSession(made.session); router.push('/notifications'); }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sign-up did not work. Try again.');
     }
     setBusy(false);
-  }
-
-  if (check) {
-    return (
-      <Screen>
-        <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 14 }}>
-          <Text weight={900} size={26} accessibilityRole="header">Check your email</Text>
-          <Text color="muted" size={13} weight={500}>{`We sent a link to ${email.trim()}. Tap it, then come back and log in.`}</Text>
-          <Button label="Log in" onPress={() => router.replace('/log-in')} />
-        </View>
-      </Screen>
-    );
   }
 
   return (

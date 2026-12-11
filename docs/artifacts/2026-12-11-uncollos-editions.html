@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncollos: editions, QR labels, stores and pickup</title>
+<style>
+  :root { color-scheme:light; --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --tint:#E9E9E5; --text:"Work Sans","Segoe UI",Arial,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; } }
+  :root[data-theme="dark"] { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:500 14px/1.55 var(--text); padding:28px 16px 56px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font-size:26px; font-weight:800; line-height:1.2; margin:0 0 6px; } h2 { font-size:19px; font-weight:800; margin:0; } h3 { font-size:14px; font-weight:800; margin:18px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:78ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .asks { background:var(--tint); border-radius:10px; padding:2px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font-weight:800; font-size:13px; margin-bottom:8px; }
+  .cap { font-size:11.5px; line-height:1.4; color:var(--muted); width:320px; text-align:center; margin-top:8px; }
+
+  .phone { --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#9A9AA0; --a-bad:#B3261E; --a-good:#17704C;
+    width:320px; height:600px; background:var(--a-bg); color:var(--a-ink); border:3px solid #0B0B0C; border-radius:40px; overflow:hidden; position:relative; font-size:12px; line-height:1.4; }
+  body[data-look="dark"] .phone { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-off:#5A5A60; --a-bad:#F28B82; --a-good:#5FCB9A; border-color:#2B2B30; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; padding:22px 16px 16px; overflow:hidden; }
+  .round { width:34px; height:34px; border-radius:50%; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-size:18px; flex:none; }
+  .t { font-size:24px; font-weight:900; letter-spacing:-.4px; line-height:1.15; } .m { color:var(--a-muted); font-size:12px; }
+  .field { background:var(--a-soft); border-radius:12px; padding:13px 14px; color:var(--a-muted); font-weight:600; }
+  .btn { display:flex; justify-content:center; padding:13px; border-radius:999px; border:1px solid #D69800; background:rgba(255,193,7,.45); font-weight:800; font-size:13px; }
+  .btn.off { opacity:.45; }
+  .codes { display:flex; gap:5px; } .codes i { flex:1; height:44px; border-radius:10px; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:900; font-size:18px; }
+  .codes i.now { outline:2px solid #FFC107; }
+  .link { font-weight:800; text-decoration:underline; }
+  .note { border:1.5px dashed var(--a-off); border-radius:12px; padding:8px 10px; color:var(--a-muted); font-size:11px; }
+  .push { margin-top:auto; }
+  .soon { opacity:.45; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tile { background:var(--a-card); border-radius:16px; padding:12px; } .tile b { display:block; font-weight:900; font-size:13px; } .tile span { color:var(--a-muted); font-size:11px; }
+  .art { flex:1; border-radius:14px; background:var(--a-soft); display:flex; align-items:center; justify-content:center; color:var(--a-muted); font-size:11px; text-align:center; padding:10px; min-height:90px; }
+
+  /* the floating menu */
+  .nav { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; align-items:center; gap:8px; }
+  .pill { display:flex; gap:2px; padding:5px; border-radius:999px; background:var(--a-card); border:1px solid var(--a-line); box-shadow:0 6px 14px rgba(0,0,0,.14); }
+  .pill u { text-decoration:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; }
+  .pill u.on { background:rgba(255,193,7,.55); }
+  .circ { width:44px; height:44px; border-radius:50%; background:var(--a-card); border:1px solid var(--a-line); box-shadow:0 6px 14px rgba(0,0,0,.14); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px; flex:none; }
+  .circ.glow { box-shadow:0 0 10px #FFC107; }
+  .sheet { position:absolute; left:14px; right:14px; bottom:72px; background:var(--a-card); border:1px solid var(--a-line); border-radius:26px; padding:14px; }
+  .sheet .cap2 { font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--a-muted); margin:0 0 10px 4px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px 6px; }
+  .tiles div { display:flex; flex-direction:column; align-items:center; gap:5px; font-weight:700; font-size:11px; text-align:center; }
+  .tiles div i { width:54px; height:54px; border-radius:18px; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:11px; font-weight:800; color:var(--a-muted); }
+  .tiles div.on i { background:rgba(255,193,7,.55); color:var(--a-ink); }
+  .tiles div.soon { opacity:.45; }
+  .tag { font-size:9px; font-weight:800; border:1px solid #FFC107; border-radius:999px; padding:1px 7px; background:#FFC107; color:#0B0B0C; }
+  .swatch { width:34px; height:34px; border-radius:8px; background:#2B2B2E; flex:none; border:1px solid var(--a-line); }
+  .kv { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--a-line); } .kv:last-child { border-bottom:0; } .kv b { font-weight:800; }
+
+  .chip { display:inline-block; padding:7px 12px; border-radius:999px; border:1px solid var(--a-line); background:var(--a-soft); font-weight:700; font-size:11.5px; }
+  .chip.on { background:rgba(255,193,7,.45); border-color:#D69800; }
+  .edition { display:flex; gap:8px; align-items:center; font-weight:800; font-size:12px; } .edition .tag { font-size:10px; }
+  .badge { font-size:10px; font-weight:800; border-radius:999px; padding:2px 9px; border:1px solid var(--a-line); background:var(--a-soft); }
+  .badge.hot { background:#FFC107; border-color:#FFC107; color:#0B0B0C; }
+  .bar2 { height:8px; border-radius:99px; background:var(--a-soft); overflow:hidden; } .bar2 i { display:block; height:100%; background:#FFC107; }
+
+  .qr { width:110px; height:110px; border:2px dashed var(--a-off); display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--a-muted); align-self:center; }
+  .row2 { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--a-line); } .row2:last-child { border-bottom:0; } .row2 b { font-weight:800; }
+  .store { background:var(--a-card); border-radius:14px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; border:1px solid var(--a-line); } .store.on { border-color:#D69800; background:rgba(255,193,7,.22); }
+  .web { background:#fff; color:#111; } .web .m { color:#666; }
+</style>
+</head>
+<body data-look="light">
+<div class="wrap">
+
+<div class="panel">
+  <div class="topbar"><h1>Editions, QR labels, partner stores and pickup</h1><div class="seg" role="group" aria-label="Look of the app screens"><button data-set="light" aria-pressed="true">App light</button><button data-set="dark" aria-pressed="false">App dark</button></div></div>
+  <p class="lead">Updated 11 December 2026 after Dwayne's new rules. A drawing only: nothing is built until you say yes. Words in [brackets] stand for real values.</p>
+
+  <h3>What I understood, in plain words</h3>
+  <ol>
+    <li><b>Edition</b> = the fixed number of copies of one piece. It is <b>any number</b> you choose per piece: 1, 5, 10 or more. A <b>single release</b> is an edition of 1: sold once, never again.</li>
+    <li><b>A piece that sells out disappears</b> from the shop (no Sold out tag). Staff still see it in the Atelier.</li>
+    <li><b>People buy single pieces, one copy of each piece per person.</b> They can buy many different pieces, so a person can collect a whole album one piece at a time.</li>
+    <li><b>Whole albums, in quantity, are sold to stores only</b>, never to individuals. These are your wholesale sales.</li>
+    <li><b>Every copy gets its own QR code</b> on the frame. Scanning it opens a page about that exact copy: the artwork, the artist, which copy it is, when it was sold, to whom and the quantity. A print sold <b>without a frame</b> carries a QR too, with more general information.</li>
+    <li><b>Local pickup:</b> when someone orders, the app looks at their address and finds partner furniture or interior stores near them that <b>already hold that piece</b>. The buyer can choose to collect it there, with no extra payment. The money goes on to the store.</li>
+    <li><b>Who is shown as the owner is the buyer's choice</b> (decided): their full name, or "Private collector". They choose at checkout and can change it later in Orders. Nothing is shown publicly unless they choose it.</li>
+    <li><b>A partner store is a store that has been sold and delivered a full album</b> (decided), so it is licensed to sell Uncollos work. On a pickup, <b>the whole payment goes to the store</b> and we keep nothing (decided, "more on this later"). Every piece is limited, so a store only ever holds copies of an edition it was sold.</li>
+    <li><b>Only one kind of staff for now:</b> the super admin does everything. Nothing to change; the other roles stay switched off until you add people.</li>
+  </ol>
+
+  <h3>How the pieces fit together</h3>
+  <ul>
+    <li><b>The server keeps the books.</b> Every copy is one row: piece, copy number, who holds it (us, a store, or a buyer), when and for how much. Counts like "3 left" come from this, never from the app.</li>
+    <li><b>Selling an album to a store</b> moves copies from us to that store. The store's stock is then simply what the store holds and has not yet sold on. No separate counting for stores to do.</li>
+    <li><b>Pickup</b> only offers stores that currently hold a copy of that exact piece.</li>
+    <li><b>Paying the store:</b> the customer pays once through Paystack, and Paystack splits it (the store's share goes to the store's bank account, the rest to us). This needs each partner store's bank details, and Paystack calls the store's payout account a "subaccount".</li>
+  </ul>
+
+  <h3>The order I would build it in</h3>
+  <ol>
+    <li><b>Editions and copies</b>: edition size, sold-out disappears, one per person, copy numbers, quantity view in the Atelier.</li>
+    <li><b>QR labels</b> and the scan page. You print the labels for each copy from the Atelier.</li>
+    <li><b>Partner stores and selling albums to stores</b> (stock held at stores).</li>
+    <li><b>Pickup at a partner store</b> and the money split. This touches real money, so it comes last and I test it with a small payment first.</li>
+  </ol>
+
+  <div class="asks">
+    <h3>Still open (small, and I have a default for each)</h3>
+    <ol>
+      <li><b>Telling the store.</b> Default: the store gets an email with the order and a pickup code, and you mark it collected in the Atelier. A small page where the store marks it itself can come later.</li>
+      <li><b>Stores that have not paid.</b> You said some stores pay and some do not. Default: a store appears for pickup only once the album is <b>delivered and marked paid</b> in the Atelier. Say if an unpaid store should still count.</li>
+      <li><b>A store selling a copy in its own shop.</b> The copy then needs to be marked sold, or the edition count and the QR page would be wrong. Default: you record it in the Atelier for now (copy No., buyer name). Later the store could do it.</li>
+      <li><b>The last copy is held [15 minutes]</b> while someone pays, so two people cannot pay for it. Default: yes.</li>
+    </ol>
+  </div>
+</div>
+
+<section><h2>1. In the shop</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Product page (edition of [10])</div><div class="phone"><div class="screen">
+    <div class="art">[Framed piece]</div>
+    <div style="font-weight:900;font-size:17px">[Unsullied - Living Room]</div>
+    <div class="edition"><span class="badge">Edition of [10]</span><span>[7] left</span></div>
+    <div class="bar2"><i style="width:30%"></i></div>
+    <div><span class="chip on">[16 × 20 in]</span> <span class="chip">[12 × 16 in]</span></div>
+    <div style="font-weight:900;font-size:18px">[₦ price]</div>
+    <div class="btn">Add to cart</div>
+  </div></div><div class="cap">Plain and honest: how many exist, how many are left.</div></div>
+
+  <div class="unit"><div class="label">Single release</div><div class="phone"><div class="screen">
+    <div class="art">[Framed piece]</div>
+    <div style="font-weight:900;font-size:17px">[Beast Warrior]</div>
+    <div class="edition"><span class="badge hot">Single release</span><span>One copy only</span></div>
+    <div style="font-weight:900;font-size:18px">[₦ price]</div>
+    <div class="btn">Add to cart</div>
+  </div></div><div class="cap">Once it sells, it leaves the shop for good.</div></div>
+
+  <div class="unit"><div class="label">You already own one</div><div class="phone"><div class="screen">
+    <div class="art">[Framed piece]</div>
+    <div style="font-weight:900;font-size:17px">[Unsullied - Living Room]</div>
+    <div class="btn off">You own copy No. [3]</div>
+    <div class="note">One copy of a piece per person, so others can have the rest.</div>
+  </div></div><div class="cap">Shown when your account already has a paid copy.</div></div>
+
+  <div class="unit"><div class="label">Someone was faster</div><div class="phone"><div class="screen" style="justify-content:center;gap:12px">
+    <div style="font-weight:900;font-size:22px">That copy has just gone</div>
+    <div class="m">Someone paid for the last copy of [Beast Warrior] while you were checking out. You have not been charged.</div>
+    <div class="btn">Back to the shop</div>
+  </div></div><div class="cap">The server decides at the moment of paying. The last copy is held for [15 minutes] while someone pays.</div></div>
+
+  <div class="unit"><div class="label">After buying: who may see your name</div><div class="phone"><div class="screen">
+    <div class="t" style="font-size:19px">On your certificate page</div>
+    <div class="m">Every copy has a page anyone can open by scanning its QR code. Who should it say owns this one?</div>
+    <div class="store on"><b>Private collector</b><span class="m">Nobody sees your name</span></div>
+    <div class="store"><b>[Dwayne Kasper]</b><span class="m">Your full name is shown</span></div>
+    <div class="btn">Save</div>
+    <div class="note">You can change this later from the order. It starts as Private collector.</div>
+  </div></div><div class="cap">Your choice, never ours. The Atelier always has the full name.</div></div>
+
+</div></div></section>
+
+<section><h2>2. The QR code on every copy</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Scan page, framed copy</div><div class="phone web"><div class="screen">
+    <div class="m" style="font-weight:800;letter-spacing:1px">UNCOLLOS · CERTIFICATE</div>
+    <div class="art">[Picture]</div>
+    <div style="font-weight:900;font-size:18px">[Unsullied - Living Room]</div>
+    <div class="m">by [Artist name]</div>
+    <div>
+      <div class="row2"><span>Copy</span><b>No. [3] of [10]</b></div>
+      <div class="row2"><span>Size</span><b>[16 × 20 in]</b></div>
+      <div class="row2"><span>Frame</span><b>[Black, 1.5 in, white mount]</b></div>
+      <div class="row2"><span>Sold</span><b>[12 Dec 2026]</b></div>
+      <div class="row2"><span>Owner</span><b>[Dwayne Kasper, or Private collector]</b></div>
+    </div>
+    <div class="note">A web page: nobody needs the app. The code is unique to this copy and cannot be guessed.</div>
+  </div></div><div class="cap">Everything on this page comes from the server's books. "Owner" follows your answer to question 1.</div></div>
+
+  <div class="unit"><div class="label">Scan page, no frame</div><div class="phone web"><div class="screen">
+    <div class="m" style="font-weight:800;letter-spacing:1px">UNCOLLOS · CERTIFICATE</div>
+    <div class="art">[Picture]</div>
+    <div style="font-weight:900;font-size:18px">[Unsullied - Living Room]</div>
+    <div class="m">by [Artist name]</div>
+    <div>
+      <div class="row2"><span>Copy</span><b>No. [3] of [10]</b></div>
+      <div class="row2"><span>Print only</span><b>[16 × 20 in]</b></div>
+      <div class="row2"><span>Paper</span><b>[paper type]</b></div>
+      <div class="row2"><span>Sold</span><b>[12 Dec 2026]</b></div>
+    </div>
+    <div class="m">[Care and framing advice, and where to have it framed]</div>
+  </div></div><div class="cap">Same page, with the general information a print needs. What goes here is for you to write: [placeholders].</div></div>
+
+  <div class="unit"><div class="label">Label to print</div><div class="phone"><div class="screen" style="align-items:center;text-align:center;gap:10px">
+    <div class="m" style="font-weight:800;letter-spacing:1px">UNCOLLOS</div>
+    <div class="qr">[QR code]</div>
+    <div style="font-weight:900">[Unsullied - Living Room]</div>
+    <div class="m">Copy No. [3] of [10]</div>
+    <div class="m">Scan for the story of this piece</div>
+  </div></div><div class="cap">One label per copy, printed from the Atelier, stuck on the back of the frame or the print.</div></div>
+
+</div></div></section>
+
+<section><h2>3. In the Atelier</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">A piece: copies</div><div class="phone"><div class="screen">
+    <div class="t" style="font-size:19px">[Unsullied - Living Room]</div>
+    <div class="field">Edition size · <b style="color:var(--a-ink)">[10]</b> &nbsp;<span class="m">(1 = single release)</span></div>
+    <div class="m">Sold [3] · Held at stores [4] · With us [3]</div>
+    <div class="bar2"><i style="width:30%"></i></div>
+    <div>
+      <div class="row2"><span>No. 1</span><b>[Ada O.] · [3 Dec]</b></div>
+      <div class="row2"><span>No. 2</span><b>[Store A] · [5 Dec]</b></div>
+      <div class="row2"><span>No. 3</span><b>[with us]</b></div>
+    </div>
+    <div class="btn">Print labels</div>
+  </div></div><div class="cap">The quantity view you asked for. You can raise an edition any time, never below what has sold.</div></div>
+
+  <div class="unit"><div class="label">Stores</div><div class="phone"><div class="screen">
+    <div class="t" style="font-size:19px">Partner stores</div>
+    <div class="store"><b>[Store A]</b><span class="m">[Port Harcourt] · holds [4] copies · <b>Licensed</b> (album delivered and paid)</span></div>
+    <div class="store"><b>[Store B]</b><span class="m">[Lagos] · holds [2] copies · <b>Not yet paid</b>, no pickups</span></div>
+    <div class="btn plain" style="background:var(--a-soft);border-color:var(--a-line)">Add a store</div>
+    <div class="note">A store has: name, address, state, phone, email, opening hours and bank details (for being paid on pickups).</div>
+  </div></div><div class="cap">Your partner list.</div></div>
+
+  <div class="unit"><div class="label">Sell an album to a store</div><div class="phone"><div class="screen">
+    <div class="t" style="font-size:19px">Sell to a store</div>
+    <div class="field">Store · [Store A]</div>
+    <div class="field">Album · [Unsullied]</div>
+    <div class="field">Copies of each piece · [2]</div>
+    <div class="field">Wholesale price per piece · [₦ amount]</div>
+    <div class="field">Delivered · [Yes]  &nbsp; Paid · [Yes / Not yet]</div>
+    <div class="btn">Record the sale</div>
+    <div class="note">Moves those copies from us to the store. A store becomes licensed for pickups once the album is delivered and paid.</div>
+  </div></div><div class="cap">Albums are never sold to individuals, only here.</div></div>
+
+</div></div></section>
+
+<section><h2>4. Pickup at a partner store</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Checkout: how to get it</div><div class="phone"><div class="screen">
+    <div class="t" style="font-size:19px">How do you want it?</div>
+    <div class="store"><b>Delivered to me</b><span class="m">[₦ delivery fee] · [3 to 5 days]</span></div>
+    <div class="store on"><b>Pick up near me</b><span class="m">No delivery fee · you pay once, and it all goes to the store</span></div>
+    <div class="m" style="font-weight:800;margin-top:4px">Stores near [Port Harcourt] with this piece</div>
+    <div class="store on"><b>[Store A]</b><span class="m">[2.4 km] · [address] · [open until 6 pm]</span></div>
+    <div class="store"><b>[Store B]</b><span class="m">[7 km] · [address]</span></div>
+    <div class="btn">Pay [₦ total]</div>
+  </div></div><div class="cap">Only stores that hold this exact piece appear. If none does, the pickup option is greyed and says why.</div></div>
+
+  <div class="unit"><div class="label">After paying</div><div class="phone"><div class="screen">
+    <div class="t" style="font-size:19px">Ready for pickup soon</div>
+    <div class="m">Pick up at [Store A], [address]. Show this code:</div>
+    <div class="t" style="letter-spacing:6px;text-align:center">[4 7 2 9]</div>
+    <div class="m">We have told the store. You pay nothing more.</div>
+    <div class="btn plain" style="background:var(--a-soft);border-color:var(--a-line)">Directions</div>
+  </div></div><div class="cap">The store gets an email with the order and the same code. When you collect, it is marked collected.</div></div>
+
+</div></div></section>
+
+</div>
+<script>
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.body.setAttribute('data-look', b.dataset.set);
+      document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+</script>
+</body>
+</html>

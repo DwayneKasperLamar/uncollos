@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Card, Chips, Loaded, Page, Says, SwitchRow, problemOf, useIsSuper, useLoad } from '@/components/StaffUI';
 import { Button, Chip, Field, Text, money } from '@/components/ui';
-import { changePiece, deletePiece, getAlbums, getPieces, type StaffPiece } from '@/lib/staff';
+import { changePiece, deletePiece, getAlbums, getEdition, getPieces, setAlbumEdition, type EditionBook, type StaffAlbum, type StaffPiece } from '@/lib/staff';
 
 export default function Piece() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,7 +18,7 @@ export default function Piece() {
   );
 }
 
-function Editor({ piece, albums }: { piece: StaffPiece; albums: { id: string; name: string }[] }) {
+function Editor({ piece, albums }: { piece: StaffPiece; albums: StaffAlbum[] }) {
   const router = useRouter();
   const isSuper = useIsSuper();
   const [now, setNow] = useState(piece);
@@ -27,6 +27,11 @@ function Editor({ piece, albums }: { piece: StaffPiece; albums: { id: string; na
   const [says, setSays] = useState('');
   const [good, setGood] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [edition, setEdition] = useState(String(piece.editionSize));
+  const [book, setBook] = useState<EditionBook | null>(null);
+  const [albumStart, setAlbumStart] = useState('');
+  const album = albums.find((a) => a.id === now.categoryId);
+  useEffect(() => { getEdition(piece.id).then(setBook).catch(() => {}); }, [piece.id, now.editionSize]);
   const run = async (fn: () => Promise<StaffPiece | unknown>, done: string): Promise<boolean> => {
     setBusy(true); setSays(''); setGood(false);
     let ok = false;
@@ -44,6 +49,35 @@ function Editor({ piece, albums }: { piece: StaffPiece; albums: { id: string; na
         <Text weight={700} size={12} color="muted">Album</Text>
         <Chips>{albums.map((a) => <Chip key={a.id} label={a.name} on={albumId === a.id} onPress={() => setAlbumId(a.id)} />)}</Chips>
         <Button label="Save" disabled={busy || !dirty || !title.trim()} onPress={() => run(() => changePiece(now.id, { title: title.trim(), categoryId: albumId }), 'Saved.')} />
+      </Card>
+      <Card>
+        <Text weight={800} size={13}>Edition</Text>
+        <Text color="muted" size={11} weight={500}>How many copies of this piece will ever be sold. 1 is a single release. Each person can own one copy. When the last copy sells, the piece leaves the shop.</Text>
+        <Field value={edition} onChangeText={(t) => setEdition(t.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} accessibilityLabel="Copies in the edition" />
+        <Text color="muted" size={12} weight={700}>
+          {book ? `${book.sold} sold · ${book.held} being paid for now · ${Math.max(book.editionSize - book.sold, 0)} left${book.soldOut ? ' · sold out, not in the shop' : ''}` : `${now.copiesSold} sold`}
+        </Text>
+        <Button label="Save edition" disabled={busy || !edition || Number(edition) < 1 || Number(edition) === now.editionSize}
+          onPress={() => run(() => changePiece(now.id, { editionSize: Number(edition) }), 'Edition saved.')} />
+        {book?.copies.length ? (
+          <View style={{ gap: 4, marginTop: 4 }}>
+            {book.copies.map((c) => (
+              <View key={c.copyNo} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <Text weight={800} size={12}>{`No. ${c.copyNo}`}</Text>
+                <Text color="muted" size={12} weight={600} lines={1} style={{ flex: 1, textAlign: 'right' }}>{`${c.buyer ?? 'Unknown'} · ${c.orderNumber ?? ''} · ${c.soldAt.slice(0, 10)}`}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {album ? (
+          <View style={{ gap: 6, marginTop: 8 }}>
+            <Text color="muted" size={12} weight={600}>{`New pieces in ${album.name} start with ${album.editionDefault} copies.`}</Text>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <View style={{ flex: 1 }}><Field value={albumStart} onChangeText={(t) => setAlbumStart(t.replace(/\D/g, ''))} placeholder={String(album.editionDefault)} keyboardType="number-pad" maxLength={6} accessibilityLabel="Starting copies for new pieces in this album" /></View>
+              <Button label="Set" variant="soft" height={44} disabled={busy || !albumStart || Number(albumStart) < 1} onPress={() => run(() => setAlbumEdition(album.id, Number(albumStart)), 'Album saved. Pieces already in it keep their own number.')} />
+            </View>
+          </View>
+        ) : null}
       </Card>
       <Card>
         <SwitchRow label="In the app" hint={now.status === 'live' ? 'Buyers can see it.' : 'Hidden from buyers.'} value={now.status === 'live'} disabled={busy}

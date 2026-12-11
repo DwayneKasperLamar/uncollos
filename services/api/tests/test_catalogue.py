@@ -465,3 +465,17 @@ def test_the_home_feed_lists_albums_newest_first(monkeypatch):
     assert body["furniture"] == [] and body["events"] == [] and body["film"] is None
     assert client.get("/v1/albums").json() == body["albums"]
     feed.clear_cache()
+
+
+def test_a_sold_out_piece_is_left_off_the_shelf_and_the_direct_link(fake_database):
+    client.get("/v1/artworks")
+    client.get(f"/v1/artworks/{ART_B}")
+    asked = [p for t, p in fake_database if t == "artworks"]
+    assert asked and all(p.get("sold_out") == "eq.false" for p in asked)
+
+
+def test_a_limited_piece_says_how_many_copies_there_are_and_how_many_are_left(monkeypatch):
+    monkeypatch.setitem(ARTWORKS[0], "edition_size", 10)
+    monkeypatch.setitem(ARTWORKS[0], "copies_sold", 3)
+    first = client.get("/v1/artworks").json()[0]
+    assert first["editionSize"] == 10 and first["left"] == 7

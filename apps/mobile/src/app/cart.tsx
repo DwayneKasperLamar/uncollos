@@ -57,11 +57,15 @@ export default function Cart() {
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
                     <Text weight={800} size={13}>{money(r.unit)}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Step label="Fewer" glyph="−" onPress={() => changeQty(r.index, -1)} />
-                      <Text weight={800} size={13}>{r.qty}</Text>
-                      <Step label="More" glyph="+" onPress={() => changeQty(r.index, 1)} />
-                    </View>
+                    {r.kind === 'art' ? (
+                      <Button label="Remove" variant="soft" height={32} onPress={() => changeQty(r.index, -r.qty)} />
+                    ) : (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Step label="Fewer" glyph="−" onPress={() => changeQty(r.index, -1)} />
+                        <Text weight={800} size={13}>{r.qty}</Text>
+                        <Step label="More" glyph="+" onPress={() => changeQty(r.index, 1)} />
+                      </View>
+                    )}
                   </View>
                   {r.kind === 'furniture' && r.piece.stock != null && r.qty > r.piece.stock ? <Text color="bad" size={11} weight={700}>{r.piece.stock ? `Only ${r.piece.stock} left.` : 'Sold out.'}</Text> : null}
                 </View>

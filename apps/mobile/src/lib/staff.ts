@@ -39,8 +39,10 @@ export const NEXT_STEP: Record<string, { to: string; label: string } | undefined
 export type StaffPiece = {
   id: string; title: string; category: string; categoryId: string; imageUrl: string | null; status: 'draft' | 'live'; kind: 'print' | 'example';
   framed: boolean; priced: boolean | null; fromPrice: number | null; plainUrl: string | null; code: string | null; creatorName: string; tags: string[]; warnings: string[];
+  /** Copies that will ever be sold (1: a single release), how many are sold, and whether the piece has left the shop. */
+  editionSize: number; copiesSold: number; soldOut: boolean;
 };
-export type StaffAlbum = { id: string; name: string; sortOrder: number; isPublished: boolean };
+export type StaffAlbum = { id: string; name: string; sortOrder: number; isPublished: boolean; editionDefault: number };
 export const getPieces = async (): Promise<StaffPiece[]> => {
   const all: StaffPiece[] = [];
   for (let offset = 0; offset < 2000; offset += 200) {
@@ -51,11 +53,21 @@ export const getPieces = async (): Promise<StaffPiece[]> => {
   return all;
 };
 export const getAlbums = () => staffCall<StaffAlbum[]>('GET', '/v1/atelier/categories');
-export const changePiece = (id: string, patch: { title?: string; status?: 'draft' | 'live'; categoryId?: string; framed?: boolean }) =>
+export const changePiece = (id: string, patch: { title?: string; status?: 'draft' | 'live'; categoryId?: string; framed?: boolean; editionSize?: number }) =>
   staffCall<StaffPiece>('PATCH', `/v1/atelier/artworks/${encodeURIComponent(id)}`, {
     ...(patch.title !== undefined ? { title: patch.title } : {}), ...(patch.status ? { status: patch.status } : {}),
     ...(patch.categoryId ? { category_id: patch.categoryId } : {}), ...(patch.framed !== undefined ? { framed: patch.framed } : {}),
+    ...(patch.editionSize !== undefined ? { edition_size: patch.editionSize } : {}),
   });
+
+/** The edition of one piece: size, sold, held while someone pays, and each copy with who bought it. */
+export type EditionBook = {
+  editionSize: number; sold: number; held: number; soldOut: boolean;
+  copies: { copyNo: number; soldAt: string; orderNumber: string | null; buyer: string | null; email: string | null }[];
+};
+export const getEdition = (id: string) => staffCall<EditionBook>('GET', `/v1/atelier/artworks/${encodeURIComponent(id)}/copies`);
+/** How many copies a new piece in this album starts with. */
+export const setAlbumEdition = (albumId: string, editionDefault: number) => staffCall<StaffAlbum>('PATCH', `/v1/atelier/categories/${encodeURIComponent(albumId)}`, { edition_default: editionDefault });
 export const deletePiece = (id: string) => staffCall<unknown>('DELETE', `/v1/atelier/artworks/${encodeURIComponent(id)}`);
 
 /** A picture chosen on this phone, as the upload form wants it. */

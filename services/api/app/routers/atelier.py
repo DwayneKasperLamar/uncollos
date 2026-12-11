@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from app import ai_naming, catalogue, cloudinary_store, db, media, photos
+from app import ai_naming, catalogue, cloudinary_store, db, editions, media, photos
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_staff, require_super
 
@@ -48,6 +48,9 @@ class AtelierArtwork(Camel):
     priced: bool | None = None  # has a price at some size, so the app shows it (None: not known, for an example or before 0008)
     from_price: int | None = None  # the least it costs
     plain_url: str | None = None  # the art with no frame around it, when one was added
+    edition_size: int = 5  # how many copies will ever be sold; 1 is a single release
+    copies_sold: int = 0
+    sold_out: bool = False
 
 
 class AtelierCategory(Camel):
@@ -55,11 +58,12 @@ class AtelierCategory(Camel):
     name: str
     sort_order: int
     is_published: bool = True  # False: the category and its pictures are not in the app
+    edition_default: int = 5  # the edition size a new piece in this album starts with
 
 
 def _cat(row: dict) -> AtelierCategory:
     # .get(): before migration 0004 is run there is no such column, and every category counts as published
-    return AtelierCategory(id=row["id"], name=row["name"], sort_order=row["sort_order"], is_published=row.get("is_published", True))
+    return AtelierCategory(id=row["id"], name=row["name"], sort_order=row["sort_order"], is_published=row.get("is_published", True), edition_default=row.get("edition_default", editions.DEFAULT_SIZE))
 
 
 def _shape(row: dict) -> AtelierArtwork:
@@ -92,6 +96,7 @@ def _shape_plain(row: dict) -> AtelierArtwork:
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), category_id=row["category_id"],
         tags=row["tags"] or [], ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], creator_name=row["creator_name"],
         status=row["status"], plain_url=row.get("plain_url"), kind=row.get("kind", "print"), sort_order=row["sort_order"], width_px=row.get("width_px"), height_px=row.get("height_px"), created_at=row["created_at"],
+        edition_size=row.get("edition_size", editions.DEFAULT_SIZE), copies_sold=row.get("copies_sold", 0), sold_out=bool(row.get("sold_out", False)),
     )
 
 
@@ -140,6 +145,19 @@ def _creator(value: str) -> str:
 def _need_framed_column() -> None:
     if not db.column_exists("artworks", "is_framed"):
         raise HTTPException(status_code=409, detail="Marking pictures as already framed needs migration 0007 to be run in Supabase (SQL Editor) first.")
+
+
+def _need_editions() -> None:
+    if not db.column_exists("artworks", "edition_size"):
+        raise HTTPException(status_code=503, detail="Editions are being set up. Try again in a minute.")
+
+
+def _edition_default(category_id: str) -> int:
+    """How many copies a new piece in this album starts with (5 unless the album says otherwise)."""
+    if not db.column_exists("categories", "edition_default"):
+        return editions.DEFAULT_SIZE
+    rows = db.select("categories", {"select": "edition_default", "id": f"eq.{category_id}", "limit": "1"})
+    return rows[0].get("edition_default", editions.DEFAULT_SIZE) if rows else editions.DEFAULT_SIZE
 
 
 def _remove_artworks(rows: list[dict]) -> None:
@@ -214,18 +232,22 @@ def add_category(body: NewCategory) -> AtelierCategory:
 class CategoryChange(BaseModel):
     name: str | None = None
     is_published: bool | None = None
+    edition_default: int | None = Field(default=None, ge=1, le=editions.MAX_SIZE)  # new pieces in this album start with this many copies
 
 
 @router.patch("/categories/{category_id}")
 def change_category(category_id: str, body: CategoryChange) -> AtelierCategory:
     """Rename a category, and/or publish or unpublish it. Unpublished: it and all its pictures leave the app at once."""
-    if body.name is None and body.is_published is None:
+    if body.name is None and body.is_published is None and body.edition_default is None:
         raise HTTPException(status_code=422, detail="Nothing to change.")
     patch: dict = {}
     if body.name is not None:
         patch["name"] = _clean_title(body.name, "Category name")
     if body.is_published is not None:
         patch["is_published"] = body.is_published
+    if body.edition_default is not None:
+        _need_editions()
+        patch["edition_default"] = body.edition_default
     existing = db.select("categories", {"select": "id,name,sort_order", "order": "sort_order,name"})
     mine = next((r for r in existing if r["id"] == category_id), None)
     if not mine:
@@ -299,6 +321,7 @@ def upload_artwork(
             "creator_name": _creator(creator_name), "status": "live" if publish else "draft",
             **({"kind": "example"} if kind == "example" else {}),  # only sent when needed, so a print works before 0005 is run
             **({"is_framed": True} if framed else {}),  # likewise before 0007
+            **({"edition_size": _edition_default(category_id)} if db.column_exists("artworks", "edition_size") else {}),  # the album's number
             **({"title_by": "ai"} if title_by == "ai" and db.column_exists("artworks", "title_by") else {}),
         }, explain=True)
     except HTTPException:
@@ -320,6 +343,7 @@ class ArtworkChange(BaseModel):
     tags: list[str] | None = Field(default=None, max_length=30)
     creator_name: str | None = None
     framed: bool | None = None
+    edition_size: int | None = Field(default=None, ge=1, le=editions.MAX_SIZE)  # copies that will ever be sold; never below what has sold
 
 
 @router.patch("/artworks/{artwork_id}")
@@ -347,12 +371,31 @@ def change_artwork(artwork_id: str, body: ArtworkChange) -> AtelierArtwork:
         patch["tags"] = _clean_tags(body.tags)
     if body.creator_name is not None:
         patch["creator_name"] = _creator(body.creator_name)
+    if body.edition_size is not None:
+        _need_editions()
+        sold = len(db.select("artwork_copies", {"select": "id", "artwork_id": f"eq.{artwork_id}"})) if editions.available() else 0
+        if body.edition_size < sold:
+            raise HTTPException(status_code=422, detail=f"{sold} {'copy is' if sold == 1 else 'copies are'} already sold, so the edition cannot be smaller than {sold}.")
+        patch["edition_size"] = body.edition_size
     if not patch:
         raise HTTPException(status_code=422, detail="Nothing to change.")
     rows = db.update("artworks", {"id": f"eq.{artwork_id}", "select": ATELIER_COLUMNS}, patch)
     if not rows:
         raise HTTPException(status_code=404, detail="Not found")
+    if body.edition_size is not None:
+        editions.refresh(artwork_id)  # a bigger edition puts a sold-out piece back on sale; the flag follows the numbers
+        rows = db.select("artworks", {"select": ATELIER_COLUMNS, "id": f"eq.{artwork_id}", "limit": "1"}) or rows
     return _shape(rows[0])
+
+
+@router.get("/artworks/{artwork_id}/copies")
+def piece_copies(artwork_id: str) -> dict:
+    """The edition of one piece: its size, how many are sold and held, and each copy with who bought it."""
+    try:
+        uuid.UUID(artwork_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Not found")
+    return editions.book_for_staff(artwork_id)
 
 
 @router.delete("/artworks/{artwork_id}", dependencies=[Depends(require_super)])

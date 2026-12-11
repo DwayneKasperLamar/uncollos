@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncollos: typing the code from your email</title>
+<style>
+  :root { color-scheme:light; --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --tint:#E9E9E5; --text:"Work Sans","Segoe UI",Arial,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; } }
+  :root[data-theme="dark"] { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:500 14px/1.55 var(--text); padding:28px 16px 56px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font-size:26px; font-weight:800; line-height:1.2; margin:0 0 6px; } h2 { font-size:19px; font-weight:800; margin:0; } h3 { font-size:14px; font-weight:800; margin:18px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:76ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .asks { background:var(--tint); border-radius:10px; padding:2px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font-weight:800; font-size:13px; margin-bottom:8px; }
+  .cap { font-size:11.5px; line-height:1.4; color:var(--muted); width:320px; text-align:center; margin-top:8px; }
+
+  .phone { --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#9A9AA0; --a-bad:#B3261E;
+    width:320px; height:600px; background:var(--a-bg); color:var(--a-ink); border:3px solid #0B0B0C; border-radius:40px; overflow:hidden; position:relative; font-size:12px; line-height:1.4; }
+  body[data-look="dark"] .phone { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-off:#5A5A60; --a-bad:#F28B82; border-color:#2B2B30; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; padding:22px 16px 16px; overflow:hidden; }
+  .round { width:34px; height:34px; border-radius:50%; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .t { font-size:24px; font-weight:900; letter-spacing:-.4px; line-height:1.15; } .m { color:var(--a-muted); font-size:12px; }
+  .field { background:var(--a-soft); border-radius:12px; padding:13px 14px; color:var(--a-muted); font-weight:600; }
+  .field.err { outline:1.5px solid var(--a-bad); }
+  .btn { display:flex; justify-content:center; padding:13px; border-radius:999px; border:1px solid #D69800; background:rgba(255,193,7,.45); font-weight:800; font-size:13px; }
+  .btn.off { opacity:.45; }
+  .btn.plain { background:var(--a-soft); border-color:var(--a-line); }
+  .codes { display:flex; gap:5px; } .codes i { flex:1; height:44px; border-radius:10px; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:900; font-size:18px; }
+  .codes i.now { outline:2px solid #FFC107; } .codes.err i { outline:1.5px solid var(--a-bad); }
+  .bad { color:var(--a-bad); font-weight:700; font-size:12px; } .link { font-weight:800; text-decoration:underline; }
+  .note { border:1.5px dashed var(--a-off); border-radius:12px; padding:8px 10px; color:var(--a-muted); font-size:11px; }
+  .push { margin-top:auto; }
+</style>
+</head>
+<body data-look="light">
+<div class="wrap">
+
+<div class="panel">
+  <div class="topbar"><h1>Typing the code from your email</h1><div class="seg" role="group" aria-label="Look of the app screens"><button data-set="light" aria-pressed="true">App light</button><button data-set="dark" aria-pressed="false">App dark</button></div></div>
+  <p class="lead">Asked on 10 December 2026. A drawing only: nothing is built until you say yes. Words in [brackets] stand for real values.</p>
+  <h3>What is wrong today</h3>
+  <p>The confirm email shows a code, but after you tap Create account the app only says "Check your email" and sends you to Log in. There is nowhere to type the code.</p>
+  <h3>What I propose</h3>
+  <ol>
+    <li><b>After Create account, a new screen: "Type your code".</b> One box per digit. Pasting the whole code works. When the last digit is in, it checks by itself.</li>
+    <li><b>A right code logs you straight in.</b> No trip to the Log in screen. Then the same next step as today (the notifications question, then Home).</li>
+    <li><b>Wrong or old code:</b> the boxes turn red and say so in plain words. You can try again.</li>
+    <li><b>Send a new code</b> is greyed for 60 seconds after each email, then it works. Change email takes you back to fix a typo like ".comd".</li>
+    <li><b>Tapping the button in the email still works</b> for anyone who prefers it. They confirm in the browser, then log in.</li>
+    <li><b>Log in with an email that was never confirmed</b> no longer dead-ends. It offers "Send me a new code" and opens the same screen.</li>
+    <li>The email text changes to match: "Type this code in the app, or tap the button."</li>
+  </ol>
+  <p>The sign-in service (Supabase) checks the code and keeps who is confirmed. The app only types it in and shows the answer.</p>
+  <div class="asks">
+    <h3>One question left</h3>
+    <ol>
+      <li><b>Is this the flow you want,</b> with the email button kept as a second way? Say yes and I build it.</li>
+      <li><b>Eight digits</b> (decided: kept as the emails send them today).</li>
+    </ol>
+  </div>
+</div>
+
+<section><h2>1. Create account, then the code</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Create account (as today)</div><div class="phone"><div class="screen">
+    <div class="round">‹</div>
+    <div class="t">Create your account</div><div class="m">It takes a minute. Then you can save art and buy it.</div>
+    <div class="field">Dwayne</div><div class="field">[you@example.com]</div><div class="field">••••••••••</div>
+    <div class="btn">Create account</div>
+  </div></div><div class="cap">Same screen. When it works, the next screen opens.</div></div>
+
+  <div class="unit"><div class="label">Type your code (new)</div><div class="phone"><div class="screen">
+    <div class="round">‹</div>
+    <div class="t">Type your code</div><div class="m">We emailed an 8-digit code to <b>[you@example.com]</b>. It works for [one hour].</div>
+    <div class="codes"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="btn off">Confirm</div>
+    <div class="m" style="text-align:center">Nothing yet? <span class="link" style="opacity:.5">Send a new code in [58]s</span></div>
+    <div class="m" style="text-align:center"><span class="link">Wrong email? Change it</span></div>
+    <div class="push note">You can also tap the button in the email instead, then log in.</div>
+  </div></div><div class="cap">Opens by itself. The keyboard is the number pad. Pasting the code fills every box.</div></div>
+
+  <div class="unit"><div class="label">Wrong code</div><div class="phone"><div class="screen">
+    <div class="round">‹</div>
+    <div class="t">Type your code</div><div class="m">We emailed an 8-digit code to <b>[you@example.com]</b>. It works for [one hour].</div>
+    <div class="codes err"><i>0</i><i>5</i><i>2</i><i>5</i><i>7</i><i>5</i><i>0</i><i>9</i></div>
+    <div class="bad">That code is wrong or has run out. Check the newest email, or send a new code.</div>
+    <div class="btn">Confirm</div>
+    <div class="m" style="text-align:center"><span class="link">Send a new code</span></div>
+  </div></div><div class="cap">A new code makes the old one stop working. After too many wrong tries it says to wait a few minutes.</div></div>
+
+  <div class="unit"><div class="label">Right code</div><div class="phone"><div class="screen" style="justify-content:center;align-items:center;text-align:center;gap:14px">
+    <div class="t">Email confirmed</div>
+    <div class="m">You are logged in. Next comes the same notifications question as today, then Home.</div>
+    <div class="btn" style="width:100%">Continue</div>
+  </div></div><div class="cap">No Log in screen in between.</div></div>
+
+</div></div></section>
+
+<section><h2>2. Logging in before confirming</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Log in, email not confirmed (today)</div><div class="phone"><div class="screen">
+    <div class="round">‹</div>
+    <div class="t">Log in</div>
+    <div class="field">[you@example.com]</div><div class="field err">••••••••••</div>
+    <div class="bad">Confirm your email first: tap the link we sent you, then log in.</div>
+    <div class="btn">Log in</div>
+  </div></div><div class="cap">A dead end: no way to get a new email or code.</div></div>
+
+  <div class="unit"><div class="label">Log in, email not confirmed (new)</div><div class="phone"><div class="screen">
+    <div class="round">‹</div>
+    <div class="t">Log in</div>
+    <div class="field">[you@example.com]</div><div class="field">••••••••••</div>
+    <div class="bad">This email is not confirmed yet.</div>
+    <div class="btn">Send me a new code</div>
+    <div class="m" style="text-align:center">It opens the "Type your code" screen.</div>
+  </div></div><div class="cap">Right after the sign-in service says the email is not confirmed.</div></div>
+
+</div></div></section>
+
+<section><h2>3. The email</h2>
+  <div class="panel"><p>The confirm email keeps the logo, the yellow button and the code. Only the sentence changes, from "Tap the button to confirm this email address, then go back to the app and log in" to <b>"Type this code in the app, or tap the button."</b> You paste the new text into Supabase, Authentication, Emails, Confirm sign up. I will give it to you ready.</p></div>
+</section>
+
+</div>
+<script>
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.body.setAttribute('data-look', b.dataset.set);
+      document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+</script>
+</body>
+</html>

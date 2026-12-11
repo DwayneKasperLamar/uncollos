@@ -23,6 +23,7 @@ THUMB_WIDTH = 640  # px; the grid shows two columns, so this is sharp on any pho
 MAX_RAW_PAGES = 6  # how many database pages one request may read while looking for pictures that have a price
 ART_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,art,creator_name,category_id,categories(name)"
 PLAIN_COLUMNS = "plain_url,plain_width_px,plain_height_px"
+EDITION_COLUMNS = "edition_size,copies_sold"
 # The shapes an upload is snapped to when one size list serves every piece.
 PRINT_SHAPES = ((4, 5), (2, 3), (3, 4), (1, 1), (5, 4), (3, 2), (4, 3))
 
@@ -76,6 +77,8 @@ class Artwork(Camel):
     plain_thumb_url: str | None = None
     plain_ratio: tuple[int, int] | None = None
     custom: OwnSize | None = None  # None: only the listed sizes
+    edition_size: int | None = None  # how many copies will ever be sold (1: a single release). None: not a limited piece
+    left: int | None = None  # copies not yet sold
 
 
 class Example(Camel):
@@ -122,6 +125,7 @@ class Config:
     all_sizes: tuple[SizeOption, ...] = ()  # the one list every piece is sold in (0016); empty: the older list per shape
     custom: CustomRules | None = None  # None: buyers cannot type their own size
     has_plain: bool = False  # False until 0016: no piece has plain art of its own
+    has_editions: bool = False  # False until 0018: no edition limits, and nothing sells out
 
 
 _lock = threading.Lock()
@@ -189,6 +193,7 @@ def _load_config() -> Config:
         has_kind=db.column_exists("artworks", "kind"), has_framed=db.column_exists("artworks", "is_framed"),
         all_sizes=tuple(all_sizes), custom=_custom_rules() if all_sizes else None,
         has_plain=bool(all_sizes) and db.column_exists("artworks", "plain_url"),
+        has_editions=db.column_exists("artworks", "sold_out"),
     )
 
 
@@ -279,7 +284,7 @@ def plain_from_price(row: dict, cfg: Config) -> int | None:
 
 
 def _columns(cfg: Config) -> str:
-    columns = ART_COLUMNS + (",is_framed" if cfg.has_framed else "")
+    columns = ART_COLUMNS + (",is_framed" if cfg.has_framed else "") + (f",{EDITION_COLUMNS}" if cfg.has_editions else "")
     return f"{columns},{PLAIN_COLUMNS}" if cfg.has_plain else columns
 
 
@@ -316,6 +321,8 @@ def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
         plain_sizes=[s.inches for s in plain_options], plain_default_size=_default_at(plain_options), plain_from_price=plain_from_price(row, cfg),
         plain_url=plain, plain_thumb_url=cloudinary_store.sized(plain, THUMB_WIDTH), plain_ratio=shape if plain else None,
         custom=_own_size(row, cfg),
+        edition_size=row.get("edition_size") if cfg.has_editions else None,
+        left=max(row["edition_size"] - row.get("copies_sold", 0), 0) if cfg.has_editions and row.get("edition_size") else None,
     )
 
 
@@ -323,6 +330,11 @@ def _unpublished(cfg: Config) -> dict[str, str]:
     """The filter that leaves out pictures in categories staff have unpublished. Empty when every category is published."""
     ids = [c["id"] for c in cfg.categories if not c["is_published"]]
     return {"category_id": f"not.in.({','.join(ids)})"} if ids else {}
+
+
+def _in_stock(cfg: Config) -> dict[str, str]:
+    """A piece whose whole edition is sold leaves the shop: shelves, search and direct links no longer show it."""
+    return {"sold_out": "eq.false"} if cfg.has_editions else {}
 
 
 def _prints_only(cfg: Config) -> dict[str, str]:
@@ -334,7 +346,7 @@ def _shelf(cfg: Config, extra: dict[str, str], limit: int, offset: int, inner_ca
     cols = _columns(cfg)
     select = cols.replace("categories(name)", "categories!inner(name)") if inner_category else cols
     params = {"select": select, "status": "eq.live", "order": "sort_order,created_at.desc,id", "limit": str(limit), "offset": str(offset)}
-    return db.select("artworks", {**params, **_unpublished(cfg), **_prints_only(cfg), **extra})
+    return db.select("artworks", {**params, **_unpublished(cfg), **_prints_only(cfg), **_in_stock(cfg), **extra})
 
 
 def _shape(rows: list[dict], cfg: Config) -> list[Artwork]:
@@ -549,7 +561,7 @@ def _one(artwork_id: str, cfg: Config) -> dict | None:
         UUID(artwork_id)
     except ValueError:
         return None  # not even shaped like one of our ids
-    rows = db.select("artworks", {"select": _columns(cfg), "id": f"eq.{artwork_id}", "status": "eq.live", **_unpublished(cfg), **_prints_only(cfg), "limit": "1"})
+    rows = db.select("artworks", {"select": _columns(cfg), "id": f"eq.{artwork_id}", "status": "eq.live", **_unpublished(cfg), **_prints_only(cfg), **_in_stock(cfg), "limit": "1"})
     return rows[0] if rows else None
 
 

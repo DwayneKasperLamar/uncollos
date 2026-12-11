@@ -28,6 +28,7 @@ export const listAlbums = impl.listAlbums;
 export const listFurniture = impl.listFurniture;
 export const getFurniture = impl.getFurniture;
 export const listOrders = impl.listOrders;
+export const getMyCopies = impl.getMyCopies;
 export const checkOrder = impl.checkOrder;
 export const placeOrder = impl.placeOrder;
 export const payAgain = impl.payAgain;

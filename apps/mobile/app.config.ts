@@ -22,6 +22,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     scheme: v.scheme,
     // An update goes only to builds with the same runtime version. UNCOLLOS_RUNTIME_VERSION lets one update be sent to the older build still on a phone.
     runtimeVersion: process.env.UNCOLLOS_RUNTIME_VERSION ?? config.runtimeVersion,
+    // EAS cloud builds write the update channel themselves; a build made on this PC does not, so it is set here.
+    // Without it the app never asks for updates. The channel name is the variant name, as in eas.json.
+    updates: { ...config.updates, requestHeaders: { 'expo-channel-name': variant } },
     ios: { ...config.ios, bundleIdentifier: `${config.ios?.bundleIdentifier}${v.idSuffix}` },
     android: {
       ...config.android,

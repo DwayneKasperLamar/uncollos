@@ -14,6 +14,9 @@ export type Artwork = {
   thumbUrl?: string;
   art?: { kind: ArtKind; palette: string[]; seed: number };
   creatorName: string;
+  /** How many copies will ever be sold (1: a single release) and how many are not yet sold. Absent: not a limited piece. */
+  editionSize?: number;
+  left?: number;
   /** The least it costs, already worked out by the server. A picture with no price is not sent at all. */
   fromPrice: number;
   /** Sizes this piece is sold in with a frame, in inches, smallest first. Only sizes that have a price. */
@@ -111,7 +114,10 @@ export type Address = { name: string; phone: string; street: string; city: strin
 /** The server's price for the whole cart. `delivery` and `total` are null until it knows the state. */
 export type CheckoutQuote = { itemsTotal: number; delivery: ShippingArea | null; total: number | null; paymentsOn?: boolean };
 
-export type OrderItem = { kind: 'art' | 'furniture'; pieceId: string; title: string; detail: string; imageUrl?: string | null; qty: number; unitPrice: number };
+export type OrderItem = { kind: 'art' | 'furniture'; pieceId: string; title: string; detail: string; imageUrl?: string | null; qty: number; unitPrice: number; copyNo?: number | null; editionSize?: number | null };
+
+/** A limited piece the signed-in person owns: copy No. `copyNo` of `editionSize`. */
+export type MyCopy = { artworkId: string; copyNo: number; editionSize: number; title: string };
 
 /** An order as the server holds it. `status`: waiting (not paid), paid, made, ready, sent, delivered or cancelled.
  * `steps` says when each step happened. */

@@ -10,12 +10,12 @@ import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
 import { SizedPrint } from '@/components/SizedPrint';
 import { Button, Chip, Field, Note, Text, money, tap } from '@/components/ui';
-import { getArtwork, listSimilar, quote } from '@/lib/api';
+import { getArtwork, getMyCopies, listSimilar, quote } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { real } from '@/lib/text';
 import { deliveryLine, loadFrames, loadShipping } from '@/lib/frames';
-import type { Artwork, Frames, Quote, Recipe, ShippingArea } from '@/lib/types';
+import type { Artwork, Frames, MyCopy, Quote, Recipe, ShippingArea } from '@/lib/types';
 
 const HERO_H = 440;
 type Tile = { id: string; label: string; ratio: [number, number]; imageUrl?: string; thumbUrl?: string; art?: Artwork['art'] };
@@ -39,12 +39,13 @@ export default function ArtworkPage() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useWindowDimensions();
-  const { saved, toggleSaved, addToCart } = useStore();
+  const { saved, toggleSaved, addToCart, cart } = useStore();
   const [data, setData] = useState<{ id: string; art: Artwork | null; similar: Artwork[]; frames: Frames | null; delivery: ShippingArea[]; failed: boolean } | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [priced, setPriced] = useState<{ key: string; q: Quote | null } | null>(null);
   const [typed, setTyped] = useState<{ w: string; h: string } | null>(null);  // the "Your own size" boxes, when open
   const [added, setAdded] = useState(false);
+  const [mine, setMine] = useState<MyCopy | null>(null);  // the copy of this piece the signed-in person already owns, if any
   const [slide, setSlide] = useState(0);  // which picture of the piece is showing at the top
   const pager = useRef<ScrollViewInstance>(null);
 
@@ -65,6 +66,11 @@ export default function ArtworkPage() {
       .catch(() => { if (live) setData({ id, art: null, similar: [], frames: null, delivery: [], failed: true }); });
     return () => { live = false; };
   }, [id, plain]);
+  useEffect(() => {
+    let live = true;
+    getMyCopies().then((list) => { if (live) setMine(list.find((x) => x.artworkId === id) ?? null); }).catch(() => {});
+    return () => { live = false; };
+  }, [id]);
   const typing = !!typed;
   useEffect(() => {
     if (!recipe || !data?.art || data.art.id !== recipe.artworkId) return;
@@ -107,6 +113,7 @@ export default function ArtworkPage() {
   }
 
   const isSaved = saved.includes(art.id);
+  const inCart = cart.some((l) => l.recipe.artworkId === art.id);  // one copy of a piece per person, so a piece is in the cart once
   const framed = !!art.framed;  // the frame is already in the picture: the app shows it as it is and never adds a second one
   const noFrame = !!recipe.noFrame;
   const sizes = sizesOf(art, noFrame);
@@ -224,6 +231,18 @@ export default function ArtworkPage() {
           <View style={{ gap: 3 }}>
             <Text weight={900} size={24} accessibilityRole="header" style={{ letterSpacing: -0.4 }}>{art.title}</Text>
             <Text color="muted" size={12}>{real(art.creatorName) ? `by ${art.creatorName} · ` : ''}{art.category}</Text>
+            {art.editionSize ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                <View style={{ backgroundColor: art.editionSize === 1 || art.left === 1 ? c.accent : c.soft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+                  <Text size={11} weight={800} color={art.editionSize === 1 || art.left === 1 ? 'artInk' : 'ink'}>
+                    {art.editionSize === 1 ? 'Single release' : art.left === 1 ? 'Last copy' : `Edition of ${art.editionSize}`}
+                  </Text>
+                </View>
+                <Text size={11} weight={600} color="muted">
+                  {art.editionSize === 1 ? 'One copy only, ever' : `${art.left ?? art.editionSize} of ${art.editionSize} left · one copy per person`}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           <View style={{ flexDirection: 'row' }}>
@@ -331,9 +350,9 @@ export default function ArtworkPage() {
           <Icon name="bookmark" size={30} fill={isSaved} />
         </Pressable>
         <Button
-          label={added ? 'Added to cart' : 'Add to cart'}
-          right={added ? undefined : typedBad ? '–' : !current ? '…' : q ? money(q.total) : '–'}
-          disabled={!ready}
+          label={mine ? `You own copy No. ${mine.copyNo}` : inCart && !added ? 'In your cart' : added ? 'Added to cart' : 'Add to cart'}
+          right={mine || inCart || added ? undefined : typedBad ? '–' : !current ? '…' : q ? money(q.total) : '–'}
+          disabled={!ready || !!mine || (inCart && !added)}
           height={52}
           style={{ flex: 1, ...(added ? { backgroundColor: c.good } : {}) }}
           onPress={() => { addToCart(recipe); setAdded(true); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }}

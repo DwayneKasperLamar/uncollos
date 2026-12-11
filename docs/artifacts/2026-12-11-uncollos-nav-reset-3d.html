@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncollos: menu like Vulttra, reset by code, a better 3D view</title>
+<style>
+  :root { color-scheme:light; --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --tint:#E9E9E5; --text:"Work Sans","Segoe UI",Arial,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; } }
+  :root[data-theme="dark"] { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:500 14px/1.55 var(--text); padding:28px 16px 56px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font-size:26px; font-weight:800; line-height:1.2; margin:0 0 6px; } h2 { font-size:19px; font-weight:800; margin:0; } h3 { font-size:14px; font-weight:800; margin:18px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:78ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .asks { background:var(--tint); border-radius:10px; padding:2px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font-weight:800; font-size:13px; margin-bottom:8px; }
+  .cap { font-size:11.5px; line-height:1.4; color:var(--muted); width:320px; text-align:center; margin-top:8px; }
+
+  .phone { --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#9A9AA0; --a-bad:#B3261E; --a-good:#17704C;
+    width:320px; height:600px; background:var(--a-bg); color:var(--a-ink); border:3px solid #0B0B0C; border-radius:40px; overflow:hidden; position:relative; font-size:12px; line-height:1.4; }
+  body[data-look="dark"] .phone { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-off:#5A5A60; --a-bad:#F28B82; --a-good:#5FCB9A; border-color:#2B2B30; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; padding:22px 16px 16px; overflow:hidden; }
+  .round { width:34px; height:34px; border-radius:50%; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-size:18px; flex:none; }
+  .t { font-size:24px; font-weight:900; letter-spacing:-.4px; line-height:1.15; } .m { color:var(--a-muted); font-size:12px; }
+  .field { background:var(--a-soft); border-radius:12px; padding:13px 14px; color:var(--a-muted); font-weight:600; }
+  .btn { display:flex; justify-content:center; padding:13px; border-radius:999px; border:1px solid #D69800; background:rgba(255,193,7,.45); font-weight:800; font-size:13px; }
+  .btn.off { opacity:.45; }
+  .codes { display:flex; gap:5px; } .codes i { flex:1; height:44px; border-radius:10px; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:900; font-size:18px; }
+  .codes i.now { outline:2px solid #FFC107; }
+  .link { font-weight:800; text-decoration:underline; }
+  .note { border:1.5px dashed var(--a-off); border-radius:12px; padding:8px 10px; color:var(--a-muted); font-size:11px; }
+  .push { margin-top:auto; }
+  .soon { opacity:.45; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tile { background:var(--a-card); border-radius:16px; padding:12px; } .tile b { display:block; font-weight:900; font-size:13px; } .tile span { color:var(--a-muted); font-size:11px; }
+  .art { flex:1; border-radius:14px; background:var(--a-soft); display:flex; align-items:center; justify-content:center; color:var(--a-muted); font-size:11px; text-align:center; padding:10px; min-height:90px; }
+
+  /* the floating menu */
+  .nav { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; align-items:center; gap:8px; }
+  .pill { display:flex; gap:2px; padding:5px; border-radius:999px; background:var(--a-card); border:1px solid var(--a-line); box-shadow:0 6px 14px rgba(0,0,0,.14); }
+  .pill u { text-decoration:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; }
+  .pill u.on { background:rgba(255,193,7,.55); }
+  .circ { width:44px; height:44px; border-radius:50%; background:var(--a-card); border:1px solid var(--a-line); box-shadow:0 6px 14px rgba(0,0,0,.14); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px; flex:none; }
+  .circ.glow { box-shadow:0 0 10px #FFC107; }
+  .sheet { position:absolute; left:14px; right:14px; bottom:72px; background:var(--a-card); border:1px solid var(--a-line); border-radius:26px; padding:14px; }
+  .sheet .cap2 { font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--a-muted); margin:0 0 10px 4px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px 6px; }
+  .tiles div { display:flex; flex-direction:column; align-items:center; gap:5px; font-weight:700; font-size:11px; text-align:center; }
+  .tiles div i { width:54px; height:54px; border-radius:18px; background:var(--a-soft); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:11px; font-weight:800; color:var(--a-muted); }
+  .tiles div.on i { background:rgba(255,193,7,.55); color:var(--a-ink); }
+  .tiles div.soon { opacity:.45; }
+  .tag { font-size:9px; font-weight:800; border:1px solid #FFC107; border-radius:999px; padding:1px 7px; background:#FFC107; color:#0B0B0C; }
+  .swatch { width:34px; height:34px; border-radius:8px; background:#2B2B2E; flex:none; border:1px solid var(--a-line); }
+  .kv { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--a-line); } .kv:last-child { border-bottom:0; } .kv b { font-weight:800; }
+</style>
+</head>
+<body data-look="light">
+<div class="wrap">
+
+<div class="panel">
+  <div class="topbar"><h1>Menu like Vulttra, reset by code, a better 3D view</h1><div class="seg" role="group" aria-label="Look of the app screens"><button data-set="light" aria-pressed="true">App light</button><button data-set="dark" aria-pressed="false">App dark</button></div></div>
+  <p class="lead">Asked on 11 December 2026. A drawing only: nothing is built until you say yes. Words in [brackets] stand for real values.</p>
+
+  <h3>1. The menu, the way Vulttra does it</h3>
+  <ul>
+    <li>A <b>floating pill</b> with the five places you use most: Home, Art, Search, Saved, You. The place you are in is lit yellow.</li>
+    <li>A separate <b>+ circle</b> beside it. Tap it and a card opens with a grid of labelled tiles: everything else (Cart, Orders, Delivery address, Appearance, Notifications, Help).</li>
+    <li>A round <b>back button</b> on the left of the pill whenever there is somewhere to go back to.</li>
+    <li><b>Atelier is a tile in that grid, and only staff ever see it.</b> A customer's grid has no such tile. The server still decides who is staff; hiding the tile is not the lock.</li>
+    <li>This replaces today's glass tab bar. Help is not built, so it says Soon.</li>
+  </ul>
+
+  <h3>2. Forgot password: type the code, then choose a new password</h3>
+  <ul>
+    <li>Same as the sign-up code screen: you type your email, we send an 8-digit code, you type it, then you choose a new password and you are logged in. No web page needed.</li>
+    <li>The link in the reset email still works for anyone who taps it.</li>
+  </ul>
+
+  <h3>3. The 3D view</h3>
+  <ul>
+    <li><b>The white strip is in the photo itself</b> (a soft shadow and white background around the frame). Trimming can't remove a shadow. My fix: when a piece is added, the server cuts the frame out of its background <b>once</b> and keeps a clean transparent picture. The 3D board then has no white at all. This is background work for existing pieces too.</li>
+    <li><b>A "Frame" card</b> under the 3D view tells people what frame they are looking at: its name, colour, width, how much white mount, and the glass. The numbers come from the server, never typed into the app.</li>
+    <li><b>"Close-up" opens a corner photo</b> of the real moulding, so people see the wood or finish up close. This needs one photo of each frame's corner from you: [photo of the corner of each frame].</li>
+    <li><b>Interaction:</b> drag to turn, pinch to zoom (as today), and double-tap to jump to the corner view.</li>
+  </ul>
+
+  <div class="asks">
+    <h3>Questions</h3>
+    <ol>
+      <li><b>Is the pill the right five?</b> Home, Art, Search, Saved, You. Cart would sit in the + grid, or I can put a small cart count on the + circle.</li>
+      <li><b>Frame details:</b> which facts do you want on the Frame card? I drew name, colour, width, mount, glass.</li>
+      <li><b>Corner photos:</b> will you supply one photo per frame style, or should I draw the corner in 3D from our own frame model for now?</li>
+    </ol>
+  </div>
+</div>
+
+<section><h2>1. The menu</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Resting (customer)</div><div class="phone"><div class="screen">
+    <div class="t">Home</div><div class="m">The pill floats over every screen.</div>
+    <div class="grid2"><div class="tile"><b>[News post]</b><span>[Today]</span></div><div class="tile"><b>[New art]</b><span>[This week]</span></div></div>
+    <div class="art">[Feed continues here]</div>
+    <div class="nav"><div class="pill"><u class="on">Home</u><u>Art</u><u>Find</u><u>Saved</u><u>You</u></div><div class="circ">+</div></div>
+  </div></div><div class="cap">On a screen deeper in, a round back button appears on the left.</div></div>
+
+  <div class="unit"><div class="label">Deeper in (with back)</div><div class="phone"><div class="screen">
+    <div class="t">[Piece name]</div><div class="m">[16 × 20 in]</div>
+    <div class="art">[Picture]</div>
+    <div class="nav"><div class="circ">‹</div><div class="pill"><u>Home</u><u class="on">Art</u><u>Find</u><u>Saved</u><u>You</u></div><div class="circ">+</div></div>
+  </div></div><div class="cap">The menu hides on the 3D view and while you type, so it never covers anything.</div></div>
+
+  <div class="unit"><div class="label">+ opened (customer)</div><div class="phone"><div class="screen">
+    <div class="t">Home</div>
+    <div class="art">[Feed, dimmed]</div>
+    <div class="sheet"><div class="cap2">Menu</div><div class="tiles">
+      <div class="on"><i>Home</i>Home</div><div><i>Art</i>Art</div><div><i>Find</i>Search</div>
+      <div><i>Saved</i>Saved</div><div><i>Cart</i>Cart [2]</div><div><i>Box</i>Orders</div>
+      <div><i>Pin</i>Delivery address</div><div><i>Aa</i>Appearance</div><div><i>Bell</i>Notifications</div>
+      <div class="soon"><i>?</i>Help · Soon</div>
+    </div></div>
+    <div class="nav"><div class="pill"><u class="on">Home</u><u>Art</u><u>Find</u><u>Saved</u><u>You</u></div><div class="circ glow">×</div></div>
+  </div></div><div class="cap">Tiles spring in one after another. Tap outside to close.</div></div>
+
+  <div class="unit"><div class="label">+ opened (staff only)</div><div class="phone"><div class="screen">
+    <div class="t">Home</div>
+    <div class="art">[Feed, dimmed]</div>
+    <div class="sheet"><div class="cap2">Menu</div><div class="tiles">
+      <div class="on"><i>Home</i>Home</div><div><i>Art</i>Art</div><div><i>Find</i>Search</div>
+      <div><i>Saved</i>Saved</div><div><i>Cart</i>Cart</div><div><i>Box</i>Orders</div>
+      <div><i>Pin</i>Delivery address</div><div><i>Aa</i>Appearance</div><div><i>Bell</i>Notifications</div>
+      <div class="soon"><i>?</i>Help · Soon</div><div class="on"><i>Atelier</i>Atelier <span class="tag">Admin</span></div>
+    </div></div>
+    <div class="nav"><div class="pill"><u class="on">Home</u><u>Art</u><u>Find</u><u>Saved</u><u>You</u></div><div class="circ glow">×</div></div>
+  </div></div><div class="cap">One extra tile, Atelier, only for an admin or super admin. It opens the same phone Atelier as today.</div></div>
+
+</div></div></section>
+
+<section><h2>2. Forgot password by code</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">Forgot your password?</div><div class="phone"><div class="screen">
+    <div class="round">‹</div>
+    <div class="t">Forgot your password?</div><div class="m">Type your email. We send a code to choose a new password.</div>
+    <div class="field">[you@example.com]</div>
+    <div class="btn">Send the code</div>
+  </div></div><div class="cap">Same screen as today, with the button now saying "Send the code".</div></div>
+
+  <div class="unit"><div class="label">Type your code</div><div class="phone"><div class="screen">
+    <div class="round">‹</div>
+    <div class="t">Type your code</div><div class="m">We emailed an 8-digit code to <b>[you@example.com]</b>. Type it here.</div>
+    <div class="codes"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="btn off">Continue</div>
+    <div class="m" style="text-align:center"><span class="link" style="opacity:.5">Send a new code in [58]s</span></div>
+  </div></div><div class="cap">The same code boxes as the sign-up screen.</div></div>
+
+  <div class="unit"><div class="label">Choose a new password</div><div class="phone"><div class="screen">
+    <div class="t">Choose a new password</div><div class="m">At least 8 characters.</div>
+    <div class="field">••••••••••</div><div class="field">••••••••••</div>
+    <div class="btn">Save and log in</div>
+    <div class="push note">After saving you are logged in and go straight to Home.</div>
+  </div></div><div class="cap">Two boxes so a typo can't lock you out.</div></div>
+
+</div></div></section>
+
+<section><h2>3. The 3D view</h2><div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">3D, clean edge</div><div class="phone"><div class="screen">
+    <div class="bar" style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">[Piece name]</b><span class="round">×</span></div>
+    <div class="art" style="flex:1">[The framed piece on black, no white edge, turning]</div>
+    <div class="pill" style="align-self:center"><u style="width:auto;padding:0 12px">Front</u><u style="width:auto;padding:0 12px">Corner</u><u style="width:auto;padding:0 12px">Side</u><u style="width:auto;padding:0 12px">Back</u></div>
+    <div class="m" style="text-align:center">[16 × 20 in] · Drag to turn · pinch to zoom · double-tap for the corner</div>
+    <div class="btn plain" style="background:var(--a-soft);border-color:var(--a-line)">About this frame ›</div>
+  </div></div><div class="cap">A new row opens the Frame card.</div></div>
+
+  <div class="unit"><div class="label">About this frame</div><div class="phone"><div class="screen">
+    <div class="t" style="font-size:20px">[Classic · Black]</div>
+    <div class="art" style="flex:none;height:150px">[Close-up photo of the corner of the real frame]</div>
+    <div style="display:flex;gap:10px;align-items:center"><div class="swatch"></div><div><b>[Black oak finish]</b><div class="m">[Solid wood moulding]</div></div></div>
+    <div><div class="kv"><span>Frame width</span><b>[1.5 in]</b></div><div class="kv"><span>White mount</span><b>[2 in]</b></div><div class="kv"><span>Glass</span><b>[Clear acrylic]</b></div><div class="kv"><span>Size</span><b>[16 × 20 in]</b></div></div>
+    <div class="note">Every value here comes from the server for the frame you picked.</div>
+  </div></div><div class="cap">Opens as a sheet from the bottom. The close-up photo needs one photo per frame style from you.</div></div>
+
+</div></div></section>
+
+</div>
+<script>
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.body.setAttribute('data-look', b.dataset.set);
+      document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+</script>
+</body>
+</html>

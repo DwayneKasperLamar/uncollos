@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException
 
-from app import catalogue, db, furniture, paystack
+from app import catalogue, db, editions, furniture, paystack
 from app.catalogue import Camel
 
 log = logging.getLogger("uncollos.orders")
@@ -23,6 +23,8 @@ class OrderItemOut(Camel):
     image_url: str | None = None
     qty: int
     unit_price: int
+    copy_no: int | None = None  # which copy of a limited piece this is (once paid)
+    edition_size: int | None = None
 
 
 class OrderOut(Camel):
@@ -82,7 +84,12 @@ def items_for(order_ids: list[str]) -> dict[str, list[OrderItemOut]]:
     for start in range(0, len(order_ids), 100):  # a hundred at a time, so the web address never gets too long
         chunk = order_ids[start:start + 100]
         for r in catalogue.select_all("order_items", {"select": "*", "order_id": f"in.({','.join(chunk)})", "order": "order_id,position"}):
-            out.setdefault(r["order_id"], []).append(OrderItemOut(**{k: r.get(k) for k in OrderItemOut.model_fields}))
+            out.setdefault(r["order_id"], []).append(OrderItemOut(**{k: r.get(k) for k in OrderItemOut.model_fields if k not in ("copy_no", "edition_size")}))
+    numbers = editions.copies_for_orders(order_ids)
+    for order_id, rows in out.items():
+        for item in rows:
+            if item.kind == "art" and (order_id, item.piece_id) in numbers:
+                item.copy_no, item.edition_size = numbers[(order_id, item.piece_id)]
     return out
 
 
@@ -127,6 +134,7 @@ def create(user_id: str, email: str, cart: list[catalogue.CartItem], address: Ad
     need_orders()
     where = clean_address(address)
     lines = catalogue.price_cart(cart)
+    editions.check_can_buy(user_id, lines)  # a limited piece: one copy each, and not one that is sold or being paid for by someone else
     area = catalogue.delivery_area(where["state"])
     if not area:
         raise HTTPException(status_code=422, detail="We cannot deliver to that state yet.")
@@ -184,9 +192,12 @@ def apply_payment(reference: str) -> None:
     won = db.update("orders", {"id": f"eq.{row['id']}", "status": "eq.waiting"}, {"status": "paid", "paid_at": stamp, "steps": {"paid": stamp}})
     db.update("order_payments", {"reference": f"eq.{reference}", "paid_at": "is.null"}, {"paid_at": stamp})
     if won:
-        for item in items_for([row["id"]]).get(row["id"], []):
+        items = items_for([row["id"]]).get(row["id"], [])
+        for item in items:
             if item.kind == "furniture" and not furniture.take(item.piece_id, item.qty):
                 _note(row["id"], f"Not enough stock for {item.title}: restock it or refund.")
+        for problem in editions.record_sale(row, items):
+            _note(row["id"], problem)
         return
     others = [p for p in db.select("order_payments", {"select": "reference,paid_at", "order_id": f"eq.{row['id']}"}) if p["paid_at"] and p["reference"] != reference]
     latest = one(row["id"])

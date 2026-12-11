@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
-from app import orders, paystack
+from app import editions, orders, paystack
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_user
 from app.routers.auth_public import plain_page
@@ -70,6 +70,12 @@ def place(body: NewOrder, request: Request, user: CurrentUser = Depends(require_
 @router.get("/v1/orders")
 def my_orders(user: CurrentUser = Depends(require_user)) -> list[orders.OrderOut]:
     return orders.list_mine(user.user_id)
+
+
+@router.get("/v1/me/copies")
+def my_copies(user: CurrentUser = Depends(require_user)) -> list[editions.MyCopy]:
+    """The limited pieces this person owns, so the app can say "You own copy No. 3" instead of offering to sell it again."""
+    return editions.mine(user.user_id)
 
 
 @router.get("/v1/orders/{order_id}")

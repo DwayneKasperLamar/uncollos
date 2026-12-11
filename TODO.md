@@ -64,6 +64,11 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [ ] UN-066 Dwayne: type prices for the other sizes, No frame and Your own size (Atelier > Prices and sizes), add plain art (Library), arrange Home (added 2026-12-07) !high
 - [x] UN-067 Admin panel on the phone (built 2026-12-09, drawing 2026-12-07-uncollos-phone-admin): You > Atelier for staff only; Orders, Add pictures, Pieces, Prices, Home page, Team; admin vs super admin on the server (migration 0017). Events, Furniture and Videos stay on the computer.
 - [ ] UN-068 Prove on Dwayne's phone: Add pictures (the phone's file chooser, native code unproven), then the rest of the phone admin !high
+- [x] UN-069 Production build on his own key (2026-12-10), code-entry screens for sign-up and forgot password, Vulttra-style floating menu with six tabs, server cut-out for the 3D view (built 2026-12-11)
+- [x] UN-070 Limited editions step 1 (drawing 2026-12-11-uncollos-editions): edition size per piece (1 = single release) and per album, one copy per person, 15-minute hold while paying, copy numbers, sold-out pieces leave the shop; migration 0018; phone Atelier Edition card. Built 2026-12-11, not pushed.
+- [ ] UN-071 Editions step 2: a QR code on every copy and a public certificate page (owner shown as full name or "Private collector" at the buyer's choice) !high
+- [ ] UN-072 Editions step 3: partner stores (licensed once an album is delivered and paid) and selling whole albums to stores only !high
+- [ ] UN-073 Editions step 4: pickup at a partner store that holds the piece; the whole payment goes to the store (Paystack split). Dwayne: "more on this later" !high
 - [ ] UN-021 Server job that makes the depth map for 3D-depth prints (added 2026-12-04) !med
 - [ ] UN-022 Photo-of-your-wall placement (works on every phone) (added 2026-12-04) !med
 - [ ] UN-023 Live AR spike on Android: find a wall, hang one frame (added 2026-12-04) !med

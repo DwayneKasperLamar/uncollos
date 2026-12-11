@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import Field, model_validator
 
-from app import catalogue, events, feed, furniture, media, orders, paystack
+from app import catalogue, cutout, events, feed, furniture, media, orders, paystack
 from app.catalogue import Artwork, Camel, CheckoutQuote, Example, Frames, Quote, ShippingArea
 
 router = APIRouter(prefix="/v1", tags=["catalogue"])
@@ -85,6 +85,19 @@ def artwork(artwork_id: str) -> Artwork:
     found.pictures = media.pictures_for(found.id) or None  # the product page's extra pictures (not sent in lists)
     found.video_id = media.video_id_for(found.id)
     return found
+
+
+@router.get("/artworks/{artwork_id}/cutout")
+def artwork_cutout(artwork_id: str) -> Response:
+    """A framed picture with its white surround and shadow made see-through, for the 3D view to turn. 404 when there is nothing to cut (not a framed picture,
+    or a photo the cut does not suit): the app then uses the plain photo."""
+    found = catalogue.get_artwork(artwork_id)
+    if not found or not found.framed or not found.image_url:
+        raise HTTPException(status_code=404, detail="No cut-out for this picture")
+    made = cutout.cutout_for(found.image_url)
+    if not made:
+        raise HTTPException(status_code=404, detail="No cut-out for this picture")
+    return Response(made, media_type="image/webp", headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/artworks/{artwork_id}/similar", response_model_exclude_none=True)

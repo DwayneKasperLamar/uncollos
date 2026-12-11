@@ -1,7 +1,7 @@
 // STANDS IN FOR THE SERVER. Delete this folder when the Python service answers these same questions.
 // Everything the real server decides (what art exists, what it costs, what is in stock) is decided here
 // and returned as plain data, so the screens are written the way they will work against the real thing.
-import type { Address, Album, AppEvent, Artwork, Example, Feed, Film, FrameColour, FrameStyle, Frames, Furniture, Order, Page, Quote, Recipe, ShippingArea, StartedOrder, CartLine, CheckoutQuote } from '../types';
+import type { Address, Album, AppEvent, Artwork, Example, Feed, Film, FrameColour, FrameStyle, Frames, Furniture, MyCopy, Order, Page, Quote, Recipe, ShippingArea, StartedOrder, CartLine, CheckoutQuote } from '../types';
 
 const CATEGORIES = ['Abstract', 'Landscape', 'Geometric', 'Nature', 'Minimal', 'Pattern'];
 
@@ -167,6 +167,10 @@ export async function getFurniture(_id: string): Promise<Furniture | null> {
 }
 
 export async function listOrders(): Promise<Order[]> {
+  return wait([]);
+}
+
+export async function getMyCopies(): Promise<MyCopy[]> {
   return wait([]);
 }
 
