@@ -8,14 +8,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage } from '@/components/ArtImage';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
+import { AboutPiece, InStores } from '@/components/PieceInfo';
 import { SizedPrint } from '@/components/SizedPrint';
 import { Button, Chip, Field, Note, Text, money, tap } from '@/components/ui';
 import { getArtwork, getMyCopies, listSimilar, quote } from '@/lib/api';
+import { BASE_URL } from '@/lib/config';
+import { getStoresFor } from '@/lib/http';
+import { findMe, lastPosition, type Coords } from '@/lib/location';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { real } from '@/lib/text';
 import { deliveryLine, loadFrames, loadShipping } from '@/lib/frames';
-import type { Artwork, Frames, MyCopy, Quote, Recipe, ShippingArea } from '@/lib/types';
+import type { Artwork, Frames, MyCopy, Quote, Recipe, ShippingArea, StoreHolding } from '@/lib/types';
 
 const HERO_H = 440;
 type Tile = { id: string; label: string; ratio: [number, number]; imageUrl?: string; thumbUrl?: string; art?: Artwork['art'] };
@@ -39,15 +43,24 @@ export default function ArtworkPage() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useWindowDimensions();
-  const { saved, toggleSaved, addToCart, cart } = useStore();
+  const { saved, toggleSaved, addToCart, cart, address, profile } = useStore();
   const [data, setData] = useState<{ id: string; art: Artwork | null; similar: Artwork[]; frames: Frames | null; delivery: ShippingArea[]; failed: boolean } | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [priced, setPriced] = useState<{ key: string; q: Quote | null } | null>(null);
   const [typed, setTyped] = useState<{ w: string; h: string } | null>(null);  // the "Your own size" boxes, when open
   const [added, setAdded] = useState(false);
   const [mine, setMine] = useState<MyCopy | null>(null);  // the copy of this piece the signed-in person already owns, if any
+  const [holders, setHolders] = useState<StoreHolding[]>([]);  // partner stores that hold this exact piece, the ones in the buyer's state first
   const [slide, setSlide] = useState(0);  // which picture of the piece is showing at the top
   const pager = useRef<ScrollViewInstance>(null);
+  const [here, setHere] = useState<Coords | null>(lastPosition());  // where this phone is, once the buyer allowed it
+  const where = { state: address?.state ?? '', city: address?.city ?? '' };
+  useEffect(() => {
+    if (!BASE_URL) return;
+    let live = true;
+    getStoresFor(id, where.state, where.city, here).then((h) => { if (live) setHolders(h); }).catch(() => {});
+    return () => { live = false; };
+  }, [id, where.state, where.city, here]);
 
   useEffect(() => {
     let live = true;
@@ -113,6 +126,8 @@ export default function ArtworkPage() {
   }
 
   const isSaved = saved.includes(art.id);
+  const inStore = holders.some((h) => h.near);  // a store near the buyer holds it: they go there and pay the store
+  const onlyInStores = art.left === 0 && holders.length > 0;  // every copy we sell is gone; only stores still have it
   const inCart = cart.some((l) => l.recipe.artworkId === art.id);  // one copy of a piece per person, so a piece is in the cart once
   const framed = !!art.framed;  // the frame is already in the picture: the app shows it as it is and never adds a second one
   const noFrame = !!recipe.noFrame;
@@ -245,6 +260,9 @@ export default function ArtworkPage() {
             ) : null}
           </View>
 
+          <InStores holders={holders} onlyHere={art.left === 0} artworkId={art.id} buyerName={profile?.name ?? ''} located={!!here} onLocate={async () => { const p = await findMe(); if (p) setHere(p); return !!p; }} />
+          <AboutPiece art={art} />
+
           <View style={{ flexDirection: 'row' }}>
             {[
               [`${size[0]} × ${size[1]}`, 'Size, inches'],
@@ -350,9 +368,9 @@ export default function ArtworkPage() {
           <Icon name="bookmark" size={30} fill={isSaved} />
         </Pressable>
         <Button
-          label={mine ? `You own copy No. ${mine.copyNo}` : inCart && !added ? 'In your cart' : added ? 'Added to cart' : 'Add to cart'}
-          right={mine || inCart || added ? undefined : typedBad ? '–' : !current ? '…' : q ? money(q.total) : '–'}
-          disabled={!ready || !!mine || (inCart && !added)}
+          label={mine ? `You own copy No. ${mine.copyNo}` : inStore ? 'In a store near you' : onlyInStores ? 'Only in partner stores' : inCart && !added ? 'In your cart' : added ? 'Added to cart' : 'Add to cart'}
+          right={mine || inStore || onlyInStores || inCart || added ? undefined : typedBad ? '–' : !current ? '…' : q ? money(q.total) : '–'}
+          disabled={!ready || !!mine || inStore || onlyInStores || (inCart && !added)}
           height={52}
           style={{ flex: 1, ...(added ? { backgroundColor: c.good } : {}) }}
           onPress={() => { addToCart(recipe); setAdded(true); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }}

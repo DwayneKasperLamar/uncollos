@@ -5,9 +5,9 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app import catalogue, db, orders, paystack
+from app import audit, catalogue, db, orders, paystack
 from app.catalogue import Camel
-from app.deps.auth import require_staff
+from app.deps.auth import CurrentUser, require_staff
 
 router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
 
@@ -49,7 +49,7 @@ class Step(Camel):
 
 
 @router.patch("/orders/{order_id}")
-def move_order(order_id: str, body: Step) -> OrdersPage:
+def move_order(order_id: str, body: Step, user: CurrentUser = Depends(require_staff)) -> OrdersPage:
     orders.need_orders()
     row = orders.one(order_id)
     if not row:
@@ -72,6 +72,7 @@ def move_order(order_id: str, body: Step) -> OrdersPage:
     patch["steps"] = steps
     if not db.update("orders", {"id": f"eq.{order_id}", "status": f"eq.{was}"}, patch):
         raise HTTPException(status_code=409, detail="That order just changed. Reload the page.")
+    audit.record(user, f"Moved an order to {to}", "order", row.get("number") or order_id)
     return list_orders()
 
 

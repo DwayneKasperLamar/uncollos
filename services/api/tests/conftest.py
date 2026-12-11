@@ -38,3 +38,11 @@ def _tables_exist(monkeypatch):
     from app import db
 
     monkeypatch.setattr(db, "table_exists", lambda table: True)
+
+
+@pytest.fixture(autouse=True)
+def _no_activity_log(monkeypatch):
+    """Staff actions write to the activity log; most tests do not have that table, so it is off unless a test turns it on."""
+    from app import audit
+
+    monkeypatch.setattr(audit, "available", lambda: False)

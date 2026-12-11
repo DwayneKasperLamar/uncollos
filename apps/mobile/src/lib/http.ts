@@ -2,8 +2,9 @@
 // exists and what it costs; this file only carries the question there and the answer back.
 // Failures THROW (so a screen can say "You are offline"); "not found" is a normal answer (null or empty).
 import { BASE_URL } from './config';
+import { lastPosition, type Coords } from './location';
 import { accessToken, rejected } from './session';
-import type { Address, Album, AppEvent, Artwork, CartLine, CheckoutQuote, Example, Feed, Film, Frames, Furniture, MyCopy, Order, Page, Quote, Recipe, ShippingArea, StartedOrder } from './types';
+import type { Address, Album, AppEvent, Artwork, CartLine, CheckoutQuote, Example, Feed, Film, Frames, Furniture, MyCopy, Order, Page, Quote, Recipe, ShippingArea, StartedOrder, StoreHolding, StoreProduct } from './types';
 
 export { BASE_URL };
 
@@ -177,13 +178,21 @@ async function mine<T>(path: string, body?: object): Promise<T> {
 export const listOrders = () => mine<Order[]>('/v1/orders');
 
 /** The limited pieces this person owns, so a piece they already have is not offered to them again. */
+/** Partner stores that hold this exact piece (no sign-in needed). The buyer's state and city only decide the order and which are near. */
+export const getStoresFor = (id: string, state: string, city: string, here?: Coords | null) =>
+  getJson<StoreHolding[]>(`/v1/artworks/${encodeURIComponent(id)}/stores?state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}${here ? `&lat=${here.lat}&lng=${here.lng}` : ''}`);
+
+/** What partner stores list to sell, the nearest first. */
+export const getStoreProducts = (state: string, city: string, here?: Coords | null) =>
+  getJson<StoreProduct[]>(`/v1/store-products?state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}${here ? `&lat=${here.lat}&lng=${here.lng}` : ''}`);
+
 export const getMyCopies = () => mine<MyCopy[]>('/v1/me/copies');
 
 /** The order as it stands now. For one that is not paid, the server first asks Paystack: the phone's word is not enough. */
 export const checkOrder = (id: string) => mine<Order>(`/v1/orders/${encodeURIComponent(id)}/check`, {});
 
 export const placeOrder = (lines: CartLine[], address: Address, expectedTotal: number, returnUrl: string) =>
-  mine<StartedOrder>('/v1/orders', { items: lines.map((l) => ({ ...l.recipe, qty: l.qty })), address, expectedTotal, returnUrl });
+  mine<StartedOrder>('/v1/orders', { items: lines.map((l) => ({ ...l.recipe, qty: l.qty })), address, expectedTotal, returnUrl, ...(lastPosition() ?? {}) });
 
 export const payAgain = (id: string, returnUrl: string) => mine<StartedOrder>(`/v1/orders/${encodeURIComponent(id)}/pay`, { returnUrl });
 
@@ -210,3 +219,6 @@ export async function staffCall<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'D
   if (!res.ok) throw new ApiError(detailOf(data, 'Something went wrong. Try again.'), res.status);
   return data as T;
 }
+
+/** The same signed-in question for a partner store's own pages (it needs PATCH, which `mine` does not do). */
+export const signedInCall = staffCall;

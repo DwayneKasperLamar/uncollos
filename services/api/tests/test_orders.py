@@ -37,8 +37,11 @@ def matches(row, params):
         if want == "is.null":
             if value is not None:
                 return False
+        elif want == "not.is.null":
+            if value is None:
+                return False
         elif want.startswith("eq."):
-            if str(value) != want[3:]:
+            if (str(value).lower() if isinstance(value, bool) else str(value)) != want[3:]:
                 return False
         elif want.startswith("gte."):
             if str(value) < want[4:]:
@@ -51,7 +54,7 @@ def matches(row, params):
 
 @pytest.fixture(autouse=True)
 def world(monkeypatch):
-    tables = {"orders": [], "order_items": [], "order_payments": [], "artwork_copies": [],
+    tables = {"orders": [], "order_items": [], "order_payments": [], "artwork_copies": [], "stores": [], "store_album_sales": [],
               "artworks": [{"id": ART, "title": "Bauhaus", "edition_size": 5, "copies_sold": 0, "sold_out": False}]}
     ids = itertools.count(1)
     paid: dict[str, dict] = {}  # what the pretend Paystack says about each reference

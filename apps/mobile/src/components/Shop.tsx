@@ -144,7 +144,7 @@ export function AlbumHero({ albums, onOpen }: { albums: Album[]; onOpen: (name: 
 /** "Edition of 5", "Last copy" or "Single release", written on a piece's picture. Nothing when the server did not say. */
 function EditionTag({ art }: { art: Artwork }) {
   if (!art.editionSize) return null;
-  const text = art.editionSize === 1 ? 'Single release' : art.left === 1 ? 'Last copy' : `Edition of ${art.editionSize}`;
+  const text = art.editionSize === 1 ? 'Single release' : art.left === 0 ? 'In stores' : art.left === 1 ? 'Last copy' : `Edition of ${art.editionSize}`;
   return (
     <OnPicture style={{ left: 7, top: 7, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
       <Text weight={800} size={9} color="scrimInk">{text}</Text>

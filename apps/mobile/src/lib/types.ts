@@ -17,6 +17,10 @@ export type Artwork = {
   /** How many copies will ever be sold (1: a single release) and how many are not yet sold. Absent: not a limited piece. */
   editionSize?: number;
   left?: number;
+  /** Copies sold so far, to buyers and to partner stores. */
+  sold?: number;
+  /** The day the piece was added, YYYY-MM-DD. */
+  madeOn?: string;
   /** The least it costs, already worked out by the server. A picture with no price is not sent at all. */
   fromPrice: number;
   /** Sizes this piece is sold in with a frame, in inches, smallest first. Only sizes that have a price. */
@@ -117,6 +121,12 @@ export type CheckoutQuote = { itemsTotal: number; delivery: ShippingArea | null;
 export type OrderItem = { kind: 'art' | 'furniture'; pieceId: string; title: string; detail: string; imageUrl?: string | null; qty: number; unitPrice: number; copyNo?: number | null; editionSize?: number | null };
 
 /** A limited piece the signed-in person owns: copy No. `copyNo` of `editionSize`. */
+/** A partner store that holds one exact piece. `near`: in the buyer's state. */
+export type StoreHolding = { storeId: string; distanceKm: number | null; photoUrl: string | null; storeName: string; street: string; city: string; state: string; phone: string; price: number | null; copyNo: number; near: boolean; sameCity: boolean };
+
+/** Something a partner store lists to sell. The buyer goes to the store and pays it. */
+export type StoreProduct = { id: string; name: string; description: string; price: number; photoUrl: string | null; active: boolean; storeId: string | null; storeName: string | null; city: string | null; state: string | null; phone: string | null; street: string | null; near: boolean; distanceKm: number | null };
+
 export type MyCopy = { artworkId: string; copyNo: number; editionSize: number; title: string };
 
 /** An order as the server holds it. `status`: waiting (not paid), paid, made, ready, sent, delivered or cancelled.

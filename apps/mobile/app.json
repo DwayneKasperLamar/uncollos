@@ -39,6 +39,12 @@
         }
       ],
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Uncollos uses where you are to show the partner stores near you that have the piece you want, and to place your own store on the map."
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/images/android-icon-monochrome.png",
@@ -51,7 +57,7 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "runtimeVersion": "3",
+    "runtimeVersion": "4",
     "updates": {
       "url": "https://u.expo.dev/e71bd343-83c9-4290-9266-40efd4436646"
     },

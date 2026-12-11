@@ -54,7 +54,7 @@ def held_by_others(artwork_id: str, user_id: str) -> int:
     return sum(1 for o in waiting if o["user_id"] != user_id)
 
 
-def check_can_buy(user_id: str, lines) -> None:
+def check_can_buy(user_id: str, lines, state: str = "", lat: float | None = None, lng: float | None = None) -> None:
     """Refuses, in plain words, an order the books cannot honour. Called before anything is saved or charged."""
     if not available():
         return
@@ -68,8 +68,29 @@ def check_can_buy(user_id: str, lines) -> None:
             raise HTTPException(status_code=409, detail=f"{line.title} has just gone. Every copy is sold.")
         if db.select("artwork_copies", {"select": "copy_no", "artwork_id": f"eq.{line.piece_id}", "user_id": f"eq.{user_id}", "limit": "1"}):
             raise HTTPException(status_code=409, detail=f"You already own a copy of {line.title}. There is one copy per person.")
+        near = _store_near(line.piece_id, state, lat, lng)
+        if near:
+            raise HTTPException(status_code=409, detail=f"{line.title} is in a store near you: {near.store_name}, {near.city}. Go there and pay the store.")
+        if piece["copies_sold"] >= piece["edition_size"]:
+            raise HTTPException(status_code=409, detail=f"Every copy of {line.title} that we sell is gone. A few are in partner stores.")
         if piece["copies_sold"] + held_by_others(line.piece_id, user_id) >= piece["edition_size"]:
             raise HTTPException(status_code=409, detail=f"The last copy of {line.title} is being paid for by someone else right now. Try again in {HOLD_MINUTES} minutes.")
+
+
+def _store_near(artwork_id: str, state: str, lat: float | None = None, lng: float | None = None):
+    """A partner store near the buyer (by their phone's location, or their state) that holds this exact piece, or None. A buyer there is sent to the store, not sold the piece."""
+    if not state and lat is None:
+        return None
+    from app import stores  # here, not at the top: stores uses this module too
+    return stores.near_store_for_order(artwork_id, state, lat, lng)
+
+
+def _in_stores(artwork_id: str) -> bool:
+    """Is a copy of this piece sitting unsold in a partner store? Such a piece stays in the shop's lists so buyers can be told where it is."""
+    try:
+        return bool(db.select("artwork_copies", {"select": "id", "artwork_id": f"eq.{artwork_id}", "store_id": "not.is.null", "store_sold_at": "is.null", "limit": "1"}))
+    except HTTPException:
+        return False
 
 
 def refresh(artwork_id: str) -> None:
@@ -78,8 +99,9 @@ def refresh(artwork_id: str) -> None:
     if not piece:
         return
     sold = len(db.select("artwork_copies", {"select": "id", "artwork_id": f"eq.{artwork_id}"}))
-    if sold != piece["copies_sold"] or (sold >= piece["edition_size"]) != bool(piece["sold_out"]):
-        db.update("artworks", {"id": f"eq.{artwork_id}"}, {"copies_sold": sold, "sold_out": sold >= piece["edition_size"]})
+    gone = sold >= piece["edition_size"] and not _in_stores(artwork_id)
+    if sold != piece["copies_sold"] or gone != bool(piece["sold_out"]):
+        db.update("artworks", {"id": f"eq.{artwork_id}"}, {"copies_sold": sold, "sold_out": gone})
 
 
 def record_sale(order: dict, items) -> list[str]:

@@ -21,7 +21,7 @@ from app.pricelist import PLAIN, PriceList, SizeOption, custom_price, size_label
 CONFIG_SECONDS = 60
 THUMB_WIDTH = 640  # px; the grid shows two columns, so this is sharp on any phone
 MAX_RAW_PAGES = 6  # how many database pages one request may read while looking for pictures that have a price
-ART_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,art,creator_name,category_id,categories(name)"
+ART_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,art,creator_name,created_at,category_id,categories(name)"
 PLAIN_COLUMNS = "plain_url,plain_width_px,plain_height_px"
 EDITION_COLUMNS = "edition_size,copies_sold"
 # The shapes an upload is snapped to when one size list serves every piece.
@@ -79,6 +79,8 @@ class Artwork(Camel):
     custom: OwnSize | None = None  # None: only the listed sizes
     edition_size: int | None = None  # how many copies will ever be sold (1: a single release). None: not a limited piece
     left: int | None = None  # copies not yet sold
+    sold: int | None = None  # copies sold so far (to buyers and to partner stores)
+    made_on: str | None = None  # the day this piece was added, as YYYY-MM-DD
 
 
 class Example(Camel):
@@ -323,6 +325,8 @@ def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
         custom=_own_size(row, cfg),
         edition_size=row.get("edition_size") if cfg.has_editions else None,
         left=max(row["edition_size"] - row.get("copies_sold", 0), 0) if cfg.has_editions and row.get("edition_size") else None,
+        sold=row.get("copies_sold", 0) if cfg.has_editions and row.get("edition_size") else None,
+        made_on=(row.get("created_at") or "")[:10] or None,
     )
 
 

@@ -6,6 +6,7 @@ import { Group, Row } from '@/components/Settings';
 import { Note, Text } from '@/components/ui';
 import { listOrders } from '@/lib/api';
 import { getMe, type Me } from '@/lib/staff';
+import { getMyStore, type StoreInfo } from '@/lib/stores';
 import { useStore } from '@/lib/store';
 import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
@@ -17,10 +18,12 @@ export default function You() {
   const name = profile?.name ?? 'Your account';
   const [orders, setOrders] = useState<number | null>(null);
   const [staff, setStaff] = useState<Me | null>(null);
+  const [store, setStore] = useState<StoreInfo | null>(null);
   useFocusEffect(useCallback(() => {
     listOrders().then((list) => setOrders(list.length)).catch(() => {});
     // Only staff get an answer; everyone else is told "not found", so the row never shows for them.
     getMe().then(setStaff);
+    getMyStore().then((m) => setStore(m.store)).catch(() => {});
   }, []));
   return (
     <Screen bottom={false}>
@@ -41,6 +44,9 @@ export default function You() {
           <Row icon="pin" label="Delivery address" hint={address?.city || undefined} onPress={() => router.push('/address' as Href)} />
           <Row icon="bell" label="Notifications" onPress={() => router.push('/notification-settings')} />
           <Row icon="moon" label="Appearance" hint={appearance === 'system' ? 'Follows your phone' : appearance === 'dark' ? 'Dark' : 'Light'} onPress={() => router.push('/appearance')} last />
+        </Group>
+        <Group>
+          <Row icon="box" label={store ? 'My store' : 'Become a partner store'} hint={store ? (store.status === 'partner' ? 'Partner' : store.status === 'waiting' ? 'Waiting' : 'Not approved') : undefined} onPress={() => router.push((store ? '/store' : '/store/apply') as Href)} last />
         </Group>
         {staff ? (
           <Group>

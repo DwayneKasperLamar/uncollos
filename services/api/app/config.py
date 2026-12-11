@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     # Empty means payment is switched off and the app's Pay button says Soon.
     paystack_secret_key: str = ""
 
+    # Sending email (Resend). Used to tell a store its application was decided, that a customer is on the way, that an album arrived.
+    # Empty means no email is sent; the same things still show inside the app. MAIL_FROM must be an address on a domain verified in Resend.
+    resend_api_key: str = ""
+    mail_from: str = "Uncollos <no-reply@uncollos.site>"
+
     # How the server applies database migrations by itself (see app/migrate.py). Supabase: Connect > Session pooler > copy the URI,
     # put your database password in it. Optional: without it, nothing is migrated automatically.
     database_url: str = ""
@@ -64,7 +69,7 @@ class Settings(BaseSettings):
     def _no_whitespace_cloudinary(cls, value: str) -> str:
         return "".join(value.split())  # same reason as above; empty is allowed (not set up)
 
-    @field_validator("fal_key", "fal_model", "paystack_secret_key")
+    @field_validator("fal_key", "fal_model", "paystack_secret_key", "resend_api_key")
     @classmethod
     def _no_whitespace_fal(cls, value: str) -> str:
         return "".join(value.split())  # a pasted key can carry a line break; empty is allowed (not set up)

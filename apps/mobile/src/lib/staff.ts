@@ -1,6 +1,7 @@
 // What staff can do from the phone. Same server, same rules as the computer Atelier: the server decides who may do what,
 // this file only carries the question there. An admin who asks for something only a super admin may do is told so (403).
 import { BASE_URL, staffCall } from './http';
+import type { StoreInfo } from './stores';
 
 export type Role = 'admin' | 'super_admin';
 export type Me = { email: string; role: Role };
@@ -109,3 +110,22 @@ export type TeamAnswer = { ready: boolean; members: Member[] };
 export const getTeam = () => staffCall<TeamAnswer>('GET', '/v1/atelier/team');
 export const addMember = (email: string, role: Role) => staffCall<TeamAnswer>('POST', '/v1/atelier/team', { email, role });
 export const removeMember = (email: string) => staffCall<TeamAnswer>('DELETE', `/v1/atelier/team/${encodeURIComponent(email)}`);
+
+// ---- Stores, album sales, the dashboard and the logs
+export type StoreList = { ready: boolean; waiting: StoreInfo[]; partners: StoreInfo[]; declined: StoreInfo[] };
+export const getStoreList = () => staffCall<StoreList>('GET', '/v1/atelier/stores');
+export const decideStore = (id: string, decision: 'approve' | 'decline', reason = '') => staffCall<StoreList>('POST', `/v1/atelier/stores/${encodeURIComponent(id)}/decision`, { decision, reason });
+
+export type AlbumSale = { id: string; storeId: string; storeName: string; album: string; pieces: number; price: number | null; status: 'requested' | 'delivered' | 'cancelled'; requestedAt: string | null; deliveredAt: string | null };
+export const getAlbumSales = () => staffCall<AlbumSale[]>('GET', '/v1/atelier/album-sales');
+export const deliverAlbum = (id: string, price: number) => staffCall<{ given: number; skipped: string[] }>('POST', `/v1/atelier/album-sales/${encodeURIComponent(id)}/deliver`, { price });
+export const quoteAlbum = (id: string, price: number) => staffCall<AlbumSale[]>('POST', `/v1/atelier/album-sales/${encodeURIComponent(id)}/quote`, { price });
+export const cancelAlbumSale = (id: string) => staffCall<AlbumSale[]>('POST', `/v1/atelier/album-sales/${encodeURIComponent(id)}/cancel`);
+
+export type Dashboard = { ordersToMove: number; storesWaiting: number; albumRequests: number; copiesThisWeek: number; soldOut: number };
+export const getDashboard = () => staffCall<Dashboard>('GET', '/v1/atelier/dashboard');
+
+export type ActivityLine = { id: string; who: string; action: string; target: string; kind: string; at: string | null };
+export type ErrorLine = { id: string; level: string; category: string; message: string; at: string | null };
+export const getActivity = (offset = 0, search = '') => staffCall<ActivityLine[]>('GET', `/v1/atelier/logs/activity?offset=${offset}&search=${encodeURIComponent(search)}`);
+export const getErrors = (offset = 0, level = 'all', search = '') => staffCall<ErrorLine[]>('GET', `/v1/atelier/logs/errors?offset=${offset}&level=${level}&search=${encodeURIComponent(search)}`);

@@ -129,12 +129,12 @@ def list_mine(user_id: str) -> list[OrderOut]:
     return [shape(r, items.get(r["id"], [])) for r in rows]
 
 
-def create(user_id: str, email: str, cart: list[catalogue.CartItem], address: Address, expected_total: int) -> dict:
+def create(user_id: str, email: str, cart: list[catalogue.CartItem], address: Address, expected_total: int, gps: tuple[float, float] | None = None) -> dict:
     """Saves a new order, priced now. `expected_total` is what the buyer was shown: if the price moved, nothing is made or charged."""
     need_orders()
     where = clean_address(address)
     lines = catalogue.price_cart(cart)
-    editions.check_can_buy(user_id, lines)  # a limited piece: one copy each, and not one that is sold or being paid for by someone else
+    editions.check_can_buy(user_id, lines, where["state"], *(gps or (None, None)))  # a limited piece: one copy each, and not one that is sold or being paid for by someone else
     area = catalogue.delivery_area(where["state"])
     if not area:
         raise HTTPException(status_code=422, detail="We cannot deliver to that state yet.")

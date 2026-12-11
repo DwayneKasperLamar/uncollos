@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
-from app import editions, orders, paystack
+from app import editions, orders, paystack, stores
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_user
 from app.routers.auth_public import plain_page
@@ -29,6 +29,8 @@ class NewOrder(Camel):
     address: orders.Address
     expected_total: int = Field(ge=0)  # what the buyer was shown; a different price now means nothing is charged
     return_url: str = Field("", max_length=300)
+    lat: float | None = Field(default=None, ge=-90, le=90)  # where the buyer's phone is, if they allowed it: a store near there that holds the piece wins
+    lng: float | None = Field(default=None, ge=-180, le=180)
 
 
 class PayAgain(Camel):
@@ -58,7 +60,7 @@ def _need_payment(user: CurrentUser) -> str:
 @router.post("/v1/orders", status_code=201)
 def place(body: NewOrder, request: Request, user: CurrentUser = Depends(require_user)) -> Started:
     email = _need_payment(user)
-    row = orders.create(user.user_id, email, to_cart(body.items), body.address, body.expected_total)
+    row = orders.create(user.user_id, email, to_cart(body.items), body.address, body.expected_total, (body.lat, body.lng) if body.lat is not None and body.lng is not None else None)
     try:
         pay_url = orders.start_payment(row, _callback(request, body.return_url))
     except HTTPException:
@@ -112,6 +114,7 @@ async def webhook(request: Request, x_paystack_signature: str | None = Header(de
     if isinstance(reference, str) and REFERENCE.fullmatch(reference):
         # If this fails Paystack is told so, and sends the message again later.
         await run_in_threadpool(orders.apply_payment, reference)
+        await run_in_threadpool(stores.apply_album_payment, reference)  # an album a store paid for has the same kind of reference
     return {"received": True}
 
 
@@ -120,6 +123,7 @@ def back_from_paystack(to: str = Query("", max_length=300), reference: str = Que
     if REFERENCE.fullmatch(reference):
         try:
             orders.apply_payment(reference)
+            stores.apply_album_payment(reference)
         except HTTPException:
             log.warning("could not check a payment on return; the app or Paystack's message will")
     if not APP_LINK.fullmatch(to):

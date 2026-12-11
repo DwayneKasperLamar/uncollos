@@ -4,13 +4,14 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import migrate, paystack
+from app import migrate, paystack, server_log
 from app.config import settings
 from app.deps.auth import CurrentUser, require_user
-from app.routers import atelier, atelier_ai, atelier_events, atelier_frames, atelier_furniture, atelier_home, atelier_media, atelier_orders, atelier_page, atelier_prices, atelier_team, atelier_users, auth_public, catalogue, orders
+from app.routers import atelier, atelier_ai, atelier_events, atelier_frames, atelier_furniture, atelier_home, atelier_media, atelier_orders, atelier_page, atelier_prices, atelier_stores, atelier_team, atelier_users, auth_public, catalogue, orders, stores
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    server_log.install()  # server errors also go to the Atelier's Errors page
     migrate.start_in_background()  # applies any new migration file; does nothing without DATABASE_URL
     yield
 
@@ -48,6 +49,8 @@ app.include_router(atelier_orders.router)
 app.include_router(atelier_furniture.router)
 app.include_router(atelier_home.router)
 app.include_router(orders.router)
+app.include_router(stores.router)
+app.include_router(atelier_stores.router)
 app.include_router(atelier_page.router)
 
 

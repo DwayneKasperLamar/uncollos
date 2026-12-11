@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app import db, team
+from app import audit, db, team
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_staff, require_super
 
@@ -75,6 +75,7 @@ def add_member(body: NewMember, user: CurrentUser = Depends(require_super)) -> T
     else:
         db.insert("team_members", {"email": email, "role": body.role, "added_by": (user.email or "").lower()}, explain=True)
     team.clear_cache()
+    audit.record(user, f"Made someone {'a super admin' if body.role == 'super_admin' else 'an admin'}", "team", email)
     return _out()
 
 
@@ -90,4 +91,5 @@ def remove_member(email: str, user: CurrentUser = Depends(require_super)) -> Tea
         raise HTTPException(status_code=404, detail="Not found")
     db.delete("team_members", {"email": f"eq.{key}"})
     team.clear_cache()
+    audit.record(user, "Removed someone from the team", "team", key)
     return _out()

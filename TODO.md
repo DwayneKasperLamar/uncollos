@@ -67,10 +67,10 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [x] UN-069 Production build on his own key (2026-12-10), code-entry screens for sign-up and forgot password, Vulttra-style floating menu with six tabs, server cut-out for the 3D view (built 2026-12-11)
 - [x] UN-070 Limited editions step 1 (drawing 2026-12-11-uncollos-editions): edition size per piece (1 = single release) and per album, one copy per person, 15-minute hold while paying, copy numbers, sold-out pieces leave the shop; migration 0018; phone Atelier Edition card. Built 2026-12-11, not pushed.
 - [ ] UN-071 Editions step 2: a QR code on every copy and a public certificate page (owner shown as full name or "Private collector" at the buyer's choice) !high
-- [ ] UN-072 Partner stores (REVISED 2026-12-11, drawing 2026-12-11-uncollos-stores-logs-atelier): stores apply inside the app, super admin approves them in the Atelier; only partners buy albums (5-10 pieces); a store sets its own price and marks pieces sold !high
-- [ ] UN-073 Find in a store (REVISED 2026-12-11): NO money split. The app only shows the buyer the partner stores that hold that exact piece, with the store price, address and directions; the buyer pays the store !high
-- [ ] UN-074 Piece information card on the piece page: artist, date made, copies sold and left, album, size (needs a real artist field per piece) !high
-- [ ] UN-075 Atelier laid out like Vulttra (groups, dashboard counts) plus Logs: Activity (who did what, server-written audit table) and Errors (server errors, super admin) !high
+- [x] UN-072 Partner stores (built 2026-12-11, not pushed; migration 0019): stores apply in the app, a super admin approves, partners ask for albums (1 to 10 pieces), the Atelier agrees the price and gives one copy of every piece, the store sets its own prices and marks sold. Album payment is agreed and taken OUTSIDE the app for now (no Paystack for albums yet)
+- [x] UN-073 Find in a store (built 2026-12-11, not pushed): piece page shows partner stores that hold the exact piece, near ones (same state as the saved delivery address) first; the app and the server refuse an order for a piece a store in the buyer's state holds. No money goes through us
+- [x] UN-074 About this piece card: artist, date made, copies sold and left, album (built 2026-12-11, not pushed). Artist is the piece's creator name set in the Atelier
+- [x] UN-075 Phone Atelier laid out in groups with dashboard counts, Logs (Activity for admins, Errors for super admins) (built 2026-12-11, not pushed). Still to do: the same groups and Logs on the computer Atelier, emailing a store its decision, Paystack for album purchases
 - [ ] UN-021 Server job that makes the depth map for 3D-depth prints (added 2026-12-04) !med
 - [ ] UN-022 Photo-of-your-wall placement (works on every phone) (added 2026-12-04) !med
 - [ ] UN-023 Live AR spike on Android: find a wall, hang one frame (added 2026-12-04) !med

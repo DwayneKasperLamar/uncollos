@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncollos: partner stores, logs, piece info and the Atelier layout</title>
+<meta name="claude:search" content="A design drawing of phone and computer screens for an art shop app: a piece information card, partner store sign-up and approval, buying albums as a store, finding a store that holds a piece, an Atelier admin grouped like a dashboard, and activity and error logs. Light and dark switch, with questions to answer. Also called an admin and stores mockup.">
+
+<style>
+  :root { color-scheme:light; --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --tint:#E9E9E5; --text:"Work Sans","Segoe UI",Arial,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:500 14px/1.55 var(--text); padding:28px 16px 56px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font-size:26px; font-weight:800; line-height:1.2; margin:0 0 6px; } h2 { font-size:19px; font-weight:800; margin:0; } h3 { font-size:14px; font-weight:800; margin:18px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:78ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .asks { background:var(--tint); border-radius:10px; padding:2px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font-weight:800; font-size:13px; margin-bottom:8px; }
+  .cap { font-size:11.5px; line-height:1.4; color:var(--muted); width:320px; text-align:center; margin-top:8px; }
+  table { border-collapse:collapse; width:100%; max-width:900px; font-size:13px; } th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; } th { font-weight:800; }
+
+  .phone { --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#9A9AA0; --a-glass:rgba(255,255,255,.72); --a-scrim:rgba(11,11,12,.62); --a-scrim-ink:#FFFFFF;
+    width:320px; height:640px; background:var(--a-bg); color:var(--a-ink); border:3px solid #0B0B0C; border-radius:40px; overflow:hidden; position:relative; font-size:12px; line-height:1.4; }
+  body[data-look="dark"] .phone { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-off:#5A5A60; --a-glass:rgba(40,40,44,.72); border-color:#2B2B30; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; gap:12px; padding:24px 0 0; overflow:hidden; }
+  .px { padding:0 14px; }
+  .head { display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:900; font-size:19px; letter-spacing:-.3px; }
+  .logo { width:30px; height:30px; border-radius:50%; background:#FFC107; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:#0B0B0C; }
+  .round { width:34px; height:34px; border-radius:50%; background:var(--a-glass); border:1px solid var(--a-line); display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; flex:none; position:relative; }
+  .round b { position:absolute; top:-3px; right:-3px; background:#FFC107; color:#0B0B0C; border-radius:999px; font-size:8px; padding:0 4px; }
+  .search { margin:0 14px; height:42px; border-radius:999px; border:1.5px solid var(--a-line); background:var(--a-soft); display:flex; align-items:center; gap:8px; padding:0 14px; color:var(--a-muted); font-weight:600; }
+  .chips { display:flex; gap:7px; padding:0 14px; overflow:hidden; }
+  .chips i { font-style:normal; font-weight:700; font-size:11px; padding:7px 13px; border-radius:999px; background:var(--a-soft); border:1px solid var(--a-line); white-space:nowrap; flex:none; }
+  .chips i.on { background:#FFC107; border-color:#FFC107; color:#0B0B0C; }
+  .sec { display:flex; justify-content:space-between; align-items:baseline; padding:0 14px; } .sec b { font-weight:900; font-size:14px; } .sec span { color:var(--a-muted); font-weight:700; font-size:11px; }
+  .shelf { display:flex; gap:10px; padding:0 14px; overflow:hidden; }
+
+  /* a picture card: the whole picture sits on a soft copy of itself, so art is never cropped */
+  .pic { position:relative; border-radius:22px; overflow:hidden; flex:none; background:var(--tone,#3B4A5A); }
+  .pic .back { position:absolute; inset:-20px; background:var(--tone,#3B4A5A); filter:blur(14px); opacity:.9; }
+  .pic .whole { position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); width:var(--w,56%); height:var(--h,52%); background:var(--tone2,#8FA3B8); border:5px solid #1A1A1C; box-shadow:0 6px 14px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; font-size:9px; color:rgba(255,255,255,.85); text-align:center; }
+  .glass { position:absolute; border-radius:999px; background:var(--a-scrim); color:var(--a-scrim-ink); font-size:9.5px; font-weight:800; padding:4px 9px; }
+  .label2 { position:absolute; left:8px; right:8px; bottom:8px; border-radius:16px; background:var(--a-scrim); color:var(--a-scrim-ink); padding:8px 10px; }
+  .label2 small { display:block; font-size:9.5px; font-weight:700; opacity:.8; } .label2 b { display:block; font-size:12.5px; font-weight:900; letter-spacing:.2px; text-transform:uppercase; line-height:1.2; }
+  .tall { width:178px; height:250px; }
+  .hero { margin:0 14px; height:210px; border-radius:26px; }
+  .hero .mid { position:absolute; left:14px; right:14px; top:26px; text-align:center; color:#fff; }
+  .hero .mid b { display:block; font-size:19px; font-weight:900; line-height:1.15; text-shadow:none; } .hero .mid span { font-size:10px; opacity:.9; display:block; margin-top:6px; }
+  .hero .mid .scrimbox { display:inline-block; background:var(--a-scrim); border-radius:16px; padding:10px 14px; }
+  .thumbs { position:absolute; left:0; right:0; bottom:12px; display:flex; gap:7px; justify-content:center; }
+  .thumbs i { width:46px; height:64px; border-radius:12px; background:var(--t); border:2px solid rgba(255,255,255,.5); }
+  .dots { display:flex; gap:4px; justify-content:center; } .dots i { width:5px; height:5px; border-radius:50%; background:var(--a-line); } .dots i.on { width:14px; border-radius:4px; background:#FFC107; }
+  .offer { margin:0 14px; border-radius:24px; background:#FFC107; color:#0B0B0C; padding:14px 16px; display:flex; align-items:center; gap:10px; }
+  .offer div { flex:1; } .offer b { display:block; font-size:16px; font-weight:900; } .offer span { font-size:10.5px; font-weight:600; }
+  .offer i { width:30px; height:30px; border-radius:50%; background:#0B0B0C; color:#FFC107; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:900; flex:none; }
+  .sq { width:112px; height:132px; border-radius:16px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 14px; } .cols .pic { height:130px; border-radius:16px; }
+
+  .nav { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; align-items:center; gap:8px; }
+  .pill { display:flex; gap:2px; padding:5px; border-radius:999px; background:var(--a-glass); border:1px solid var(--a-line); box-shadow:0 6px 14px rgba(0,0,0,.18); }
+  .pill u { text-decoration:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; }
+  .pill u.on { background:rgba(255,193,7,.55); }
+  .circ { width:44px; height:44px; border-radius:50%; background:var(--a-glass); border:1px solid var(--a-line); box-shadow:0 6px 14px rgba(0,0,0,.18); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px; flex:none; }
+  .note { border:1.5px dashed var(--a-off); border-radius:12px; padding:8px 10px; color:var(--a-muted); font-size:11px; margin:0 14px; }
+
+  .hero2 { position:absolute; left:0; right:0; top:0; height:330px; background:var(--a-soft); border-radius:0 0 34px 34px; overflow:hidden; }
+  .blob { position:absolute; background:var(--tone); display:flex; align-items:center; justify-content:center; overflow:hidden; border:3px solid var(--a-bg); }
+  .blob i { width:56%; height:62%; background:var(--tone2); border:4px solid #1A1A1C; box-shadow:0 5px 10px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:9px; color:rgba(255,255,255,.85); }
+  .below { position:absolute; left:0; right:0; top:330px; bottom:0; padding:22px 20px 0; display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; }
+  .below h2 { font-size:25px; font-weight:900; letter-spacing:-.6px; line-height:1.1; margin:0; } .below p { margin:0; color:var(--a-muted); font-size:12px; max-width:250px; }
+  .dots { display:flex; gap:5px; margin-top:6px; } .dots i { width:6px; height:6px; border-radius:50%; background:var(--a-line); } .dots i.on { width:16px; border-radius:4px; background:#FFC107; }
+  .btns { position:absolute; left:18px; right:18px; bottom:56px; display:flex; flex-direction:column; gap:8px; }
+  .btns .two { display:flex; gap:8px; } .gl { flex:1; text-align:center; padding:12px 0; border-radius:999px; font-weight:800; font-size:13px; background:var(--a-ink); color:var(--a-bg); }
+  .gl.glass { background:var(--a-glass); color:var(--a-ink); border:1px solid var(--a-line); }
+  .legal { position:absolute; left:0; right:0; bottom:22px; text-align:center; color:var(--a-muted); font-size:10px; opacity:.55; }
+  .frame3 { position:absolute; left:50%; top:46%; width:130px; height:170px; transform:translate(-50%,-50%) perspective(500px) rotateY(-22deg) rotateX(3deg); background:#1A1A1C; padding:12px; box-shadow:0 14px 24px rgba(0,0,0,.4); }
+  .frame3 div { width:100%; height:100%; background:#fff; padding:10px; } .frame3 div b { display:flex; width:100%; height:100%; background:var(--tone2,#8FA3B8); align-items:center; justify-content:center; font-size:9px; color:#fff; font-weight:600; }
+  .hint { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); background:var(--a-scrim); color:#fff; font-size:10px; font-weight:800; padding:5px 12px; border-radius:999px; white-space:nowrap; }
+  .stack { position:absolute; width:120px; height:160px; border-radius:20px; background:var(--tone); display:flex; align-items:center; justify-content:center; border:3px solid var(--a-bg); }
+  .stack i { width:58%; height:62%; background:var(--tone2); border:4px solid #1A1A1C; font-style:normal; font-size:9px; color:#fff; display:flex; align-items:center; justify-content:center; }
+  .stack u { position:absolute; left:8px; top:8px; text-decoration:none; background:var(--a-scrim); color:#fff; font-size:9px; font-weight:800; padding:3px 8px; border-radius:999px; }
+
+  .list { background:var(--a-card); border-radius:16px; margin:0 14px; overflow:hidden; } .list > div { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--a-line); } .list > div:last-child { border-bottom:0; }
+  .list b { font-weight:800; } .list .r { margin-left:auto; color:var(--a-muted); font-size:11px; font-weight:700; text-align:right; }
+  .grp { padding:0 14px; font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--a-muted); }
+  .card2 { background:var(--a-card); border-radius:16px; margin:0 14px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; }
+  .kv2 { display:flex; justify-content:space-between; gap:10px; } .kv2 span { color:var(--a-muted); } .kv2 b { font-weight:800; text-align:right; }
+  .in { background:var(--a-soft); border-radius:12px; padding:10px 12px; color:var(--a-muted); font-weight:600; margin:0 14px; }
+  .in small { display:block; font-size:9.5px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; }
+  .pill2 { font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:999px; border:1px solid var(--a-line); background:var(--a-soft); white-space:nowrap; }
+  .pill2.y { background:#FFC107; border-color:#FFC107; color:#0B0B0C; } .pill2.g { opacity:.55; }
+  .title2 { padding:0 14px; font-size:20px; font-weight:900; letter-spacing:-.4px; } .m2 { padding:0 14px; color:var(--a-muted); font-size:11.5px; }
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 14px; } .kpis div { background:var(--a-card); border-radius:14px; padding:10px 12px; } .kpis b { display:block; font-size:20px; font-weight:900; } .kpis span { color:var(--a-muted); font-size:10.5px; font-weight:700; }
+  .seg2 { display:flex; gap:6px; padding:0 14px; } .seg2 i { font-style:normal; font-weight:800; font-size:11px; padding:6px 12px; border-radius:999px; background:var(--a-soft); } .seg2 i.on { background:#FFC107; color:#0B0B0C; }
+  .logline { padding:8px 12px; border-bottom:1px solid var(--a-line); font-size:11px; } .logline small { color:var(--a-muted); display:block; }
+  .btn2 { margin:0 14px; text-align:center; padding:12px; border-radius:999px; background:var(--a-ink); color:var(--a-bg); font-weight:800; font-size:13px; } .btn2.y { background:#FFC107; color:#0B0B0C; } .btn2.line { background:var(--a-glass); color:var(--a-ink); border:1px solid var(--a-line); } .btn2.off { opacity:.4; }
+  .sheet2 { position:absolute; left:0; right:0; bottom:0; top:150px; background:var(--a-card); border-radius:26px 26px 0 0; border-top:1px solid var(--a-line); padding:14px 0; display:flex; flex-direction:column; gap:10px; box-shadow:0 -10px 30px rgba(0,0,0,.35); }
+  .desk { width:760px; height:430px; border:3px solid #0B0B0C; border-radius:14px; background:var(--a-bg); color:var(--a-ink); display:flex; overflow:hidden; font-size:12px; --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; }
+  body[data-look="dark"] .desk { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; border-color:#2B2B30; }
+  .side { width:190px; border-right:1px solid var(--a-line); padding:14px 10px; display:flex; flex-direction:column; gap:3px; background:var(--a-card); overflow:hidden; } .side .g { font-size:9px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--a-muted); margin:10px 6px 3px; } .side a { padding:6px 8px; border-radius:8px; font-weight:700; font-size:11.5px; } .side a.on { background:rgba(255,193,7,.55); }
+  .main { flex:1; padding:16px 18px; display:flex; flex-direction:column; gap:10px; min-width:0; overflow:hidden; }
+  .tbl { width:100%; font-size:11px; border-collapse:collapse; } .tbl th { text-align:left; font-size:9.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--a-muted); padding:5px 8px; border-bottom:1px solid var(--a-line); } .tbl td { padding:6px 8px; border-bottom:1px solid var(--a-line); }
+</style>
+</head>
+<body data-look="dark">
+<div class="wrap">
+<div class="panel">
+  <div class="topbar"><div><h1>Stores, logs, piece info and the Atelier layout</h1><div class="lead">Drawing for approval. [Brackets] are placeholders. Nothing here is built yet.</div></div>
+  <div class="seg" role="group" aria-label="Look"><button aria-pressed="true" data-look="dark">Dark</button><button aria-pressed="false" data-look="light">Light</button></div></div>
+  <div class="asks"><h3>What I took from what you wrote</h3><ul>
+   <li><b>Piece information:</b> date made, how many sold, the artist's name and so on, on the piece page.</li>
+   <li><b>Stores sign up inside the app.</b> That is where a store becomes a partner: it applies, you approve it.</li>
+   <li><b>Only partner stores buy albums</b> (5 to 10 pieces). A store sells in its own shop at its own price.</li>
+   <li><b>No money goes to the store from us.</b> The buyer is shown the store that holds the exact piece, and pays the store.</li>
+   <li><b>Logs</b> in the Atelier, and the Atelier laid out like Vulttra's admin: grouped, with counts at the top.</li>
+   <li>Paystack: noted, the real Paystack window opens, so payment works.</li></ul></div>
+</div>
+
+<section><h2>1. The piece page</h2><div class="scroller"><div class="row"><div class="unit"><div class="label">Piece page, new "About this piece" card</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">Unsullied - Unicycle Rider</b><span style="width:34px"></span></div><div class="px"><div class="pic" style="--tone:#2F4356;--tone2:#7E97B3;height:150px;border-radius:20px"><div class="back"></div><div class="whole" style="--w:46%;--h:66%">[framed piece]</div><span class="glass" style="left:9px;top:9px">Edition of 5</span></div></div><div class="title2" style="font-size:15px">About this piece</div><div class="card2"><div class="kv2"><span>Artist</span><b>[Artist name]</b></div><div class="kv2"><span>Made</span><b>11 Dec 2026</b></div><div class="kv2"><span>Edition</span><b>3 of 5 sold</b></div><div class="kv2"><span>Left</span><b>2 copies</b></div><div class="kv2"><span>Album</span><b>Unsullied</b></div><div class="kv2"><span>Size</span><b>16 x 20 in</b></div></div><div class="btn2 line">Find in a store</div><div class="btn2 y">Add to cart</div></div></div><div class="cap">Date made, how many are sold, the artist and so on. All of it comes from the server.</div></div></div></div></section>
+<section><h2>2. A store signs up and becomes a partner</h2><div class="scroller"><div class="row"><div class="unit"><div class="label">You tab</div><div class="phone"><div class="screen"><div class="title2">You</div><div class="list"><div><b>Orders</b><span class="r">&rsaquo;</span></div><div><b>Delivery address</b><span class="r">&rsaquo;</span></div><div><b>Appearance</b><span class="r">&rsaquo;</span></div><div><b>Notifications</b><span class="r">&rsaquo;</span></div></div><div class="list"><div><b>Become a partner store</b><span class="r pill2 y">New</span></div></div><div class="list"><div><b>Atelier</b><span class="r">Super admin</span></div><div><b>Log out</b></div></div><div class="nav"><div class="pill"><u class="on">Home</u><u>Art</u><u>Furn</u><u>Find</u><u>Saved</u><u>You</u></div><div class="circ">+</div></div></div></div><div class="cap">One new row. Staff still see the Atelier row. Nobody else does.</div></div><div class="unit"><div class="label">Apply as a store</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">Partner store</b><span style="width:34px"></span></div><div class="m2">Partner stores buy whole albums and sell the pieces in their own shop, at their own prices.</div><div class="in"><small>Store name</small>[Store name]</div><div class="in"><small>Contact person</small>[Name]</div><div class="in"><small>Phone</small>[Phone]</div><div class="in"><small>Store address</small>[Street, city, state]</div><div class="in"><small>Tell us about the store</small>[A few words]</div><div class="btn2 y">Send application</div></div></div><div class="cap">Needs a signed-in account, so we know who is asking.</div></div><div class="unit"><div class="label">After sending</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">Partner store</b><span style="width:34px"></span></div><div class="card2"><b style="font-size:15px">Waiting for approval</b><span class="m" style="color:var(--a-muted)">We have your application for [Store name]. We will email you when it is decided.</span></div><div class="list"><div><b>[Store name]</b><span class="r pill2">Waiting</span></div></div></div></div><div class="cap">Three states: Waiting, Partner, Not approved (with the reason).</div></div><div class="unit"><div class="label">Partner: My store</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">[Store name]</b><span style="width:34px"></span></div><div class="seg2"><i class="on">Albums</i><i>In my store</i></div><div class="grp">Albums you can buy</div><div class="list"><div><div class="pic" style="--tone:#2F4356;--tone2:#7E97B3;width:44px;height:52px;border-radius:10px;border:0"><div class="back"></div></div><div><b>Unsullied</b><div style="color:var(--a-muted);font-size:10.5px">8 pieces, one copy of each</div></div><span class="r">&#8358;[price]</span></div><div><div class="pic" style="--tone:#5A2F2F;--tone2:#C4806B;width:44px;height:52px;border-radius:10px;border:0"><div class="back"></div></div><div><b>[Album two]</b><div style="color:var(--a-muted);font-size:10.5px">6 pieces</div></div><span class="r">&#8358;[price]</span></div></div><div class="btn2 y">Buy Unsullied</div><div class="m2">You pay by Paystack, as in the app today. Only partner stores see this page.</div></div></div><div class="cap">Only a partner sees "My store". Albums have 5 to 10 pieces. We set the album price.</div></div><div class="unit"><div class="label">Partner: In my store</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">[Store name]</b><span style="width:34px"></span></div><div class="seg2"><i>Albums</i><i class="on">In my store</i></div><div class="grp">Your price in your shop</div><div class="list"><div><b>Unicycle Rider</b><span class="r">Copy 2 of 5</span></div><div class="in" style="margin:0;flex:1;padding:6px 10px">&#8358; [your price]</div><div><span class="pill2 y">For sale</span><span class="r">Mark as sold</span></div></div><div class="list"><div><b>[Piece two]</b><span class="r">Copy 4 of 5</span></div><div><span class="pill2 g">Sold</span><span class="r">Sold 12 Dec</span></div></div><div class="m2">You set the price. When you sell a piece in your shop, tap Mark as sold. The app does not take your money.</div></div></div><div class="cap">The store decides the price. Marking it sold keeps our copy count right.</div></div></div></div></section>
+<section><h2>3. The buyer is sent to the store</h2><div class="scroller"><div class="row"><div class="unit"><div class="label">Buyer: Find in a store</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">Unsullied - Unicycle Rider</b><span style="width:34px"></span></div><div class="sheet2"><div class="title2" style="font-size:16px">Where to get it</div><div class="m2">Stores that hold this exact piece. You pay the store, not the app.</div><div class="list"><div><div><b>[Store name]</b><div style="color:var(--a-muted);font-size:10.5px">[Street, city] &middot; [Phone]</div></div><span class="r"><b>&#8358;[store price]</b></span></div><div><span class="pill2">Copy 2 of 5</span><span class="r">Directions &rsaquo;</span></div></div><div class="list"><div><div><b>[Store two]</b><div style="color:var(--a-muted);font-size:10.5px">[Street, city] &middot; [Phone]</div></div><span class="r"><b>&#8358;[store price]</b></span></div><div><span class="pill2">Copy 4 of 5</span><span class="r">Directions &rsaquo;</span></div></div><div class="m2">Stores nearest your delivery address come first.</div></div></div></div><div class="cap">No payment in the app. We only point the buyer to the store that has that exact piece.</div></div></div></div></section>
+<section><h2>4. The Atelier, laid out like Vulttra's admin</h2><div class="scroller"><div class="row"><div class="unit"><div class="label">Atelier home, grouped like Vulttra</div><div class="phone"><div class="screen"><div class="title2">Atelier</div><div class="m2">[you@email] &middot; Super admin</div><div class="kpis"><div><b>3</b><span>Orders to move</span></div><div><b>2</b><span>Stores waiting</span></div><div><b>12</b><span>Copies sold this week</span></div><div><b>1</b><span>Sold out</span></div></div><div class="grp">Catalog</div><div class="list"><div><b>Add pictures</b></div><div><b>Pieces</b></div><div><b>Home page</b></div></div><div class="grp">Sales</div><div class="list"><div><b>Orders</b><span class="r">3</span></div><div><b>Prices</b></div></div><div class="grp">Stores</div><div class="list"><div><b>Applications</b><span class="r pill2 y">2</span></div><div><b>Partner stores</b></div><div><b>Album sales</b></div></div><div class="grp">People and system</div><div class="list"><div><b>Team</b></div><div><b>Logs</b></div></div></div></div><div class="cap">Dashboard counts at the top, then groups. Same groups as Vulttra: Overview, Catalog, Sales, Stores, People, System.</div></div><div class="unit"><div class="label">Atelier: Stores</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">Applications</b><span style="width:34px"></span></div><div class="seg2"><i class="on">Waiting 2</i><i>Partners</i><i>Declined</i></div><div class="list"><div><div><b>[Store name]</b><div style="color:var(--a-muted);font-size:10.5px">[City] &middot; applied 11 Dec</div></div><span class="r">&rsaquo;</span></div><div><div><b>[Store two]</b><div style="color:var(--a-muted);font-size:10.5px">[City] &middot; applied 10 Dec</div></div><span class="r">&rsaquo;</span></div></div><div class="card2"><b>[Store name]</b><div class="kv2"><span>Contact</span><b>[Name]</b></div><div class="kv2"><span>Phone</span><b>[Phone]</b></div><div class="kv2"><span>Address</span><b>[Street, city]</b></div></div><div class="btn2 y">Approve as partner</div><div class="btn2 line">Not now</div></div></div><div class="cap">Super admin only. Approving makes the store a partner, who can then buy albums.</div></div><div class="unit"><div class="label">Logs: Activity</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">Logs</b><span style="width:34px"></span></div><div class="seg2"><i class="on">Activity</i><i>Errors</i></div><div class="in" style="padding:8px 12px">Search</div><div class="list"><div class="logline" style="padding:0;border:0;width:100%"><b>Approved a store</b><small>[you@email] &middot; [Store name] &middot; today 09:14</small></div></div><div class="list"><div class="logline" style="padding:0;border:0;width:100%"><b>Changed edition size to 10</b><small>[admin@email] &middot; Unicycle Rider &middot; today 08:50</small></div></div><div class="list"><div class="logline" style="padding:0;border:0;width:100%"><b>Marked order UN-1042 as sent</b><small>[admin@email] &middot; yesterday 17:20</small></div></div><div class="list"><div class="logline" style="padding:0;border:0;width:100%"><b>Added [new@email] as admin</b><small>[you@email] &middot; yesterday 12:02</small></div></div></div></div><div class="cap">Every change staff make is written down: who, what, when. It cannot be edited.</div></div><div class="unit"><div class="label">Logs: Errors</div><div class="phone"><div class="screen"><div class="px head"><span class="round">&larr;</span><b style="font-size:14px">Logs</b><span style="width:34px"></span></div><div class="seg2"><i>Activity</i><i class="on">Errors</i></div><div class="seg2"><i class="on">All</i><i>Error</i><i>Critical</i></div><div class="list"><div class="logline" style="padding:0;border:0;width:100%"><b>ERROR payments</b><small>Paystack webhook: bad signature &middot; today 10:41</small></div></div><div class="list"><div class="logline" style="padding:0;border:0;width:100%"><b>ERROR cutout</b><small>Could not read the photo of [piece] &middot; today 08:02</small></div></div><div class="list"><div class="logline" style="padding:0;border:0;width:100%"><b>CRITICAL database</b><small>Timed out after 10s &middot; yesterday 23:11</small></div></div><div class="m2">Tap a line to open the whole message. Super admin only.</div></div></div><div class="cap">Things that went wrong on the server, like Vulttra's Server Logs: filter, search, open a line.</div></div><div class="unit"><div class="label">Computer Atelier, same groups in a sidebar</div><div class="desk">
+<div class="side"><div class="brand" style="font-size:14px;padding:0 6px 6px"><span class="logo" style="width:24px;height:24px">shh</span>Atelier</div>
+<a>Dashboard</a><div class="g">Catalog</div><a>Add pictures</a><a>Pieces</a><a>Library</a><a>Home page</a><div class="g">Sales</div><a>Orders</a><a>Prices</a><div class="g">Stores</div><a>Applications</a><a>Partner stores</a><a>Album sales</a><div class="g">People and system</div><a>Team</a><a class="on">Logs</a></div>
+<div class="main"><div class="title2" style="padding:0">Logs</div><div class="seg2" style="padding:0"><i class="on">Activity</i><i>Errors</i></div>
+<table class="tbl"><tr><th>When</th><th>Who</th><th>What</th><th>On</th></tr>
+<tr><td>Today 09:14</td><td>[you@email]</td><td>Approved a store</td><td>[Store name]</td></tr>
+<tr><td>Today 08:50</td><td>[admin@email]</td><td>Changed edition size to 10</td><td>Unicycle Rider</td></tr>
+<tr><td>Yesterday 17:20</td><td>[admin@email]</td><td>Marked order sent</td><td>UN-1042</td></tr>
+<tr><td>Yesterday 12:02</td><td>[you@email]</td><td>Added an admin</td><td>[new@email]</td></tr></table></div></div><div class="cap" style="width:520px">On a computer the groups sit in a left sidebar; on the phone they are the grouped list.</div></div></div></div></section>
+
+<div class="panel"><h2>How a store sale works</h2><ol>
+<li>A store applies in the app. You approve it in the Atelier (Stores, Applications). It is now a partner.</li>
+<li>The partner buys an album with Paystack. Each piece in the album gives the store one copy, with its own copy number. Those copies are taken from the edition, so the shop count stays right.</li>
+<li>The store sets its own price for each piece it holds.</li>
+<li>A buyer opens a piece, taps Find in a store, sees which stores hold that exact piece, with their price and address, and goes there. They pay the store.</li>
+<li>The store taps Mark as sold. The copy is recorded as sold, and later the QR certificate can show the owner.</li></ol></div>
+
+<div class="panel"><h2>Questions (my answer first, tell me only if it is wrong)</h2><ol>
+<li><b>Becoming a partner:</b> I approve in the Atelier and the store is a partner from then. Earlier you said a partner has "paid for the full album and had it delivered". So: partner on approval, and the Stores list shows if its first album is paid. OK?</li>
+<li><b>Album price:</b> we set one price per album in the Atelier. OK?</li>
+<li><b>The store's copies:</b> a store gets one copy of each piece in the album it buys. OK?</li>
+<li><b>The artist's name:</b> a field on each piece in the Atelier (and a default for the whole album). Today the app shows [Creator name]. OK?</li>
+<li><b>Logs:</b> Activity is for admins and super admins; Errors for super admins. OK?</li>
+<li><b>Shop and store at once:</b> while a store holds a copy, that copy is not sold in the app. OK?</li></ol></div>
+</div>
+<script>
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.body.setAttribute('data-look', b.dataset.look);
+      document.querySelectorAll('.seg button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    });
+  });
+</script>
+</body>
+</html>
