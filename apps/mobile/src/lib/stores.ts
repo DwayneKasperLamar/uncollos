@@ -1,6 +1,7 @@
 // A partner store's side of the app: apply, buy albums, list its goods, price what it holds, mark a copy sold. The server decides who is a
 // partner and what a store may do; this file only carries the questions there. Without a server (the sample app) it answers "no store".
 import { BASE_URL, signedInCall } from './http';
+import { filePart } from './upload';
 import type { StoreProduct } from './types';
 
 export type StoreStatus = 'waiting' | 'partner' | 'declined';
@@ -38,6 +39,6 @@ export const imComing = (artworkId: string, storeId: string, name: string, copyN
 export function uploadStoreFile(kind: 'photo' | 'paperwork' | 'product', file: Picked): Promise<{ url: string }> {
   const form = new FormData();
   form.append('kind', kind);
-  form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  form.append('file', filePart(file));
   return signedInCall<{ url: string }>('POST', '/v1/stores/files', form);
 }

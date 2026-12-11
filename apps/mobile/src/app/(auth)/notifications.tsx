@@ -8,7 +8,7 @@ import { Button, Note, Text } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 
-const REASONS = ['New art in categories you follow', 'Your frame is made and shipped', 'Silkroad is at your door'];
+const REASONS = ['New art in categories you follow', 'Your frame is made and shipped', 'Goyar is at your door'];
 
 export default function TurnOnNotifications() {
   const { signIn, markNotificationsAsked } = useStore();

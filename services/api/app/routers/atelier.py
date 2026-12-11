@@ -16,7 +16,7 @@ from app.deps.auth import CurrentUser, require_staff, require_super
 log = logging.getLogger("uncollos.atelier")
 router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
 
-PLACEHOLDER_CREATOR = "[Creator name]"
+PLACEHOLDER_CREATOR = "Uncollos"  # every piece comes from Uncollos itself until a real artist is named
 ATELIER_COLUMNS = "*,categories(name)"  # "*" so it still works before migration 0005 adds the kind column
 
 

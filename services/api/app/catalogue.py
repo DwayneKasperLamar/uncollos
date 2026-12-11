@@ -21,7 +21,7 @@ from app.pricelist import PLAIN, PriceList, SizeOption, custom_price, size_label
 CONFIG_SECONDS = 60
 THUMB_WIDTH = 640  # px; the grid shows two columns, so this is sharp on any phone
 MAX_RAW_PAGES = 6  # how many database pages one request may read while looking for pictures that have a price
-ART_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,art,creator_name,created_at,category_id,categories(name)"
+ART_COLUMNS = "id,title,tags,ratio_w,ratio_h,image_url,art,creator_name,is_sample,created_at,category_id,categories(name)"
 PLAIN_COLUMNS = "plain_url,plain_width_px,plain_height_px"
 EDITION_COLUMNS = "edition_size,copies_sold"
 # The shapes an upload is snapped to when one size list serves every piece.
@@ -63,6 +63,7 @@ class Artwork(Camel):
     thumb_url: str | None = None  # a small copy for grids and lists; the full picture is imageUrl
     art: dict | None = None
     creator_name: str
+    ai_made: bool = False  # a sample picture made by AI, tagged so nobody thinks it is a real artist's work
     from_price: int  # the least it costs, already worked out by the server
     sizes: list[tuple[float, float]]  # inches, smallest first: only the sizes that have a price
     framed: bool = False  # the frame is part of the picture: the app shows it as it is and never adds one
@@ -132,6 +133,12 @@ class Config:
 
 _lock = threading.Lock()
 _cached: tuple[float, Config] | None = None
+
+
+def _artist(name: str | None) -> str:
+    """The artist shown to buyers. Until a real name is set (or while it is still a [bracketed] placeholder) it is Uncollos."""
+    cleaned = " ".join((name or "").split())
+    return "Uncollos" if not cleaned or (cleaned.startswith("[") and cleaned.endswith("]")) else cleaned
 
 
 def clear_cache() -> None:
@@ -317,7 +324,7 @@ def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
     shape = art_shape(row)
     return Artwork(
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), tags=row["tags"] or [],
-        ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], thumb_url=cloudinary_store.sized(row["image_url"], THUMB_WIDTH), art=row["art"], creator_name=row["creator_name"],
+        ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], thumb_url=cloudinary_store.sized(row["image_url"], THUMB_WIDTH), art=row["art"], creator_name=_artist(row["creator_name"]), ai_made=bool(row.get("is_sample")),
         from_price=cheapest, sizes=[s.inches for s in options], framed=bool(row.get("is_framed")), default_size=_default_at(options),
         trimmed_url=thumb(row) if row.get("is_framed") else None,
         plain_sizes=[s.inches for s in plain_options], plain_default_size=_default_at(plain_options), plain_from_price=plain_from_price(row, cfg),

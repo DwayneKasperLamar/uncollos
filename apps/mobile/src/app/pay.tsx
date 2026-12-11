@@ -102,7 +102,7 @@ export default function Pay() {
           <AddressForm />
 
           <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 4 }}>
-            <Text weight={800} size={13}>Delivery by Silkroad</Text>
+            <Text weight={800} size={13}>Delivery by Goyar</Text>
             {delivery ? <Text color="muted" size={11} weight={500}>{`${delivery.howLong} · ${money(delivery.fee)}`}</Text>
               : current?.areas.length ? current.areas.map((area) => <Text key={area.id} color="muted" size={11} weight={500}>{`${area.name}: ${money(area.fee)}, ${area.howLong.toLowerCase()}`}</Text>)
               : <Text color="muted" size={11} weight={500}>{a.state ? 'Checking the delivery fee…' : 'Choose your state to see the fee.'}</Text>}

@@ -2,6 +2,7 @@
 // this file only carries the question there. An admin who asks for something only a super admin may do is told so (403).
 import { BASE_URL, staffCall } from './http';
 import type { StoreInfo } from './stores';
+import { filePart, type Chosen } from './upload';
 
 export type Role = 'admin' | 'super_admin';
 export type Me = { email: string; role: Role };
@@ -31,7 +32,7 @@ export const moveOrder = (id: string, status: string) => staffCall<OrdersPage>('
 /** The one next step an order can take, in words for the person making it. */
 export const NEXT_STEP: Record<string, { to: string; label: string } | undefined> = {
   paid: { to: 'made', label: 'Mark as made' },
-  made: { to: 'ready', label: 'Mark ready for Silkroad' },
+  made: { to: 'ready', label: 'Mark ready for Goyar' },
   ready: { to: 'sent', label: 'Mark as sent' },
   sent: { to: 'delivered', label: 'Mark as delivered' },
 };
@@ -72,11 +73,11 @@ export const setAlbumEdition = (albumId: string, editionDefault: number) => staf
 export const deletePiece = (id: string) => staffCall<unknown>('DELETE', `/v1/atelier/artworks/${encodeURIComponent(id)}`);
 
 /** A picture chosen on this phone, as the upload form wants it. */
-export type Chosen = { uri: string; name: string; type: string };
+export type { Chosen };
 export function uploadPiece(file: Chosen, albumId: string, title: string, framed: boolean): Promise<StaffPiece> {
   const form = new FormData();
   // React Native sends a { uri, name, type } object as a file. Its type says so only loosely, hence the cast.
-  form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  form.append('file', filePart(file));
   form.append('title', title);
   form.append('category_id', albumId);
   form.append('framed', framed ? 'true' : 'false');
@@ -141,7 +142,7 @@ export async function pickPictures(multiple: boolean, kind: 'image' | 'video' = 
 }
 const fileForm = (file: Chosen) => {
   const form = new FormData();
-  form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  form.append('file', filePart(file));
   return form;
 };
 
@@ -178,12 +179,17 @@ type Ticket = { uploadUrl: string; apiKey: string; signature: string; folder: st
 /** Sends one film straight from the phone to our Cloudinary folder (it is too big to pass through the server), then tells the server it is there. */
 export async function uploadVideo(file: Chosen, title: string, about: string, publish: boolean): Promise<StaffVideo[]> {
   const t = await staffCall<Ticket>('POST', '/v1/atelier/videos/upload-ticket');
-  const form = fileForm(file);
-  form.append('api_key', t.apiKey); form.append('timestamp', String(t.timestamp)); form.append('signature', t.signature); form.append('folder', t.folder); form.append('public_id', t.public_id);
-  let res: Response;
-  try { res = await fetch(t.uploadUrl, { method: 'POST', body: form }); } catch { throw new Error('Could not reach the video store. Check your connection and try again.'); }
-  const sent = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-  if (!res.ok) throw new Error(sent.error?.message || `The video store refused the film (${res.status}).`);
+  // The film can be big, so it goes with the phone's own file sender, which streams it instead of holding it all in memory.
+  const { uploadAsync, FileSystemUploadType } = await import('expo-file-system/legacy');
+  let res: { status: number; body: string };
+  try {
+    res = await uploadAsync(t.uploadUrl, file.uri, { httpMethod: 'POST', uploadType: FileSystemUploadType.MULTIPART, fieldName: 'file', mimeType: file.type,
+      parameters: { api_key: t.apiKey, timestamp: String(t.timestamp), signature: t.signature, folder: t.folder, public_id: t.public_id } });
+  } catch { throw new Error('Could not reach the video store. Check your connection and try again.'); }
+  if (res.status < 200 || res.status >= 300) {
+    const sent = (() => { try { return JSON.parse(res.body) as { error?: { message?: string } }; } catch { return {}; } })();
+    throw new Error(sent.error?.message || `The video store refused the film (${res.status}).`);
+  }
   return staffCall<StaffVideo[]>('POST', '/v1/atelier/videos', { title, about, publicId: t.publicId, publish });
 }
 

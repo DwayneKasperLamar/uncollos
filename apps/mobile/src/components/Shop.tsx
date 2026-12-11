@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions, type DimensionValue, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ArtPicture } from './Shaped';
+import { AiTag, ArtPicture } from './Shaped';
 import { Icon } from './icons';
 import { GlassFill, Text, money, tap } from './ui';
 import { useStore } from '@/lib/store';
@@ -146,6 +146,7 @@ export function ArtPoster({ art, width = 168, height = 240, onPress }: { art: Ar
   return (
     <Press label={`${art.title}, ${price}`} width={width} onPress={onPress}>
       <OnBlur uri={coverOf(art)} inset={{ top: 16, bottom: 74, side: 18 }} style={{ height, borderRadius: 24 }}>
+        {art.aiMade ? <View style={{ position: 'absolute', top: 10, left: 10 }}><AiTag inline /></View> : null}
         <OnPicture style={{ left: 8, right: 8, bottom: 8, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 8 }}>
           <Text weight={900} size={13} color="scrimInk" lines={1}>{art.title}</Text>
           <Text weight={700} size={10} color="scrimInk" style={{ opacity: 0.8 }}>{price}</Text>

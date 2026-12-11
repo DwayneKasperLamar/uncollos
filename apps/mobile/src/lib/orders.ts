@@ -20,7 +20,7 @@ export function showOrder(router: ReturnType<typeof useRouter>, id: string) {
 }
 
 export const orderStatus = (o: Order): string =>
-  ({ waiting: 'Not paid yet', paid: 'Paid · being made', made: 'Made · waiting to go', ready: 'Ready for Silkroad', sent: 'On its way', delivered: 'Delivered', cancelled: 'Cancelled' })[o.status] ?? o.status;
+  ({ waiting: 'Not paid yet', paid: 'Paid · being made', made: 'Made · waiting to go', ready: 'Ready for Goyar', sent: 'On its way', delivered: 'Delivered', cancelled: 'Cancelled' })[o.status] ?? o.status;
 
 /** "6 Dec" and "6 Dec, 4:10 pm", in the phone's own time zone. */
 export const orderDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });

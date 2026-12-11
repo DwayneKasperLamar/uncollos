@@ -14,6 +14,8 @@ export type Artwork = {
   thumbUrl?: string;
   art?: { kind: ArtKind; palette: string[]; seed: number };
   creatorName: string;
+  /** A sample picture made by AI: shown with an AI generated tag. */
+  aiMade?: boolean;
   /** How many copies will ever be sold (1: a single release) and how many are not yet sold. Absent: not a limited piece. */
   editionSize?: number;
   left?: number;

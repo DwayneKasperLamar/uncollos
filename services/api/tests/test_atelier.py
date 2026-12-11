@@ -132,7 +132,7 @@ def test_an_upload_is_stored_twice_then_saved_as_a_draft(fake):
     assert [(kind, c, private) for kind, _, c, _, private in fake.uploads] == [("artworks", "image/jpeg", False), ("originals", "image/jpeg", True)]
     (table, row), = fake.inserted
     assert table == "artworks" and row["status"] == "draft" and (row["ratio_w"], row["ratio_h"]) == (3, 4)
-    assert row["tags"] == ["sunset", "warm"] and row["creator_name"] == "[Creator name]" and (row["width_px"], row["height_px"]) == (1800, 2400)
+    assert row["tags"] == ["sunset", "warm"] and row["creator_name"] == "Uncollos" and (row["width_px"], row["height_px"]) == (1800, 2400)
     assert row["image_url"] == f"https://res.cloudinary.com/demo/image/upload/v1/Uncollos/artworks/{row['id']}.jpg"
     assert row["original_path"] == f"Uncollos/originals/{row['id']}"
     assert all(name == row["id"] for _, name, _, _, _ in fake.uploads)

@@ -109,7 +109,7 @@ export default function FurniturePage() {
           ) : null}
           {delivery.length > 0 && (
             <View style={{ gap: 4 }}>
-              <Text weight={800} size={15}>Delivery by Silkroad</Text>
+              <Text weight={800} size={15}>Delivery by Goyar</Text>
               {delivery.map((a) => <Text key={a.id} color="muted" size={12} weight={500} style={{ lineHeight: 18 }}>{deliveryLine(a, money)}</Text>)}
               <Text color="muted" size={11} weight={500}>Added to your total at checkout.</Text>
             </View>

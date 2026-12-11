@@ -465,7 +465,7 @@
       <div class="pagehead"><div><h1>Shipping</h1><span class="muted">How long delivery takes and what it costs, by area. Customers see it on every product page.</span></div></div>
       <p id="sh-banner" class="bad" role="alert" hidden></p>
       <div id="sh-body">
-        <div class="card" style="margin-bottom:14px"><h2>Delivery partner</h2><div class="row" style="align-items:center"><b>Silkroad</b><span class="badge live">Our delivery service</span></div><p class="muted" style="margin:6px 0 0">Silkroad takes each ready order from us to the buyer, and the app says so ("Delivery by Silkroad"). It respects the fee set below first; if its own fee is higher it tells us, and we decide. Handing orders to Silkroad by itself, and showing its rider to the buyer, are Soon: they need orders and payment first.</p></div>
+        <div class="card" style="margin-bottom:14px"><h2>Delivery partner</h2><div class="row" style="align-items:center"><b>Goyar</b><span class="badge live">Our delivery service</span></div><p class="muted" style="margin:6px 0 0">Goyar takes each ready order from us to the buyer, and the app says so ("Delivery by Goyar"). It respects the fee set below first; if its own fee is higher it tells us, and we decide. Handing orders to Goyar by itself, and showing its rider to the buyer, are Soon: they need orders and payment first.</p></div>
         <div class="card"><div id="sh-list"></div><p id="sh-msg" class="muted" role="status" style="min-height:18px;margin:10px 2px 0"></p></div>
         <div class="card" style="margin-top:14px"><h2>Add an area</h2>
           <div class="row" style="align-items:flex-end">
@@ -517,11 +517,11 @@
     <!-- Orders -->
     <section id="view-orders" hidden>
       <div class="pagehead"><div><h1>Orders</h1><span class="muted" id="or-count"></span></div>
-        <div class="row"><select id="or-filter" aria-label="Show orders at one step" style="width:auto"><option value="">All</option><option value="waiting">Waiting for payment</option><option value="paid">Paid</option><option value="made">Printed and framed</option><option value="ready">Ready for Silkroad</option><option value="sent">On its way</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select><button class="small" id="or-reload">Reload</button></div></div>
+        <div class="row"><select id="or-filter" aria-label="Show orders at one step" style="width:auto"><option value="">All</option><option value="waiting">Waiting for payment</option><option value="paid">Paid</option><option value="made">Printed and framed</option><option value="ready">Ready for Goyar</option><option value="sent">On its way</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select><button class="small" id="or-reload">Reload</button></div></div>
       <p id="or-banner" class="bad" role="alert" hidden></p>
       <p id="or-msg" role="status"></p>
       <div class="card"><div class="ptable" id="or-grid"></div></div>
-      <div class="about"><b>About this page</b>Every order placed in the app. An order is marked Paid only when Paystack confirms the money, never by hand. Move a paid order along as it is made: the buyer sees each step. Handing an order to Silkroad automatically is not built yet. These are people's addresses and phone numbers, so only staff can open this page.</div>
+      <div class="about"><b>About this page</b>Every order placed in the app. An order is marked Paid only when Paystack confirms the money, never by hand. Move a paid order along as it is made: the buyer sees each step. Handing an order to Goyar automatically is not built yet. These are people's addresses and phone numbers, so only staff can open this page.</div>
     </section>
 
     <!-- Furniture -->

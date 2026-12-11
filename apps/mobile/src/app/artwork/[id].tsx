@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage } from '@/components/ArtImage';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
+import { AiTag } from '@/components/Shaped';
 import { AboutPiece, InStores } from '@/components/PieceInfo';
 import { SizedPrint } from '@/components/SizedPrint';
 import { Button, Chip, Field, Note, Text, money, tap } from '@/components/ui';
@@ -206,7 +207,7 @@ export default function ArtworkPage() {
               <Text size={12} weight={800} color="overInk">3D view</Text>
             </Pressable>
           )}
-          <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 30, left: 0, right: 0, alignItems: 'center' }}>
+          {sold(art, true) ? <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 30, left: 0, right: 0, alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', backgroundColor: c.card, borderRadius: 999, padding: 4, borderWidth: 1, borderColor: c.line }}>
               {([[false, 'Framed'], [true, 'No frame']] as const).map(([value, label]) => {
                 const can = sold(art, value), on = noFrame === value;
@@ -218,7 +219,7 @@ export default function ArtworkPage() {
                 );
               })}
             </View>
-          </View>
+          </View> : null}
           {slides.length > 0 && (
             <>
               <View pointerEvents="none" style={{ position: 'absolute', bottom: below - 8, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
@@ -245,7 +246,8 @@ export default function ArtworkPage() {
           )}
           <View style={{ gap: 3 }}>
             <Text weight={900} size={24} accessibilityRole="header" style={{ letterSpacing: -0.4 }}>{art.title}</Text>
-            <Text color="muted" size={12}>{real(art.creatorName) ? `by ${art.creatorName} · ` : ''}{art.category}</Text>
+            <Text color="muted" size={12}>{`by ${real(art.creatorName) ? art.creatorName : 'Uncollos'} · `}{art.category}</Text>
+            {art.aiMade ? <AiTag inline /> : null}
             {art.editionSize ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
                 <View style={{ backgroundColor: art.editionSize === 1 || art.left === 1 ? c.accent : c.soft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
@@ -343,7 +345,7 @@ export default function ArtworkPage() {
           </View>
           {delivery.length > 0 && (
             <View style={{ gap: 4 }}>
-              <Text weight={800} size={15}>Delivery by Silkroad</Text>
+              <Text weight={800} size={15}>Delivery by Goyar</Text>
               {delivery.map((a) => <Text key={a.id} color="muted" size={12} weight={500} style={{ lineHeight: 18 }}>{deliveryLine(a, money)}</Text>)}
               <Text color="muted" size={11} weight={500}>Added to your total at checkout. Following your rider on a map is Soon.</Text>
             </View>

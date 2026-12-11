@@ -91,7 +91,7 @@ export default function OrderPage() {
             <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 14 }}>
               <Step done label="Paid" note={order.steps.paid ? orderMoment(order.steps.paid) : ''} />
               <Step done={reached >= ORDER.indexOf('made')} label={furnitureOnly ? 'Made ready' : 'Printed and framed'} note={order.steps.made ? orderMoment(order.steps.made) : ''} />
-              <Step done={reached >= ORDER.indexOf('sent')} label="On its way with Silkroad" note={order.steps.sent ? orderMoment(order.steps.sent) : `${order.deliveryTime}. Following the rider is Soon.`} />
+              <Step done={reached >= ORDER.indexOf('sent')} label="On its way with Goyar" note={order.steps.sent ? orderMoment(order.steps.sent) : `${order.deliveryTime}. Following the rider is Soon.`} />
               <Step done={order.status === 'delivered'} label="Delivered" note={order.steps.delivered ? orderMoment(order.steps.delivered) : ''} />
             </View>
           )}

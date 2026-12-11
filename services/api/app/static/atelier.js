@@ -1322,7 +1322,7 @@
 
   // ================= orders =================
   // An order is "paid" only on Paystack's word. Here staff only move it along as it is made.
-  const STEP_NAMES = { waiting: 'Waiting for payment', paid: 'Paid', made: 'Printed and framed', ready: 'Ready for Silkroad', sent: 'On its way', delivered: 'Delivered', cancelled: 'Cancelled' };
+  const STEP_NAMES = { waiting: 'Waiting for payment', paid: 'Paid', made: 'Printed and framed', ready: 'Ready for Goyar', sent: 'On its way', delivered: 'Delivered', cancelled: 'Cancelled' };
   const MOVABLE = ['paid', 'made', 'ready', 'sent', 'delivered'];
   let orderPage = { ready: true, paymentsOn: false, orders: [] };
   const naira = (n) => `₦${Number(n).toLocaleString('en-US')}`;

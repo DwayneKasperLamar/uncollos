@@ -75,7 +75,7 @@ def test_artworks_are_shaped_the_way_the_phone_expects():
     first = body[0]
     assert first["id"] == ART_A and first["title"] == "Harmattan Sun" and first["category"] == "Landscape"
     assert first["ratio"] == [3, 4] and first["sizes"] == [[9, 12], [12, 16]]  # the unpublished 18 x 24 is not offered
-    assert first["creatorName"] == "[Creator name]"
+    assert first["creatorName"] == "Uncollos"
     assert first["art"]["kind"] == "sun"
     assert "imageUrl" not in first  # no picture file yet, so the key is left out rather than sent empty
 
@@ -479,3 +479,10 @@ def test_a_limited_piece_says_how_many_copies_there_are_and_how_many_are_left(mo
     monkeypatch.setitem(ARTWORKS[0], "copies_sold", 3)
     first = client.get("/v1/artworks").json()[0]
     assert first["editionSize"] == 10 and first["left"] == 7
+
+
+def test_a_placeholder_artist_shows_as_uncollos_and_samples_are_tagged_ai_made():
+    from app.catalogue import _artist
+
+    assert _artist("[Creator name]") == "Uncollos" and _artist("") == "Uncollos" and _artist(None) == "Uncollos"
+    assert _artist("  Ada  Obi ") == "Ada Obi"

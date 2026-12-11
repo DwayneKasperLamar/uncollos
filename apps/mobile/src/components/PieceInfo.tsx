@@ -23,7 +23,7 @@ export function AboutPiece({ art }: { art: Artwork }) {
   return (
     <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 7 }}>
       <Text weight={800} size={14}>About this piece</Text>
-      <Line k="Artist" v={real(art.creatorName) ? art.creatorName : '[Artist name]'} />
+      <Line k="Artist" v={real(art.creatorName) ? art.creatorName : 'Uncollos'} />
       {art.madeOn ? <Line k="Made" v={day(art.madeOn)} /> : null}
       {art.editionSize ? <Line k="Edition" v={art.editionSize === 1 ? 'Single release' : `${art.sold ?? 0} of ${art.editionSize} sold`} /> : null}
       {art.editionSize && art.editionSize > 1 ? <Line k="Left" v={`${art.left ?? 0} ${art.left === 1 ? 'copy' : 'copies'}`} /> : null}

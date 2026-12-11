@@ -88,11 +88,11 @@ def test_with_nothing_switched_on_the_app_builds_home_itself(shop):
 
 
 def test_a_new_block_starts_off_and_shows_once_switched_on(shop):
-    words = add("words", heading="  Made   to order. ", line="Delivered by Silkroad.")
+    words = add("words", heading="  Made   to order. ", line="Delivered by Goyar.")
     assert words["published"] is False and words["problem"] is None
     switch(words)
     got = app_home()["blocks"]
-    assert [(b["kind"], b["heading"], b["line"]) for b in got] == [("words", "Made to order.", "Delivered by Silkroad.")]
+    assert [(b["kind"], b["heading"], b["line"]) for b in got] == [("words", "Made to order.", "Delivered by Goyar.")]
 
 
 def test_blocks_keep_their_order_and_can_be_moved(shop):

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { Image, type ImageLoadEventData } from 'expo-image';
 import { ArtImage } from './ArtImage';
+import { Text } from './ui';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 import type { Artwork } from '@/lib/types';
@@ -39,6 +40,16 @@ function pictureOf(art: Artwork, plain?: boolean): { uri?: string; guess: number
   return { uri: art.thumbUrl ?? art.imageUrl, guess: own };
 }
 
+/** "AI generated", on a sample picture made by AI. Over a picture (bottom left), or `inline` under a title. */
+export function AiTag({ inline }: { inline?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={[{ backgroundColor: inline ? c.soft : c.scrim, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' }, inline ? { marginTop: 6 } : { position: 'absolute', left: 7, bottom: 7 }]}>
+      <Text weight={800} size={9} color={inline ? 'ink' : 'scrimInk'}>AI generated</Text>
+    </View>
+  );
+}
+
 /** A piece's picture: as wide as its column, or (with `height`) as wide as it needs to be, which `onWidth` is told. */
 export function ArtPicture({ art, plain, height, onWidth }: { art: Artwork; plain?: boolean; height?: number; onWidth?: (w: number) => void }) {
   const { c } = useTheme();
@@ -49,7 +60,12 @@ export function ArtPicture({ art, plain, height, onWidth }: { art: Artwork; plai
   const size = (ratio: number): ViewStyle => (height ? { height, width } : { width: '100%', aspectRatio: ratio });
   if (!uri) {
     // the sample pictures drawn on the phone (no server)
-    return <View style={[size(guess), { borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.soft }]}><ArtImage art={art} fill /></View>;
+    return <View style={[size(guess), { borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.soft }]}><ArtImage art={art} fill />{art.aiMade ? <AiTag /> : null}</View>;
   }
-  return <Shaped uri={uri} guess={guess} label={art.title} size={size} onShape={setShape} />;
+  return (
+    <View style={width ? { width } : undefined}>
+      <Shaped uri={uri} guess={guess} label={art.title} size={size} onShape={setShape} />
+      {art.aiMade ? <AiTag /> : null}
+    </View>
+  );
 }
