@@ -5,7 +5,7 @@ import { Events, HomeBlocks, useGo } from '@/components/HomeBlocks';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
-import { ArtCard, BagButton, SectionHead } from '@/components/Shop';
+import { ArtHero, ArtPoster, BagButton, SectionHead } from '@/components/Shop';
 import { Button, GlassFill, Text, tap } from '@/components/ui';
 import { getFeed, listArtworks } from '@/lib/api';
 import { navScroll } from '@/lib/nav';
@@ -108,17 +108,19 @@ export default function Home() {
   );
 }
 
-/** Home when staff have not arranged it: a film, events with their tickets, then new art. No categories, no furniture. */
+/** Home when staff have not arranged it: the newest art as a swipeable hero, events and tickets in a flat yellow card, a row of new art, then all the art. */
 function Automatic({ feed }: { feed: Feed }) {
   const to = useGo();
+  const hero = feed.art.slice(0, 5);
+  const row = feed.art.slice(5);
   return (
-    <View style={{ gap: 14 }}>
-      {feed.film ? <FilmBanner film={feed.film} /> : null}
+    <View style={{ gap: 18 }}>
+      {feed.film ? <FilmBanner film={feed.film} /> : <ArtHero arts={hero} onOpen={to.art} />}
       <Events title="Events and tickets" events={feed.events.slice(0, 3)} />
-      {feed.art.length > 0 && (
+      {row.length > 0 && (
         <>
           <SectionHead title="New art" onSeeAll={to.allArt} />
-          <Shelf>{feed.art.map((a) => <ArtCard key={a.id} art={a} onPress={() => to.art(a.id)} />)}</Shelf>
+          <Shelf>{row.map((a) => <ArtPoster key={a.id} art={a} onPress={() => to.art(a.id)} />)}</Shelf>
         </>
       )}
     </View>

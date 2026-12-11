@@ -137,6 +137,55 @@ export function AlbumHero({ albums, onOpen }: { albums: Album[]; onOpen: (name: 
   );
 }
 
+/** The picture a piece is shown with: its first picture, or the framed render. */
+const coverOf = (a: Artwork) => a.imageUrl;
+
+/** A tall card for a sideways row: the art whole on a blurred copy of itself, its title and price in a glass label. */
+export function ArtPoster({ art, width = 168, height = 240, onPress }: { art: Artwork; width?: number; height?: number; onPress: () => void }) {
+  const price = `from ${money(art.fromPrice)}`;
+  return (
+    <Press label={`${art.title}, ${price}`} width={width} onPress={onPress}>
+      <OnBlur uri={coverOf(art)} inset={{ top: 16, bottom: 74, side: 18 }} style={{ height, borderRadius: 24 }}>
+        <OnPicture style={{ left: 8, right: 8, bottom: 8, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 8 }}>
+          <Text weight={900} size={13} color="scrimInk" lines={1}>{art.title}</Text>
+          <Text weight={700} size={10} color="scrimInk" style={{ opacity: 0.8 }}>{price}</Text>
+        </OnPicture>
+      </OnBlur>
+    </Press>
+  );
+}
+
+/** The featured pieces, one large card per swipe, dots below. */
+export function ArtHero({ arts, onOpen }: { arts: Artwork[]; onOpen: (id: string) => void }) {
+  const { c } = useTheme();
+  const { width } = useWindowDimensions();
+  const [slide, setSlide] = useState(0);
+  if (arts.length === 0) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}>
+        {arts.map((a) => (
+          <View key={a.id} style={{ width, paddingHorizontal: 16 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${a.title}, from ${money(a.fromPrice)}`} onPress={() => { tap(); onOpen(a.id); }} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+              <OnBlur uri={coverOf(a)} inset={{ top: 16, bottom: 74, side: 40 }} style={{ height: 330, borderRadius: 28 }}>
+                <OnPicture style={{ left: 10, right: 10, bottom: 10, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 }}>
+                  <Text weight={900} size={17} color="scrimInk" lines={1}>{a.title}</Text>
+                  <Text weight={700} size={11} color="scrimInk" style={{ opacity: 0.85 }}>{`from ${money(a.fromPrice)}`}</Text>
+                </OnPicture>
+              </OnBlur>
+            </Pressable>
+          </View>
+        ))}
+      </ScrollView>
+      {arts.length > 1 && (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
+          {arts.map((a, i) => <View key={a.id} style={{ width: i === slide ? 16 : 6, height: 6, borderRadius: radius.pill, backgroundColor: i === slide ? c.accent : c.line }} />)}
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** A piece in a row or a column. With no `width`, the card is as wide as the picture needs at this `height`.
  * `plain` shows the art with no frame, with the price of buying it that way. */
 export function ArtCard({ art, width, height = 190, plain, onPress }: { art: Artwork; width?: number; height?: number; plain?: boolean; onPress: () => void }) {

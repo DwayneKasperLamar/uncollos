@@ -136,9 +136,9 @@ export function Events({ title, events }: { title: string; events: AppEvent[] })
       <SectionHead title={title} onSeeAll={events.length > 1 ? () => to.go('/events') : undefined} />
       <View style={{ paddingHorizontal: 16, gap: 12 }}>
         {events.length === 0 ? (
-          <View style={{ borderRadius: radius.card, backgroundColor: c.card, padding: 14, gap: 2 }}>
-            <Text weight={800} size={15}>No events yet</Text>
-            <Text weight={500} size={12} color="muted">When we host one, it shows here with its tickets.</Text>
+          <View style={{ borderRadius: radius.card, backgroundColor: c.accent, padding: 16, gap: 2 }}>
+            <Text weight={900} size={16} color="artInk">No events right now</Text>
+            <Text weight={600} size={12} color="artInk" style={{ opacity: 0.75 }}>When we host one, it shows here with its tickets.</Text>
           </View>
         ) : (
           events.map((e) => <EventCard key={e.id} event={e} onPress={() => to.event(e.id)} />)
