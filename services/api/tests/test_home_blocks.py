@@ -156,3 +156,16 @@ def test_a_banner_photo_is_stored_and_removed_with_the_block(shop, monkeypatch):
     assert app_home()["blocks"][0]["imageRatio"] == [4, 3]
     client.delete(f"/v1/atelier/home/{banner['id']}", headers=STAFF)
     assert len(gone) == 1 and gone[0].startswith("Uncollos/home/")
+
+
+def test_a_banner_given_only_a_photo_shows_that_photo_with_no_headline(shop, monkeypatch):
+    monkeypatch.setattr(cloudinary_store, "upload", lambda kind, name, data, ctype, private=False: {"url": CLOUD.format(name), "public_id": f"Uncollos/{kind}/{name}"})
+    banner = add("banner")  # nothing typed, background left at its default
+    switch(banner)
+    assert app_home()["blocks"] == []  # no photo and no words: nothing to show
+    buf = io.BytesIO()
+    Image.new("RGB", (800, 600), "#336699").save(buf, "PNG")
+    done = client.post(f"/v1/atelier/home/{banner['id']}/photo", headers=STAFF, files={"file": ("a.png", buf.getvalue(), "image/png")})
+    assert done.status_code == 201
+    shown = app_home()["blocks"]
+    assert len(shown) == 1 and shown[0]["background"] == "photo" and shown[0]["imageUrl"] and shown[0]["heading"] == ""

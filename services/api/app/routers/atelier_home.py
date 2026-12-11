@@ -143,8 +143,10 @@ def add_photo(block_id: str, file: UploadFile = File(...)) -> HomeOut:
         raise HTTPException(status_code=422, detail=str(exc))
     shown = cloudinary_store.upload(cloudinary_store.HOME, f"{block_id}-{uuid.uuid4().hex[:8]}", done.display, "image/jpeg")
     try:
+        settings = dict(mine.get("settings") or {})
+        settings["background"] = "photo"  # a banner that was given a photo shows that photo
         db.update("home_blocks", {"id": f"eq.{block_id}"}, {"image_url": shown["url"], "image_public_id": shown["public_id"],
-                                                            "image_width_px": done.width_px, "image_height_px": done.height_px})
+                                                            "image_width_px": done.width_px, "image_height_px": done.height_px, "settings": settings})
     except HTTPException:
         cloudinary_store.destroy(shown["public_id"])
         raise

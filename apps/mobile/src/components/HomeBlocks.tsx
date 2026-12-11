@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 import { EventCard } from './Events';
 import { FilmBanner } from './FilmBanner';
+import { Slides } from './RoomHero';
 import { Shaped } from './Shaped';
 import { Icon } from './icons';
 import { ArtCard, SectionHead } from './Shop';
@@ -29,11 +30,31 @@ export function useGo() {
   };
 }
 
+const isSlide = (b: HomeBlock) => b.kind === 'banner' && b.background === 'photo' && !!b.imageUrl;
+
 export function HomeBlocks({ blocks }: { blocks: HomeBlock[] }) {
+  // Photo banners that sit next to each other become one slider that swipes.
+  const parts: (HomeBlock | HomeBlock[])[] = [];
+  for (const b of blocks) {
+    const last = parts[parts.length - 1];
+    if (isSlide(b) && Array.isArray(last)) last.push(b);
+    else parts.push(isSlide(b) ? [b] : b);
+  }
   return (
     <View style={{ gap: 22 }}>
-      {blocks.map((b) => <Block key={b.id} block={b} />)}
+      {parts.map((p) => Array.isArray(p) ? <PhotoSlider key={p[0].id} slides={p} /> : <Block key={p.id} block={p} />)}
     </View>
+  );
+}
+
+function PhotoSlider({ slides }: { slides: HomeBlock[] }) {
+  const to = useGo();
+  return (
+    <Slides slides={slides.map((b) => {
+      const o = b.opens;
+      const open = !o || o.kind === 'none' ? undefined : () => (o.kind === 'album' ? to.album(o.target) : o.kind === 'piece' ? to.art(o.target) : o.kind === 'furniture' ? to.furniture(o.target) : to.event(o.target));
+      return { key: b.id, source: { uri: b.imageUrl as string }, label: b.heading || undefined, sub: b.line || undefined, onPress: open };
+    })} />
   );
 }
 

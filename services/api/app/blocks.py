@@ -166,8 +166,8 @@ def resolve(row: dict, shelves: Shelves) -> Block | None:
         block.art = catalogue._shape(_pieces(s, shelves)[: LIMIT[s.layout]], shelves.cfg)
         return block if block.art else None
     if kind == "banner":
-        if not s.heading:
-            return None
+        if not s.heading and not (s.background == "photo" and row.get("image_url")):
+            return None  # words are needed, unless the banner is a photo on its own
         block.background, block.opens = s.background, _opens(s, shelves)
         block.button = s.button if block.opens.kind != "none" else ""
         if s.background == "photo":
@@ -195,7 +195,9 @@ def resolve(row: dict, shelves: Shelves) -> Block | None:
 def why_hidden(row: dict) -> str:
     """For the Atelier: why a block that resolves to nothing is not in the app."""
     s, kind = settings_of(row), row["kind"]
-    if kind in ("banner", "words") and not s.heading:
+    if kind == "banner" and not s.heading and not (s.background == "photo" and row.get("image_url")):
+        return "Add a photo, or type a headline."
+    if kind == "words" and not s.heading:
         return "Type a headline."
     if kind == "banner" and s.background == "photo" and not row.get("image_url"):
         return "Add a photo."
