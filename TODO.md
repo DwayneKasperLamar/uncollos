@@ -9,7 +9,7 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [x] UN-001 Draw the store (drawing approved by Dwayne 2026-12-04) (added 2026-12-04)
 - [~] UN-002 Build the store screens against the mock server (added 2026-12-04) !high
   Done: welcome, sign up, log in, notifications, Home, Search, Saved, You, Artwork, Cart, Pay, Order placed. Checked in a browser (light and dark) with no console errors. Not yet checked on a phone.
-- [ ] UN-003 Replace the Welcome screen with Dwayne's onboarding design (added 2026-12-04) !high
+- [x] UN-003 (built 2026-12-11, three-page onboarding from his pictures, not yet seen on a phone) Replace the Welcome screen with Dwayne's onboarding design (added 2026-12-04) !high
 - [~] UN-004 Run the first Android preview build with EAS and test on a real phone (added 2026-12-04) !high
   2026-12-04: first dev and preview builds installed on Dwayne's phone; they had Expo's template icon and shared one app id. 2026-12-05: fixed with real icons and per-build ids (app.config.ts, APP_VARIANT in eas.json: Uncollos, Uncollos Preview, Uncollos Dev; com.blaxksheep.uncollos[.preview|.dev]); new builds queued. Uninstall the two older installs first.
 - [ ] UN-005 Make the floating tab bar blur on Android (BlurTargetView) (added 2026-12-04) !med
