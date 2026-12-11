@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncollos: the new Home, drawn from Dwayne's picture</title>
+<meta name="claude:search" content="A design drawing of a phone app home screen for an art shop, shown as two phone mockups with a dark and light switch. It has tall picture cards with titles on them, filter chips, a featured album card, a yellow offer card, a comparison table and questions to answer. Also called a mockup or app home redesign.">
+
+<style>
+  :root { color-scheme:light; --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --tint:#E9E9E5; --text:"Work Sans","Segoe UI",Arial,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:500 14px/1.55 var(--text); padding:28px 16px 56px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font-size:26px; font-weight:800; line-height:1.2; margin:0 0 6px; } h2 { font-size:19px; font-weight:800; margin:0; } h3 { font-size:14px; font-weight:800; margin:18px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:78ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .asks { background:var(--tint); border-radius:10px; padding:2px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font-weight:800; font-size:13px; margin-bottom:8px; }
+  .cap { font-size:11.5px; line-height:1.4; color:var(--muted); width:320px; text-align:center; margin-top:8px; }
+  table { border-collapse:collapse; width:100%; max-width:900px; font-size:13px; } th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; } th { font-weight:800; }
+
+  .phone { --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#9A9AA0; --a-glass:rgba(255,255,255,.72); --a-scrim:rgba(11,11,12,.62); --a-scrim-ink:#FFFFFF;
+    width:320px; height:640px; background:var(--a-bg); color:var(--a-ink); border:3px solid #0B0B0C; border-radius:40px; overflow:hidden; position:relative; font-size:12px; line-height:1.4; }
+  body[data-look="dark"] .phone { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-off:#5A5A60; --a-glass:rgba(40,40,44,.72); border-color:#2B2B30; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; gap:12px; padding:24px 0 0; overflow:hidden; }
+  .px { padding:0 14px; }
+  .head { display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:900; font-size:19px; letter-spacing:-.3px; }
+  .logo { width:30px; height:30px; border-radius:50%; background:#FFC107; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:#0B0B0C; }
+  .round { width:34px; height:34px; border-radius:50%; background:var(--a-glass); border:1px solid var(--a-line); display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; flex:none; position:relative; }
+  .round b { position:absolute; top:-3px; right:-3px; background:#FFC107; color:#0B0B0C; border-radius:999px; font-size:8px; padding:0 4px; }
+  .search { margin:0 14px; height:42px; border-radius:999px; border:1.5px solid var(--a-line); background:var(--a-soft); display:flex; align-items:center; gap:8px; padding:0 14px; color:var(--a-muted); font-weight:600; }
+  .chips { display:flex; gap:7px; padding:0 14px; overflow:hidden; }
+  .chips i { font-style:normal; font-weight:700; font-size:11px; padding:7px 13px; border-radius:999px; background:var(--a-soft); border:1px solid var(--a-line); white-space:nowrap; flex:none; }
+  .chips i.on { background:#FFC107; border-color:#FFC107; color:#0B0B0C; }
+  .sec { display:flex; justify-content:space-between; align-items:baseline; padding:0 14px; } .sec b { font-weight:900; font-size:14px; } .sec span { color:var(--a-muted); font-weight:700; font-size:11px; }
+  .shelf { display:flex; gap:10px; padding:0 14px; overflow:hidden; }
+
+  /* a picture card: the whole picture sits on a soft copy of itself, so art is never cropped */
+  .pic { position:relative; border-radius:22px; overflow:hidden; flex:none; background:var(--tone,#3B4A5A); }
+  .pic .back { position:absolute; inset:-20px; background:var(--tone,#3B4A5A); filter:blur(14px); opacity:.9; }
+  .pic .whole { position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); width:var(--w,56%); height:var(--h,52%); background:var(--tone2,#8FA3B8); border:5px solid #1A1A1C; box-shadow:0 6px 14px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; font-size:9px; color:rgba(255,255,255,.85); text-align:center; }
+  .glass { position:absolute; border-radius:999px; background:var(--a-scrim); color:var(--a-scrim-ink); font-size:9.5px; font-weight:800; padding:4px 9px; }
+  .label2 { position:absolute; left:8px; right:8px; bottom:8px; border-radius:16px; background:var(--a-scrim); color:var(--a-scrim-ink); padding:8px 10px; }
+  .label2 small { display:block; font-size:9.5px; font-weight:700; opacity:.8; } .label2 b { display:block; font-size:12.5px; font-weight:900; letter-spacing:.2px; text-transform:uppercase; line-height:1.2; }
+  .tall { width:178px; height:250px; }
+  .hero { margin:0 14px; height:210px; border-radius:26px; }
+  .hero .mid { position:absolute; left:14px; right:14px; top:26px; text-align:center; color:#fff; }
+  .hero .mid b { display:block; font-size:19px; font-weight:900; line-height:1.15; text-shadow:none; } .hero .mid span { font-size:10px; opacity:.9; display:block; margin-top:6px; }
+  .hero .mid .scrimbox { display:inline-block; background:var(--a-scrim); border-radius:16px; padding:10px 14px; }
+  .thumbs { position:absolute; left:0; right:0; bottom:12px; display:flex; gap:7px; justify-content:center; }
+  .thumbs i { width:46px; height:64px; border-radius:12px; background:var(--t); border:2px solid rgba(255,255,255,.5); }
+  .dots { display:flex; gap:4px; justify-content:center; } .dots i { width:5px; height:5px; border-radius:50%; background:var(--a-line); } .dots i.on { width:14px; border-radius:4px; background:#FFC107; }
+  .offer { margin:0 14px; border-radius:24px; background:#FFC107; color:#0B0B0C; padding:14px 16px; display:flex; align-items:center; gap:10px; }
+  .offer div { flex:1; } .offer b { display:block; font-size:16px; font-weight:900; } .offer span { font-size:10.5px; font-weight:600; }
+  .offer i { width:30px; height:30px; border-radius:50%; background:#0B0B0C; color:#FFC107; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:900; flex:none; }
+  .sq { width:112px; height:132px; border-radius:16px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 14px; } .cols .pic { height:130px; border-radius:16px; }
+
+  .nav { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; align-items:center; gap:8px; }
+  .pill { display:flex; gap:2px; padding:5px; border-radius:999px; background:var(--a-glass); border:1px solid var(--a-line); box-shadow:0 6px 14px rgba(0,0,0,.18); }
+  .pill u { text-decoration:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; }
+  .pill u.on { background:rgba(255,193,7,.55); }
+  .circ { width:44px; height:44px; border-radius:50%; background:var(--a-glass); border:1px solid var(--a-line); box-shadow:0 6px 14px rgba(0,0,0,.18); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px; flex:none; }
+  .note { border:1.5px dashed var(--a-off); border-radius:12px; padding:8px 10px; color:var(--a-muted); font-size:11px; margin:0 14px; }
+</style>
+</head>
+<body data-look="dark">
+<div class="wrap">
+
+<div class="panel">
+  <div class="topbar">
+    <div><h1>Home, drawn like your picture</h1><div class="lead">Drawing for approval. Nothing is built until you say so. [Pictures] below are placeholders for the real art.</div></div>
+    <div class="seg" role="group" aria-label="Look"><button aria-pressed="true" data-look="dark">Dark</button><button aria-pressed="false" data-look="light">Light</button></div>
+  </div>
+  <div class="asks">
+    <h3>What I took from your picture</h3>
+    <ul>
+      <li><b>Big rounded picture cards</b> with the title written on the picture, in a dark label so it reads on any art.</li>
+      <li><b>A row of chips</b> under the search (All, then the albums).</li>
+      <li><b>Sections with "See all"</b>, each a sideways row where the next card peeks in, so people know to swipe.</li>
+      <li><b>One large featured card</b> with its title in the middle and small pictures along the bottom, with dots.</li>
+      <li><b>A bright offer card</b> that links to something (an event, the last copies of a piece).</li>
+      <li><b>Glass menu</b> floating over the content (already built).</li>
+    </ul>
+  </div>
+</div>
+
+<section>
+  <h2>Home, top and scrolled</h2>
+  <div class="scroller"><div class="row">
+
+    <div class="unit"><div class="label">Top of Home</div>
+      <div class="phone"><div class="screen">
+        <div class="px head">
+          <div class="brand"><span class="logo">shh</span>Uncollos</div>
+          <div style="display:flex;gap:8px"><span class="round">Bell</span><span class="round">Bag<b>1</b></span></div>
+        </div>
+        <div class="search">&#9906; Search art, albums, furniture</div>
+        <div class="sec"><b>New albums</b><span>See all</span></div>
+        <div class="shelf">
+          <div class="pic tall" style="--tone:#2F4356;--tone2:#7E97B3"><div class="back"></div><div class="whole">[picture]</div><span class="glass" style="left:10px;top:10px">New album</span><div class="label2"><small>12 pieces</small><b>Unsullied</b></div></div>
+          <div class="pic tall" style="--tone:#5A2F2F;--tone2:#C4806B"><div class="back"></div><div class="whole">[picture]</div><span class="glass" style="left:10px;top:10px">New album</span><div class="label2"><small>9 pieces</small><b>[Album two]</b></div></div>
+        </div>
+        <div class="offer"><div><b>Last copies</b><span>Pieces with one or two copies left. Once they are gone they are gone.</span></div><i>&rarr;</i></div>
+        <div class="sec"><b>New art</b><span>See all</span></div>
+        <div class="shelf">
+          <div class="pic sq" style="--tone:#4A5A3B;--tone2:#A3B58A"><div class="back"></div><div class="whole" style="--w:60%;--h:56%">[pic]</div><span class="glass" style="left:7px;top:7px">Edition of 5</span></div>
+          <div class="pic sq" style="--tone:#6B5A3B;--tone2:#D2B77F"><div class="back"></div><div class="whole" style="--w:60%;--h:56%">[pic]</div><span class="glass" style="left:7px;top:7px">Last copy</span></div>
+          <div class="pic sq" style="--tone:#3B3F5A;--tone2:#8D93C4"><div class="back"></div><div class="whole" style="--w:60%;--h:56%">[pic]</div></div>
+        </div>
+        <div class="nav"><div class="pill"><u class="on">Home</u><u>Art</u><u>Furn</u><u>Find</u><u>Saved</u><u>You</u></div><div class="circ">+</div></div>
+      </div></div>
+      <div class="cap">Header, search, then rows. The yellow card is flat yellow, no colour blend.</div>
+    </div>
+
+    <div class="unit"><div class="label">Scrolled, with chips and the featured album</div>
+      <div class="phone"><div class="screen">
+        <div class="px head">
+          <div class="brand"><span class="logo">shh</span>Uncollos</div>
+          <div style="display:flex;gap:8px"><span class="round">Bell</span><span class="round">Bag<b>1</b></span></div>
+        </div>
+        <div class="chips"><i class="on">All</i><i>Unsullied</i><i>[Album two]</i><i>[Album three]</i><i>Furniture</i></div>
+        <div class="sec"><b>Featured album</b><span>See all</span></div>
+        <div class="pic hero" style="--tone:#2F4356;--tone2:#7E97B3"><div class="back"></div>
+          <div class="mid"><span class="scrimbox"><b>Unsullied</b><span>A new album of twelve pieces. Each one is made in a small number of copies.</span></span></div>
+          <div class="thumbs"><i style="--t:#7E97B3"></i><i style="--t:#C4806B"></i><i style="--t:#A3B58A"></i><i style="--t:#D2B77F"></i></div>
+        </div>
+        <div class="dots"><i class="on"></i><i></i><i></i></div>
+        <div class="sec"><b>Furniture</b><span>See all</span></div>
+        <div class="shelf">
+          <div class="pic sq" style="--tone:#3A3A3E;--tone2:#9A9AA0"><div class="back"></div><div class="whole" style="--w:62%;--h:54%">[chair]</div><div class="label2" style="padding:5px 8px"><b style="font-size:10px">[Chair]</b></div></div>
+          <div class="pic sq" style="--tone:#4A3B2F;--tone2:#B08968"><div class="back"></div><div class="whole" style="--w:62%;--h:54%">[table]</div><div class="label2" style="padding:5px 8px"><b style="font-size:10px">[Table]</b></div></div>
+          <div class="pic sq" style="--tone:#2F4A45;--tone2:#7FB5A8"><div class="back"></div><div class="whole" style="--w:62%;--h:54%">[lamp]</div></div>
+        </div>
+        <div class="sec"><b>Keep looking</b><span></span></div>
+        <div class="cols"><div class="pic" style="--tone:#3B3F5A;--tone2:#8D93C4"><div class="back"></div><div class="whole" style="--w:60%;--h:62%">[pic]</div></div><div class="pic" style="--tone:#5A2F2F;--tone2:#C4806B"><div class="back"></div><div class="whole" style="--w:60%;--h:62%">[pic]</div></div></div>
+        <div class="nav"><div class="pill"><u class="on">Home</u><u>Art</u><u>Furn</u><u>Find</u><u>Saved</u><u>You</u></div><div class="circ">+</div></div>
+      </div></div>
+      <div class="cap">Chips under the header. The big card has its title in the middle and small pictures of the album along the bottom.</div>
+    </div>
+
+  </div></div>
+</section>
+
+<div class="panel">
+  <h2>What changes and what stays</h2>
+  <table>
+    <tr><th>Part</th><th>Now</th><th>New</th></tr>
+    <tr><td>Top</td><td>Logo, name, bell, bag</td><td>Same, the glass round buttons are kept</td></tr>
+    <tr><td>Search</td><td>Soft box</td><td>Rounded pill with an outline, like your picture</td></tr>
+    <tr><td>Albums</td><td>Small cards with the title underneath</td><td>Tall cards, title in a dark label on the picture, "New album" tag on top, the next card peeking in</td></tr>
+    <tr><td>Featured</td><td>A card with a picture and its name below</td><td>One large card, title in the middle, album pictures along the bottom, dots</td></tr>
+    <tr><td>Offer</td><td>None</td><td>One flat yellow card, set by you in the Atelier (an event, last copies)</td></tr>
+    <tr><td>New art, Furniture</td><td>Sideways rows</td><td>Same rows, picture cards with an edition tag ("Edition of 5", "Last copy")</td></tr>
+    <tr><td>Keep looking</td><td>Two columns that keep loading</td><td>Same</td></tr>
+    <tr><td>Staff control</td><td>You arrange the Home blocks in the Atelier</td><td>Same. Each block just gets the new look</td></tr>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Questions for you</h2>
+  <ol>
+    <li><b>The yellow offer card.</b> Your picture blends pink, blue and orange. Our rule is no blends, yellow only. I drew it flat yellow. Keep it flat, or do you want to allow a blend on this one card?</li>
+    <li><b>Art is never cut.</b> In your picture the photo fills the whole card, which would crop our art. I draw the whole picture on a soft blurred copy of itself, so the card is still full and nothing is cut off. Is that fine?</li>
+    <li><b>The chips.</b> Tapping an album chip opens that album's page (this already exists). The other way is to filter Home in place. I prefer opening the album, it is simpler. OK?</li>
+    <li><b>Top right.</b> Your picture has a face photo for the account. We have the bag and the You tab already in the menu, so I kept bell and bag. OK?</li>
+    <li><b>The offer card.</b> Should it be a Home block you can edit in the Atelier (a title, a line, a link), like the others? I say yes.</li>
+  </ol>
+  <p class="lead" style="margin-top:10px">After you approve I build it, check it light and dark, and send it to your phone as an update (no new install).</p>
+</div>
+
+</div>
+<script>
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.body.setAttribute('data-look', b.dataset.look);
+      document.querySelectorAll('.seg button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    });
+  });
+</script>
+</body>
+</html>

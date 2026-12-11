@@ -1,10 +1,10 @@
 // Colour tokens. Screens never write a colour: they ask useTheme() for one of these names.
-// Plain black and white, flat, no gradients. The yellow of the logo is the only accent.
+// Plain black and white and flat. The yellow of the logo is the main accent; other colours only where an approved drawing shows them.
 export type ColorName =
   | 'bg' | 'ink' | 'muted' | 'line' | 'card' | 'soft' | 'hero'
   | 'primary' | 'onPrimary' | 'accent' | 'good' | 'bad' | 'off'
   | 'nav' | 'navInk' | 'over' | 'overInk' | 'artInk' | 'shadow'
-  | 'glass' | 'glassLine' | 'glassAccent' | 'glassAccentLine' | 'paper';
+  | 'glass' | 'glassLine' | 'glassAccent' | 'glassAccentLine' | 'paper' | 'scrim' | 'scrimInk';
 
 export const darkColors: Record<ColorName, string> = {
   bg: '#0B0B0C', ink: '#F5F5F5', muted: '#9B9BA1', line: '#2A2A2E', card: '#151517', soft: '#1D1D20', hero: '#151517',
@@ -13,6 +13,7 @@ export const darkColors: Record<ColorName, string> = {
   // Glass buttons: see-through, a thin edge. The yellow one is the main action.
   glass: 'rgba(255,255,255,0.14)', glassLine: 'rgba(255,255,255,0.26)', glassAccent: 'rgba(255,193,7,0.34)', glassAccentLine: 'rgba(255,193,7,0.75)',
   paper: '#FFFFFF', // the paper a print is made on: white in both themes
+  scrim: 'rgba(11,11,12,0.62)', scrimInk: '#FFFFFF', // a dark label written on a picture: reads on any art, in both themes
 };
 
 export const lightColors: Record<ColorName, string> = {
@@ -21,6 +22,7 @@ export const lightColors: Record<ColorName, string> = {
   nav: 'rgba(11,11,12,0.86)', navInk: '#FFFFFF', over: 'rgba(255,255,255,0.7)', overInk: '#0B0B0C', artInk: '#0B0B0C', shadow: '#000000',
   glass: 'rgba(0,0,0,0.07)', glassLine: 'rgba(0,0,0,0.16)', glassAccent: 'rgba(255,193,7,0.38)', glassAccentLine: 'rgba(214,152,0,0.85)',
   paper: '#FFFFFF',
+  scrim: 'rgba(11,11,12,0.62)', scrimInk: '#FFFFFF',
 };
 
 export const radius = { card: 14, field: 16, pill: 999, sheet: 26 } as const;

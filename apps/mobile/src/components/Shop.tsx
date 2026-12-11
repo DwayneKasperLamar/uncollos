@@ -1,6 +1,6 @@
 // The pieces the Home feed and the shop screens are built from. Art is always shown whole, never trimmed.
 import { type ReactNode, useState } from 'react';
-import { Pressable, View, type DimensionValue } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions, type DimensionValue, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ArtPicture } from './Shaped';
@@ -60,14 +60,95 @@ export function Whole({ uri, height, label }: { uri?: string | null; height: num
   );
 }
 
-export function AlbumCard({ album, width = 140, onPress }: { album: Album; width?: DimensionValue; onPress: () => void }) {
+/** A label written on a picture, in a dark glass bubble that reads on any art. */
+function OnPicture({ children, style }: { children: ReactNode; style?: object }) {
+  const { c } = useTheme();
+  return <View style={[{ position: 'absolute', backgroundColor: c.scrim }, style]}>{children}</View>;
+}
+
+/** A picture shown whole on a soft blurred copy of itself, so the card is full and the art is never cut. */
+export function OnBlur({ uri, inset, children, style }: { uri?: string | null; inset: { top: number; bottom: number; side: number } | null; children?: ReactNode; style: object }) {
+  const { c } = useTheme();
+  return (
+    <View style={[{ overflow: 'hidden', backgroundColor: c.soft }, style]}>
+      {uri ? <Image source={{ uri }} blurRadius={24} contentFit="cover" cachePolicy="memory-disk" recyclingKey={`blur-${uri}`} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.9 }} /> : null}
+      {uri && inset ? <Image source={{ uri }} contentFit="contain" transition={220} cachePolicy="memory-disk" recyclingKey={uri} style={{ position: 'absolute', top: inset.top, bottom: inset.bottom, left: inset.side, right: inset.side }} /> : null}
+      {children}
+    </View>
+  );
+}
+
+/** A tall album card for a sideways row: the cover on its blurred copy, the title in a dark label on the picture. */
+export function AlbumPoster({ album, width = 178, height = 250, onPress }: { album: Album; width?: number; height?: number; onPress: () => void }) {
   const count = `${album.count} ${album.count === 1 ? 'piece' : 'pieces'}`;
   return (
-    <Press label={`${album.name}, ${count}`} width={width} onPress={onPress}>
-      <Whole uri={album.covers[0]} height={170} />
-      <Text weight={700} size={12} lines={1} style={{ marginTop: 6 }}>{album.name}</Text>
-      <Text weight={500} size={11} color="muted">{album.isNew ? `New · ${count}` : count}</Text>
+    <Press label={`${album.isNew ? 'New album: ' : 'Album: '}${album.name}, ${count}`} width={width} onPress={onPress}>
+      <OnBlur uri={album.covers[0]} inset={{ top: 44, bottom: 84, side: 26 }} style={{ height, borderRadius: 22 }}>
+        {album.isNew ? (
+          <OnPicture style={{ left: 10, top: 10, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <Text weight={800} size={10} color="scrimInk">New album</Text>
+          </OnPicture>
+        ) : null}
+        <OnPicture style={{ left: 8, right: 8, bottom: 8, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 8 }}>
+          <Text weight={700} size={10} color="scrimInk" style={{ opacity: 0.8 }}>{count}</Text>
+          <Text weight={900} size={13} color="scrimInk" lines={2} style={{ textTransform: 'uppercase' }}>{album.name}</Text>
+        </OnPicture>
+      </OnBlur>
     </Press>
+  );
+}
+
+/** The featured albums, one large card per swipe: title in the middle, the album's pictures along the bottom, dots below. */
+export function AlbumHero({ albums, onOpen }: { albums: Album[]; onOpen: (name: string) => void }) {
+  const { c } = useTheme();
+  const { width } = useWindowDimensions();
+  const [slide, setSlide] = useState(0);
+  return (
+    <View style={{ gap: 8 }}>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}>
+        {albums.map((a) => {
+          const count = `${a.count} ${a.count === 1 ? 'piece' : 'pieces'}`;
+          return (
+            <View key={a.name} style={{ width, paddingHorizontal: 16 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${a.isNew ? 'New album: ' : 'Album: '}${a.name}, ${count}`} onPress={() => { tap(); onOpen(a.name); }} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                <OnBlur uri={a.covers[0]} inset={null} style={{ height: 230, borderRadius: 26 }}>
+                  {/* the cover is only a soft blurred backdrop here: the real pieces are the small pictures below */}
+                  <View style={{ position: 'absolute', top: 22, left: 16, right: 16, alignItems: 'center' }}>
+                    <View style={{ backgroundColor: c.scrim, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center', maxWidth: '100%' }}>
+                      <Text weight={900} size={21} color="scrimInk" align="center" lines={2} accessibilityRole="header" style={{ letterSpacing: -0.4 }}>{a.isNew ? `New album: ${a.name}` : a.name}</Text>
+                      <Text weight={600} size={11} color="scrimInk" align="center" style={{ opacity: 0.85, marginTop: 3 }}>{count}</Text>
+                    </View>
+                  </View>
+                  <View style={{ position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+                    {a.covers.slice(0, 4).map((uri) => (
+                      <View key={uri} style={{ width: 50, height: 68, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: c.scrimInk, backgroundColor: c.scrim }}>
+                        <Image source={{ uri }} contentFit="contain" cachePolicy="memory-disk" recyclingKey={`t-${uri}`} style={{ flex: 1 }} />
+                      </View>
+                    ))}
+                  </View>
+                </OnBlur>
+              </Pressable>
+            </View>
+          );
+        })}
+      </ScrollView>
+      {albums.length > 1 && (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
+          {albums.map((a, i) => <View key={a.name} style={{ width: i === slide ? 16 : 6, height: 6, borderRadius: radius.pill, backgroundColor: i === slide ? c.accent : c.line }} />)}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** "Edition of 5", "Last copy" or "Single release", written on a piece's picture. Nothing when the server did not say. */
+function EditionTag({ art }: { art: Artwork }) {
+  if (!art.editionSize) return null;
+  const text = art.editionSize === 1 ? 'Single release' : art.left === 1 ? 'Last copy' : `Edition of ${art.editionSize}`;
+  return (
+    <OnPicture style={{ left: 7, top: 7, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
+      <Text weight={800} size={9} color="scrimInk">{text}</Text>
+    </OnPicture>
   );
 }
 
@@ -78,7 +159,10 @@ export function ArtCard({ art, width, height = 190, plain, onPress }: { art: Art
   const price = plain && art.plainFromPrice != null ? `from ${money(art.plainFromPrice)}` : `from ${money(art.fromPrice)}${plain ? ' framed' : ''}`;
   return (
     <Press label={`${art.title}, ${price}`} width={width ?? measured} onPress={onPress}>
-      <ArtPicture art={art} plain={plain} height={width ? undefined : height} onWidth={width ? undefined : setMeasured} />
+      <View>
+        <ArtPicture art={art} plain={plain} height={width ? undefined : height} onWidth={width ? undefined : setMeasured} />
+        <EditionTag art={art} />
+      </View>
       <Text weight={700} size={12} lines={1} style={{ marginTop: 6 }}>{art.title}</Text>
       <Text weight={500} size={11} color="muted" lines={1}>{price}</Text>
     </Press>

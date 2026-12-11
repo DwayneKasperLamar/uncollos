@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { FilmBanner } from '@/components/FilmBanner';
 import { Events, HomeBlocks, useGo } from '@/components/HomeBlocks';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
-import { AlbumCard, ArtCard, BagButton, FurnitureCard, SectionHead, Whole } from '@/components/Shop';
-import { Button, GlassFill, Text, tap } from '@/components/ui';
+import { AlbumHero, AlbumPoster, ArtCard, BagButton, FurnitureCard, SectionHead } from '@/components/Shop';
+import { Button, Chip, GlassFill, Text, tap } from '@/components/ui';
 import { getFeed, listArtworks } from '@/lib/api';
 import { navScroll } from '@/lib/nav';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
-import type { Album, Artwork, Feed } from '@/lib/types';
+import type { Artwork, Feed } from '@/lib/types';
 
 /** Home. Staff arrange it from blocks in the Atelier; with none switched on it builds itself from what is new.
  *  After that comes all the art in two columns, which keeps loading, unless staff switched that off. */
@@ -47,7 +47,7 @@ export default function Home() {
 
   const search = (
     <Pressable accessibilityRole="button" accessibilityLabel="Search art, albums, furniture" onPress={() => { tap(); to.search(); }}
-      style={{ marginHorizontal: 16, height: 48, borderRadius: radius.field, backgroundColor: c.soft, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+      style={{ marginHorizontal: 16, height: 46, borderRadius: radius.pill, backgroundColor: c.soft, borderWidth: 1.5, borderColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
       <Icon name="search" size={18} color="muted" />
       <Text size={14} color="muted">Search art, albums, furniture</Text>
     </Pressable>
@@ -98,6 +98,7 @@ export default function Home() {
           header={
             <View style={{ gap: 18 }}>
               {search}
+              <AlbumChips feed={feed} />
               {feed.blocks?.length ? <HomeBlocks blocks={feed.blocks} /> : <Automatic feed={feed} />}
               {endless && more.items.length > 0 ? <SectionHead title="Keep looking" onSeeAll={to.allArt} /> : null}
             </View>
@@ -111,14 +112,13 @@ export default function Home() {
 /** Home when staff have not arranged it: new albums, events, new art, furniture and a film. */
 function Automatic({ feed }: { feed: Feed }) {
   const to = useGo();
-  const { width } = useWindowDimensions();
   return (
     <View style={{ gap: 14 }}>
-      {feed.albums.length > 0 && <Featured albums={feed.albums.slice(0, 3)} width={width} onOpen={to.album} />}
+      {feed.albums.length > 0 && <AlbumHero albums={feed.albums.slice(0, 3)} onOpen={to.album} />}
       {feed.albums.length > 0 && (
         <>
           <SectionHead title="New albums" onSeeAll={() => to.go('/categories')} />
-          <Shelf>{feed.albums.slice(0, 8).map((a) => <AlbumCard key={a.name} album={a} onPress={() => to.album(a.name)} />)}</Shelf>
+          <Shelf>{feed.albums.slice(0, 8).map((a) => <AlbumPoster key={a.name} album={a} onPress={() => to.album(a.name)} />)}</Shelf>
         </>
       )}
       <Events title="Events and tickets" events={feed.events.slice(0, 1)} />
@@ -149,35 +149,14 @@ function Shelf({ children }: { children: React.ReactNode }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>{children}</ScrollView>;
 }
 
-/** The newest albums, large, one per swipe, with its pictures. */
-function Featured({ albums, width, onOpen }: { albums: Album[]; width: number; onOpen: (name: string) => void }) {
-  const { c } = useTheme();
-  const [slide, setSlide] = useState(0);
-  const card = width - 32;
+/** All, then the albums: a tap on an album opens its page. */
+function AlbumChips({ feed }: { feed: Feed }) {
+  const to = useGo();
+  if (feed.albums.length === 0) return null;
   return (
-    <View style={{ gap: 8 }}>
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}>
-        {albums.map((a) => (
-          <View key={a.name} style={{ width, paddingHorizontal: 16 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${a.isNew ? 'New album: ' : 'Album: '}${a.name}`} onPress={() => { tap(); onOpen(a.name); }}
-              style={({ pressed }) => ({ width: card, backgroundColor: c.card, borderRadius: 20, padding: 10, gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-              <Whole uri={a.covers[0]} height={230} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Text weight={900} size={17} lines={1}>{a.isNew ? `New album: ${a.name}` : a.name}</Text>
-                  <Text color="muted" size={11} weight={600}>{`${a.count} ${a.count === 1 ? 'piece' : 'pieces'}`}</Text>
-                </View>
-                {a.covers.slice(1).map((uri) => <View key={uri} style={{ width: 40 }}><Whole uri={uri} height={46} /></View>)}
-              </View>
-            </Pressable>
-          </View>
-        ))}
-      </ScrollView>
-      {albums.length > 1 && (
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
-          {albums.map((a, i) => <View key={a.name} style={{ width: i === slide ? 16 : 6, height: 6, borderRadius: 4, backgroundColor: i === slide ? c.accent : c.line }} />)}
-        </View>
-      )}
-    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+      <Chip label="All" on />
+      {feed.albums.map((a) => <Chip key={a.name} label={a.name} onPress={() => to.album(a.name)} />)}
+    </ScrollView>
   );
 }

@@ -40,6 +40,19 @@ export async function keepSession(s: Session): Promise<void> {
 export async function endSession(): Promise<void> {
   current = null;
   await box.clear().catch(() => {});
+  await forgetGoogle();
+}
+
+/** Logging out also makes the phone forget which Google account was used, so the next "Continue with Google" asks which account to use. */
+async function forgetGoogle(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
+    GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+    await GoogleSignin.signOut();
+  } catch {
+    // a build without the Google module, or no Google account here: nothing to forget
+  }
 }
 
 let config: { url: string; anonKey: string } | null = null;
@@ -203,7 +216,7 @@ export async function logInWithGoogle(redirectTo: string): Promise<Session | nul
   const native = await nativeGoogle();
   if (native !== 'unavailable') return native;
   const { url, anonKey } = await supabase();
-  const result = await WebBrowser.openAuthSessionAsync(`${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`, redirectTo);
+  const result = await WebBrowser.openAuthSessionAsync(`${url}/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=${encodeURIComponent(redirectTo)}`, redirectTo);
   if (result.type !== 'success') return null;
   const [beforeHash, hash = ''] = result.url.split('#');
   const back = new URLSearchParams(hash);

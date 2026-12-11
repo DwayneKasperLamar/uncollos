@@ -32,6 +32,10 @@ export default function Team() {
                   </View>
                   <Pill label={m.role === 'super_admin' ? 'Super admin' : 'Admin'} on={m.role === 'super_admin'} />
                   {!m.fixed && m.email !== me?.email ? (
+                    <Button label={m.role === 'admin' ? 'Make super admin' : 'Make admin'} variant="soft" height={34} disabled={busy} style={{ paddingHorizontal: 10 }}
+                      onPress={() => run(() => addMember(m.email, m.role === 'admin' ? 'super_admin' : 'admin'))} />
+                  ) : null}
+                  {!m.fixed && m.email !== me?.email ? (
                     <Button label="Remove" variant="line" height={34} disabled={busy} style={{ paddingHorizontal: 12 }}
                       onPress={() => Alert.alert(`Remove ${m.email}?`, 'They lose the Atelier straight away.', [{ text: 'Keep', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => run(() => removeMember(m.email)) }])} />
                   ) : null}

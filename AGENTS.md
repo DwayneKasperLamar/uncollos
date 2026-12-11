@@ -6,7 +6,7 @@ Uncollos is a phone app for buying framed art. Name and company are both Uncollo
 
 - Drawing first, approved before screen code. Drawings are one HTML page in `docs/artifacts/`, published as an artifact.
 - The server decides money, stock and what art exists. The app only asks and shows. Prices are never worked out in the app.
-- Colours only through `apps/mobile/src/lib/tokens.ts`. Dark and light are both first-class. No gradients; the yellow of the logo is the only accent.
+- Colours only through `apps/mobile/src/lib/tokens.ts`. Dark and light are both first-class. Flat colour by default; the yellow of the logo is the main accent. Dwayne never made a "yellow only" rule (2026-12-11): other colours are fine where a drawing he approved shows them.
 - Honest UI: anything not built is greyed out and says Soon. Placeholders are written in [brackets].
 - Plain words with Dwayne. New concepts get one plain sentence the first time.
 - Backend is Python (FastAPI, pydantic, pytest, uv) in `services/api`, modelled on Vulttra's `services/api`.

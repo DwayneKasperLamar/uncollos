@@ -1,17 +1,17 @@
 // The blocks of Home, as staff arranged them in the Atelier. The server has already chosen what goes in each one.
-import { useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 import { EventCard } from './Events';
 import { FilmBanner } from './FilmBanner';
 import { Shaped } from './Shaped';
-import { ArtCard, FurnitureCard, SectionHead } from './Shop';
+import { Icon } from './icons';
+import { AlbumHero, ArtCard, FurnitureCard, SectionHead } from './Shop';
 import { Button, Text, tap } from './ui';
 import { artTab } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
-import type { Album, AppEvent, HomeBlock } from '@/lib/types';
+import type { AppEvent, HomeBlock } from '@/lib/types';
 
 /** Where a tap on Home leads. */
 export function useGo() {
@@ -77,6 +77,19 @@ function Banner({ block: b }: { block: HomeBlock }) {
   const open = !opens || opens.kind === 'none' ? undefined
     : () => (opens.kind === 'album' ? to.album(opens.target) : opens.kind === 'piece' ? to.art(opens.target) : opens.kind === 'furniture' ? to.furniture(opens.target) : to.event(opens.target));
   const ratio = b.imageRatio ? b.imageRatio[0] / b.imageRatio[1] : 4 / 3;
+  // With no picture a banner is an offer card: flat yellow, the words, and a round arrow when it leads somewhere.
+  if (!b.background) {
+    return (
+      <Pressable accessibilityRole={open ? 'button' : undefined} accessibilityLabel={`${b.heading}${b.button ? `, ${b.button}` : ''}`} disabled={!open} onPress={() => { tap(); open?.(); }}
+        style={({ pressed }) => ({ marginHorizontal: 16, borderRadius: 24, backgroundColor: c.accent, paddingHorizontal: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12, transform: [{ scale: pressed && open ? 0.98 : 1 }] })}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text weight={900} size={19} color="artInk" accessibilityRole="header" style={{ letterSpacing: -0.3 }}>{b.heading}</Text>
+          {b.line ? <Text weight={600} size={12} color="artInk" style={{ opacity: 0.8 }}>{b.line}</Text> : null}
+        </View>
+        {open ? <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.artInk, alignItems: 'center', justifyContent: 'center' }}><Icon name="next" size={18} color="accent" /></View> : null}
+      </Pressable>
+    );
+  }
   return (
     <View style={{ marginHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: 'hidden' }}>
       <Pressable accessibilityRole={open ? 'button' : undefined} accessibilityLabel={b.heading} disabled={!open} onPress={() => { tap(); open?.(); }}>
@@ -119,31 +132,10 @@ function Products({ block: b }: { block: HomeBlock }) {
 /** Albums, large, one per swipe. */
 function Albums({ block: b }: { block: HomeBlock }) {
   const to = useGo();
-  const { c } = useTheme();
-  const { width } = useWindowDimensions();
-  const [slide, setSlide] = useState(0);
   return (
     <View style={{ gap: 10 }}>
       <SectionHead title={b.heading} onSeeAll={() => to.go('/categories')} />
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}>
-        {b.albums.map((a: Album) => (
-          <View key={a.name} style={{ width, paddingHorizontal: 16 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Album: ${a.name}`} onPress={() => { tap(); to.album(a.name); }}
-              style={({ pressed }) => ({ backgroundColor: c.card, borderRadius: 20, padding: 12, gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-              <Wall covers={a.covers.slice(0, 3)} height={180} />
-              <View>
-                <Text weight={900} size={16} lines={1}>{a.name}</Text>
-                <Text color="muted" size={11} weight={600}>{`${a.isNew ? 'New · ' : ''}${a.count} ${a.count === 1 ? 'piece' : 'pieces'}`}</Text>
-              </View>
-            </Pressable>
-          </View>
-        ))}
-      </ScrollView>
-      {b.albums.length > 1 && (
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
-          {b.albums.map((a, i) => <View key={a.name} style={{ width: i === slide ? 16 : 6, height: 6, borderRadius: radius.pill, backgroundColor: i === slide ? c.accent : c.line }} />)}
-        </View>
-      )}
+      <AlbumHero albums={b.albums} onOpen={to.album} />
     </View>
   );
 }
