@@ -14,10 +14,12 @@ export default function Videos() {
   const [says, setSays] = useState('');
   const [good, setGood] = useState(false);
   const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<StaffVideo[]>, ok = '') => {
+  const run = async (fn: () => Promise<StaffVideo[]>, ok = ''): Promise<boolean> => {
     setBusy(true); setSays(''); setGood(false);
-    try { setData(await fn()); if (ok) { setSays(ok); setGood(true); } } catch (e) { setSays(problemOf(e)); }
+    let done = false;
+    try { setData(await fn()); done = true; if (ok) { setSays(ok); setGood(true); } } catch (e) { setSays(problemOf(e)); }
     setBusy(false);
+    return done;
   };
   const choose = async () => {
     setSays('');
@@ -34,7 +36,7 @@ export default function Videos() {
               <Field placeholder="Title" value={title} onChangeText={setTitle} maxLength={80} />
               <Field placeholder="A line about it (optional)" value={about} onChangeText={setAbout} maxLength={400} />
               <Button label={busy ? 'Sending… keep this screen open' : 'Upload film'} disabled={busy || !file || !title.trim()}
-                onPress={() => run(() => uploadVideo(file!, title.trim(), about, false), 'Film added. It is switched off until you turn it on.').then(() => { setFile(null); setTitle(''); setAbout(''); })} />
+                onPress={() => run(() => uploadVideo(file!, title.trim(), about, false), 'Film added. It is switched off until you turn it on.').then((ok) => { if (ok) { setFile(null); setTitle(''); setAbout(''); } })} />
               <Says text={says} good={good} />
             </Card>
             {list.length === 0 ? <Note>No films yet.</Note> : list.map((v) => (

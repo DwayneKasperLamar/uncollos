@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Image, View } from 'react-native';
 import { Card, Loaded, Page, Pill, Says, SwitchRow, problemOf, useIsSuper, useLoad } from '@/components/StaffUI';
 import { Button, Field, Note, Text, money } from '@/components/ui';
-import { addFurniture, deleteFurniture, deleteFurniturePicture, editFurniture, getStaffFurniture, pickPictures, switchFurniture, uploadFurniturePicture, type FurnitureForm, type FurniturePage, type StaffFurniture } from '@/lib/staff';
+import { addFurniture, uploadFurniturePicture as sendPicture, type Chosen, deleteFurniture, deleteFurniturePicture, editFurniture, getStaffFurniture, pickPictures, switchFurniture, uploadFurniturePicture, type FurnitureForm, type FurniturePage, type StaffFurniture } from '@/lib/staff';
 
 const EMPTY: FurnitureForm = { name: '', category: 'Other', price: 0, widthIn: 0, depthIn: 0, heightIn: 0, colours: [], about: '', madeToOrder: false, stock: 1 };
 
@@ -25,7 +25,8 @@ export default function Furniture() {
             <Note>Add a piece, then its pictures, then switch it on. A piece needs a picture before it can be on.</Note>
             <Says text={says} />
             {open === 'new'
-              ? <Editor initial={EMPTY} busy={busy} onCancel={() => setOpen(null)} onSave={(f) => run(() => addFurniture(f), () => setOpen(null))} />
+              ? <Editor initial={EMPTY} withPictures busy={busy} onCancel={() => setOpen(null)}
+                onSave={(f, files) => run(async () => { const made = await addFurniture(f); for (const file of files ?? []) await sendPicture(made.id, file); return made; }, () => setOpen(null))} />
               : <Button label="+ New piece" onPress={() => setOpen('new')} />}
             {page.items.length === 0 ? <Note>No furniture yet.</Note> : page.items.map((p) => <Item key={p.id} p={p} open={open === p.id} setOpen={(v) => setOpen(v ? p.id : null)} busy={busy} run={run} />)}
           </View>
@@ -71,8 +72,10 @@ function Item({ p, open, setOpen, busy, run }: { p: StaffFurniture; open: boolea
   );
 }
 
-function Editor({ initial, busy, onSave, onCancel }: { initial: FurnitureForm; busy: boolean; onSave: (f: FurnitureForm) => void; onCancel: () => void }) {
+function Editor({ initial, busy, withPictures, onSave, onCancel }: { initial: FurnitureForm; busy: boolean; withPictures?: boolean; onSave: (f: FurnitureForm, files?: Chosen[]) => void; onCancel: () => void }) {
   const [f, setF] = useState(initial);
+  const [files, setFiles] = useState<Chosen[]>([]);
+  const [problem, setProblem] = useState('');
   const [text, setText] = useState({ price: initial.price ? String(initial.price) : '', w: initial.widthIn ? String(initial.widthIn) : '', d: initial.depthIn ? String(initial.depthIn) : '', h: initial.heightIn ? String(initial.heightIn) : '', stock: String(initial.stock) });
   const t = (k: keyof typeof text) => (v: string) => setText((o) => ({ ...o, [k]: v.replace(/[^0-9.]/g, '') }));
   const ok = f.name.trim() && Number(text.price) > 0 && Number(text.w) > 0 && Number(text.d) > 0 && Number(text.h) > 0;
@@ -89,9 +92,16 @@ function Editor({ initial, busy, onSave, onCancel }: { initial: FurnitureForm; b
       <Field placeholder="A few words about it" value={f.about} onChangeText={(about) => setF((o) => ({ ...o, about }))} maxLength={600} multiline style={{ height: 90, paddingTop: 14, textAlignVertical: 'top' }} />
       <SwitchRow label="Made to order" hint="Never runs out" value={f.madeToOrder} onChange={(madeToOrder) => setF((o) => ({ ...o, madeToOrder }))} />
       {f.madeToOrder ? null : <Field placeholder="How many in stock" value={text.stock} onChangeText={t('stock')} keyboardType="number-pad" maxLength={6} />}
+      {withPictures ? (
+        <>
+          <Button label={files.length ? `${files.length} ${files.length === 1 ? 'picture' : 'pictures'} chosen. Choose more` : 'Choose pictures'} variant="soft" height={42} disabled={busy}
+            onPress={async () => { setProblem(''); try { const more = await pickPictures(true); setFiles((o) => [...o, ...more]); } catch (e) { setProblem(problemOf(e)); } }} />
+          <Says text={problem} />
+        </>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button label="Save" style={{ flex: 1 }} height={44} disabled={busy || !ok}
-          onPress={() => onSave({ ...f, price: Number(text.price), widthIn: Number(text.w), depthIn: Number(text.d), heightIn: Number(text.h), stock: f.madeToOrder ? 0 : Number(text.stock || 0) })} />
+        <Button label={withPictures ? 'Save and upload' : 'Save'} style={{ flex: 1 }} height={44} disabled={busy || !ok}
+          onPress={() => onSave({ ...f, price: Number(text.price), widthIn: Number(text.w), depthIn: Number(text.d), heightIn: Number(text.h), stock: f.madeToOrder ? 0 : Number(text.stock || 0) }, files)} />
         <Button label="Close" variant="line" style={{ flex: 1 }} height={44} onPress={onCancel} />
       </View>
     </View>
