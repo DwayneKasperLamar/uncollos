@@ -6,7 +6,7 @@ import { EventCard } from './Events';
 import { FilmBanner } from './FilmBanner';
 import { Shaped } from './Shaped';
 import { Icon } from './icons';
-import { AlbumHero, ArtCard, FurnitureCard, SectionHead } from './Shop';
+import { ArtCard, SectionHead } from './Shop';
 import { Button, Text, tap } from './ui';
 import { artTab } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
@@ -40,8 +40,9 @@ export function HomeBlocks({ blocks }: { blocks: HomeBlock[] }) {
 function Block({ block: b }: { block: HomeBlock }) {
   if (b.kind === 'banner') return <Banner block={b} />;
   if (b.kind === 'film') return b.film ? <FilmBanner film={b.film} edge /> : null;
-  if (b.kind === 'products') return <Products block={b} />;
-  if (b.kind === 'albums') return <Albums block={b} />;
+  // Home is art, events and tickets: albums (categories) and furniture are not shown here, even if a block for them exists.
+  if (b.kind === 'products') return b.source === 'furniture' ? null : <Products block={b} />;
+  if (b.kind === 'albums') return null;
   if (b.kind === 'events') return <Events title={b.heading} events={b.events} />;
   if (b.kind === 'words') {
     return (
@@ -112,11 +113,9 @@ function Products({ block: b }: { block: HomeBlock }) {
   const { width } = useWindowDimensions();
   const half = (width - 16 * 2 - 10) / 2;
   const plain = b.show === 'plain';
-  const seeAll = b.source === 'furniture' ? () => to.go('/furniture') : b.album ? () => to.album(b.album) : to.allArt;
+  const seeAll = b.album ? () => to.album(b.album) : to.allArt;
   const cards = (w?: number) =>
-    b.source === 'furniture'
-      ? b.furniture.map((f) => <FurnitureCard key={f.id} piece={f} width={w} onPress={() => to.furniture(f.id)} />)
-      : b.art.map((a) => <ArtCard key={a.id} art={a} plain={plain} width={w} height={210} onPress={() => to.art(a.id, plain)} />);
+    b.art.map((a) => <ArtCard key={a.id} art={a} plain={plain} width={w} height={210} onPress={() => to.art(a.id, plain)} />);
   return (
     <View style={{ gap: 10 }}>
       <SectionHead title={b.heading} onSeeAll={seeAll} />
@@ -125,17 +124,6 @@ function Products({ block: b }: { block: HomeBlock }) {
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', paddingHorizontal: 16, gap: 10 }}>{cards(b.layout === 'big' ? width - 32 : half)}</View>
       )}
-    </View>
-  );
-}
-
-/** Albums, large, one per swipe. */
-function Albums({ block: b }: { block: HomeBlock }) {
-  const to = useGo();
-  return (
-    <View style={{ gap: 10 }}>
-      <SectionHead title={b.heading} onSeeAll={() => to.go('/categories')} />
-      <AlbumHero albums={b.albums} onOpen={to.album} />
     </View>
   );
 }

@@ -189,6 +189,8 @@ async function nativeGoogle(): Promise<Session | null | 'unavailable'> {
   try {
     GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    // Forget the last account first, so Google always asks which one to use (the admin account, a friend's, a new one).
+    await GoogleSignin.signOut().catch(() => {});
     const answer = await GoogleSignin.signIn();
     if (answer.type !== 'success') return null;
     idToken = answer.data.idToken;

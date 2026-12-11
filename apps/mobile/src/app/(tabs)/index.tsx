@@ -5,8 +5,8 @@ import { Events, HomeBlocks, useGo } from '@/components/HomeBlocks';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
-import { AlbumHero, AlbumPoster, ArtCard, BagButton, FurnitureCard, SectionHead } from '@/components/Shop';
-import { Button, Chip, GlassFill, Text, tap } from '@/components/ui';
+import { ArtCard, BagButton, SectionHead } from '@/components/Shop';
+import { Button, GlassFill, Text, tap } from '@/components/ui';
 import { getFeed, listArtworks } from '@/lib/api';
 import { navScroll } from '@/lib/nav';
 import { useStore } from '@/lib/store';
@@ -98,7 +98,6 @@ export default function Home() {
           header={
             <View style={{ gap: 18 }}>
               {search}
-              <AlbumChips feed={feed} />
               {feed.blocks?.length ? <HomeBlocks blocks={feed.blocks} /> : <Automatic feed={feed} />}
               {endless && more.items.length > 0 ? <SectionHead title="Keep looking" onSeeAll={to.allArt} /> : null}
             </View>
@@ -109,37 +108,19 @@ export default function Home() {
   );
 }
 
-/** Home when staff have not arranged it: new albums, events, new art, furniture and a film. */
+/** Home when staff have not arranged it: a film, events with their tickets, then new art. No categories, no furniture. */
 function Automatic({ feed }: { feed: Feed }) {
   const to = useGo();
   return (
     <View style={{ gap: 14 }}>
-      {feed.albums.length > 0 && <AlbumHero albums={feed.albums.slice(0, 3)} onOpen={to.album} />}
-      {feed.albums.length > 0 && (
-        <>
-          <SectionHead title="New albums" onSeeAll={() => to.go('/categories')} />
-          <Shelf>{feed.albums.slice(0, 8).map((a) => <AlbumPoster key={a.name} album={a} onPress={() => to.album(a.name)} />)}</Shelf>
-        </>
-      )}
-      <Events title="Events and tickets" events={feed.events.slice(0, 1)} />
+      {feed.film ? <FilmBanner film={feed.film} /> : null}
+      <Events title="Events and tickets" events={feed.events.slice(0, 3)} />
       {feed.art.length > 0 && (
         <>
           <SectionHead title="New art" onSeeAll={to.allArt} />
           <Shelf>{feed.art.map((a) => <ArtCard key={a.id} art={a} onPress={() => to.art(a.id)} />)}</Shelf>
         </>
       )}
-      {feed.furniture.length > 0 && (
-        <>
-          <SectionHead title="Furniture" onSeeAll={() => to.go('/furniture')} />
-          <Shelf>{feed.furniture.map((f) => <FurnitureCard key={f.id} piece={f} onPress={() => to.furniture(f.id)} />)}</Shelf>
-        </>
-      )}
-      {feed.film ? (
-        <>
-          <SectionHead title="Film" />
-          <FilmBanner film={feed.film} />
-        </>
-      ) : null}
     </View>
   );
 }
@@ -147,16 +128,4 @@ function Automatic({ feed }: { feed: Feed }) {
 /** A sideways row. */
 function Shelf({ children }: { children: React.ReactNode }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>{children}</ScrollView>;
-}
-
-/** All, then the albums: a tap on an album opens its page. */
-function AlbumChips({ feed }: { feed: Feed }) {
-  const to = useGo();
-  if (feed.albums.length === 0) return null;
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-      <Chip label="All" on />
-      {feed.albums.map((a) => <Chip key={a.name} label={a.name} onPress={() => to.album(a.name)} />)}
-    </ScrollView>
-  );
 }
