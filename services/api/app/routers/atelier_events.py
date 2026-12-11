@@ -2,10 +2,10 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import Field
 
-from app import db, events
+from app import cloudinary_store, db, events, photos
 from app.catalogue import Camel
 from app.deps.auth import require_staff
 
@@ -31,6 +31,7 @@ class StaffEvent(Camel):
     starts_at: str
     about: str
     cover_colour: str
+    image_url: str | None = None
     published: bool
     tickets: list[StaffTicket]
 
@@ -43,7 +44,7 @@ def _need() -> None:
 def _all() -> list[StaffEvent]:
     rows = db.select("events", {"select": events.COLUMNS, "order": "starts_at.desc"})
     by = events._tickets_by_event([r["id"] for r in rows])
-    return [StaffEvent(id=r["id"], title=r["title"], venue=r["venue"], city=r["city"], starts_at=r["starts_at"], about=r["about"], cover_colour=r["cover_colour"],
+    return [StaffEvent(id=r["id"], title=r["title"], venue=r["venue"], city=r["city"], starts_at=r["starts_at"], about=r["about"], cover_colour=r["cover_colour"], image_url=r.get("image_url"),
                        published=bool(r["published"]), tickets=[StaffTicket(id=t["id"], name=t["name"], price=t["price"], quantity=t["quantity"], sold=t["sold"]) for t in by[r["id"]]]) for r in rows]
 
 
@@ -168,4 +169,28 @@ def change_ticket(ticket_id: str, body: TicketChange) -> list[StaffEvent]:
     if not patch:
         raise HTTPException(status_code=422, detail="Nothing to change.")
     db.update("event_tickets", {"id": f"eq.{ticket_id}"}, patch)
+    return _all()
+
+
+@router.post("/events/{event_id}/photo", status_code=201)
+def add_event_photo(event_id: str, file: UploadFile = File(...)) -> list[StaffEvent]:
+    """The event's cover picture, kept in our Cloudinary folder for events. A new one replaces the old."""
+    _need()
+    _uuid(event_id)
+    rows = db.select("events", {"select": "id,image_public_id", "id": f"eq.{event_id}"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Not found")
+    before = rows[0].get("image_public_id")
+    try:
+        done = photos.process(file.file.read(photos.MAX_UPLOAD_BYTES + 1), [])
+    except photos.PhotoError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    shown = cloudinary_store.upload(cloudinary_store.EVENTS, f"{event_id}-{uuid.uuid4().hex[:8]}", done.display, "image/jpeg")
+    try:
+        db.update("events", {"id": f"eq.{event_id}"}, {"image_url": shown["url"], "image_public_id": shown["public_id"]})
+    except HTTPException:
+        cloudinary_store.destroy(shown["public_id"])
+        raise
+    if before:
+        cloudinary_store.destroy(before)
     return _all()

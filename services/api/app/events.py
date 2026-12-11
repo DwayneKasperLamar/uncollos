@@ -28,6 +28,7 @@ class EventOut(Camel):
     starts_at: str
     about: str
     cover_colour: str
+    image_url: str | None = None
     tickets: list[TicketOut] = []
     from_price: int | None = None  # the cheapest ticket that is not sold out
 
@@ -64,10 +65,10 @@ def _shape(row: dict, tickets: list[dict]) -> EventOut:
     shaped = [TicketOut(id=t["id"], name=t["name"], price=t["price"], left=max(t["quantity"] - t["sold"], 0)) for t in tickets]
     open_prices = [t.price for t in shaped if t.left > 0]
     return EventOut(id=row["id"], title=row["title"], venue=row["venue"], city=row["city"], starts_at=row["starts_at"], about=row["about"],
-                    cover_colour=row["cover_colour"], tickets=shaped, from_price=min(open_prices) if open_prices else None)
+                    cover_colour=row["cover_colour"], image_url=row.get("image_url"), tickets=shaped, from_price=min(open_prices) if open_prices else None)
 
 
-COLUMNS = "id,title,venue,city,starts_at,about,cover_colour,published"
+COLUMNS = "id,title,venue,city,starts_at,about,cover_colour,image_url,published"
 
 
 def list_public() -> list[EventOut]:

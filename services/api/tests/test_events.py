@@ -136,3 +136,25 @@ def test_ticket_types_are_added_and_edited_but_never_below_what_is_sold(mem):
     vip = next(t for e in ok.json() if e["id"] == EV1 for t in e["tickets"] if t["name"] == "VIP")
     assert (vip["price"], vip["quantity"], vip["sold"]) == (25000, 8, 1)
     assert client.post(f"/v1/atelier/events/{EV2}/tickets", headers=STAFF, json={"name": "Bad", "price": -1, "quantity": 1}).status_code == 422
+
+
+def test_an_event_cover_picture_goes_to_our_events_folder_and_shows_in_the_app(mem, monkeypatch):
+    import io
+
+    from PIL import Image
+
+    from app import cloudinary_store
+
+    gone = []
+    monkeypatch.setattr(cloudinary_store, "upload", lambda kind, name, data, ctype, private=False: {"url": f"https://res.cloudinary.com/x/{kind}/{name}.jpg", "public_id": f"Uncollos/{kind}/{name}"})
+    monkeypatch.setattr(cloudinary_store, "destroy", lambda public_id, private=False: gone.append(public_id))
+    buf = io.BytesIO()
+    Image.new("RGB", (800, 600), "#336699").save(buf, "PNG")
+    one = {"file": ("a.png", buf.getvalue(), "image/png")}
+    first = client.post(f"/v1/atelier/events/{EV1}/photo", headers=STAFF, files=one)
+    assert first.status_code == 201
+    assert next(e for e in first.json() if e["id"] == EV1)["imageUrl"].startswith("https://res.cloudinary.com/x/events/")
+    assert next(e for e in client.get("/v1/events").json() if e["id"] == EV1)["imageUrl"]
+    client.post(f"/v1/atelier/events/{EV1}/photo", headers=STAFF, files=one)  # a second picture replaces the first and tidies it up
+    assert len(gone) == 1 and gone[0].startswith("Uncollos/events/")
+    assert client.post(f"/v1/atelier/events/{uuid.uuid4()}/photo", headers=STAFF, files=one).status_code == 404

@@ -53,7 +53,10 @@ export default function Atelier() {
       <Group>
         <Row icon="plus" label="Add pictures" onPress={go('/atelier/add')} />
         <Row icon="art" label="Pieces" onPress={go('/atelier/pieces')} />
-        <Row icon="home" label="Home page" onPress={go('/atelier/home')} last />
+        <Row icon="home" label="Home page" onPress={go('/atelier/home')} />
+        <Row icon="ticket" label="Events" onPress={go('/atelier/events')} />
+        <Row icon="grid" label="Furniture" onPress={go('/atelier/furniture')} />
+        <Row icon="eye" label="Films" onPress={go('/atelier/videos')} last />
       </Group>
 
       <Title>Sales</Title>
@@ -78,12 +81,6 @@ export default function Atelier() {
         <Row icon="eye" label="Logs" hint={isSuper ? 'Activity, errors' : 'Activity'} onPress={go('/atelier/logs')} last />
       </Group>
 
-      <Title>On the computer for now</Title>
-      <Group>
-        <Row icon="ticket" label="Events" hint="Soon" dim />
-        <Row icon="grid" label="Furniture" hint="Soon" dim />
-        <Row icon="eye" label="Videos" hint="Soon" dim last />
-      </Group>
       <Note>Admins do the daily work; prices, stores, errors and the team are for super admins.</Note>
     </Page>
   );

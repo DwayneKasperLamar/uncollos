@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 import { Text, money, tap } from './ui';
 import { useTheme } from '@/lib/theme';
@@ -10,8 +11,12 @@ export const eventTime = (iso: string) => new Date(iso).toLocaleTimeString('en-G
 export const eventWhere = (e: AppEvent) => [e.venue, e.city].filter(Boolean).join(' · ');
 
 // The cover colour is chosen in the Atelier and comes from the server, so it sits on its own block with no writing on it.
-export function EventCover({ colour, height, round }: { colour: string; height: number; round?: number }) {
-  return <View style={{ height, borderRadius: round ?? radius.card, backgroundColor: colour }} />;
+export function EventCover({ colour, height, round, uri }: { colour: string; height: number; round?: number; uri?: string | null }) {
+  return (
+    <View style={{ height, borderRadius: round ?? radius.card, backgroundColor: colour, overflow: 'hidden' }}>
+      {uri ? <Image source={{ uri }} contentFit="cover" transition={200} cachePolicy="memory-disk" style={{ flex: 1 }} accessibilityLabel="The event" /> : null}
+    </View>
+  );
 }
 
 export function EventCard({ event: e, onPress }: { event: AppEvent; onPress: () => void }) {
@@ -19,7 +24,7 @@ export function EventCard({ event: e, onPress }: { event: AppEvent; onPress: () 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${e.title}, ${eventDay(e.startsAt)}`} onPress={() => { tap(); onPress(); }}
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }], borderRadius: radius.card, backgroundColor: c.card, overflow: 'hidden' })}>
-      <EventCover colour={e.coverColour} height={96} round={0} />
+      <EventCover colour={e.coverColour} uri={e.imageUrl} height={150} round={0} />
       <View style={{ padding: 12, gap: 2 }}>
         <Text weight={800} size={11} color="muted">{eventDay(e.startsAt).toUpperCase()} · {eventTime(e.startsAt)}</Text>
         <Text weight={800} size={18} lines={2}>{e.title}</Text>

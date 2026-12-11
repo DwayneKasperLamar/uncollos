@@ -129,3 +129,63 @@ export type ActivityLine = { id: string; who: string; action: string; target: st
 export type ErrorLine = { id: string; level: string; category: string; message: string; at: string | null };
 export const getActivity = (offset = 0, search = '') => staffCall<ActivityLine[]>('GET', `/v1/atelier/logs/activity?offset=${offset}&search=${encodeURIComponent(search)}`);
 export const getErrors = (offset = 0, level = 'all', search = '') => staffCall<ErrorLine[]>('GET', `/v1/atelier/logs/errors?offset=${offset}&level=${level}&search=${encodeURIComponent(search)}`);
+
+// ---- Pictures and films chosen on this phone
+export async function pickPictures(multiple: boolean, kind: 'image' | 'video' = 'image'): Promise<Chosen[]> {
+  const { File } = await import('expo-file-system');
+  const mimeTypes = [`${kind}/*`];
+  const picked = multiple ? await File.pickFileAsync({ multipleFiles: true, mimeTypes }) : await File.pickFileAsync({ multipleFiles: false, mimeTypes });
+  if (picked.canceled) return [];
+  const files = Array.isArray(picked.result) ? picked.result : [picked.result];
+  return files.map((f) => ({ uri: f.uri, name: f.name || (kind === 'video' ? 'film.mp4' : 'picture.jpg'), type: f.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg') }));
+}
+const fileForm = (file: Chosen) => {
+  const form = new FormData();
+  form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  return form;
+};
+
+// ---- Events
+export type StaffTicket = { id: string; name: string; price: number; quantity: number; sold: number };
+export type StaffEvent = { id: string; title: string; venue: string; city: string; startsAt: string; about: string; coverColour: string; imageUrl: string | null; published: boolean; tickets: StaffTicket[] };
+export type EventForm = { title: string; venue: string; city: string; startsAt: string; about: string };
+export const getEvents = () => staffCall<StaffEvent[]>('GET', '/v1/atelier/events');
+export const addEvent = (e: EventForm) => staffCall<StaffEvent[]>('POST', '/v1/atelier/events', e);
+export const changeEvent = (id: string, patch: Partial<EventForm> & { published?: boolean }) => staffCall<StaffEvent[]>('PATCH', `/v1/atelier/events/${encodeURIComponent(id)}`, patch);
+export const addTicket = (eventId: string, t: { name: string; price: number; quantity: number }) => staffCall<StaffEvent[]>('POST', `/v1/atelier/events/${encodeURIComponent(eventId)}/tickets`, t);
+export const changeTicket = (id: string, t: { name?: string; price?: number; quantity?: number }) => staffCall<StaffEvent[]>('PATCH', `/v1/atelier/event-tickets/${encodeURIComponent(id)}`, t);
+export const uploadEventPhoto = (id: string, file: Chosen) => staffCall<StaffEvent[]>('POST', `/v1/atelier/events/${encodeURIComponent(id)}/photo`, fileForm(file));
+
+// ---- Furniture
+export type FurnitureColour = { name: string; hex: string };
+export type StaffFurniture = { id: string; name: string; category: string; price: number; widthIn: number; depthIn: number; heightIn: number; colours: FurnitureColour[]; about: string; madeToOrder: boolean; stock: number; published: boolean; pictures: { id: string; imageUrl: string }[] };
+export type FurnitureForm = { name: string; category: string; price: number; widthIn: number; depthIn: number; heightIn: number; colours: FurnitureColour[]; about: string; madeToOrder: boolean; stock: number };
+export type FurniturePage = { ready: boolean; items: StaffFurniture[] };
+export const getStaffFurniture = () => staffCall<FurniturePage>('GET', '/v1/atelier/furniture');
+export const addFurniture = (f: FurnitureForm) => staffCall<{ id: string }>('POST', '/v1/atelier/furniture', f);
+export const editFurniture = (id: string, f: FurnitureForm) => staffCall<FurniturePage>('PUT', `/v1/atelier/furniture/${encodeURIComponent(id)}`, f);
+export const switchFurniture = (id: string, published: boolean) => staffCall<FurniturePage>('PATCH', `/v1/atelier/furniture/${encodeURIComponent(id)}`, { published });
+export const deleteFurniture = (id: string) => staffCall<FurniturePage>('DELETE', `/v1/atelier/furniture/${encodeURIComponent(id)}`);
+export const uploadFurniturePicture = (id: string, file: Chosen) => staffCall<FurniturePage>('POST', `/v1/atelier/furniture/${encodeURIComponent(id)}/pictures`, fileForm(file));
+export const deleteFurniturePicture = (id: string, pictureId: string) => staffCall<FurniturePage>('DELETE', `/v1/atelier/furniture/${encodeURIComponent(id)}/pictures/${encodeURIComponent(pictureId)}`);
+
+// ---- Films
+export type StaffVideo = { id: string; title: string; about: string; artworkId: string | null; artworkTitle: string | null; posterUrl: string | null; durationSeconds: number; megabytes: number; published: boolean; createdAt: string };
+export const getVideos = () => staffCall<StaffVideo[]>('GET', '/v1/atelier/videos');
+export const changeVideo = (id: string, patch: { title?: string; about?: string; published?: boolean }) => staffCall<StaffVideo[]>('PATCH', `/v1/atelier/videos/${encodeURIComponent(id)}`, patch);
+export const deleteVideo = (id: string) => staffCall<StaffVideo[]>('DELETE', `/v1/atelier/videos/${encodeURIComponent(id)}`);
+type Ticket = { uploadUrl: string; apiKey: string; signature: string; folder: string; public_id: string; publicId: string; timestamp: number };
+/** Sends one film straight from the phone to our Cloudinary folder (it is too big to pass through the server), then tells the server it is there. */
+export async function uploadVideo(file: Chosen, title: string, about: string, publish: boolean): Promise<StaffVideo[]> {
+  const t = await staffCall<Ticket>('POST', '/v1/atelier/videos/upload-ticket');
+  const form = fileForm(file);
+  form.append('api_key', t.apiKey); form.append('timestamp', String(t.timestamp)); form.append('signature', t.signature); form.append('folder', t.folder); form.append('public_id', t.public_id);
+  let res: Response;
+  try { res = await fetch(t.uploadUrl, { method: 'POST', body: form }); } catch { throw new Error('Could not reach the video store. Check your connection and try again.'); }
+  const sent = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+  if (!res.ok) throw new Error(sent.error?.message || `The video store refused the film (${res.status}).`);
+  return staffCall<StaffVideo[]>('POST', '/v1/atelier/videos', { title, about, publicId: t.publicId, publish });
+}
+
+// ---- A banner's own photo
+export const uploadBlockPhoto = (id: string, file: Chosen) => staffCall<HomeAnswer>('POST', `/v1/atelier/home/${encodeURIComponent(id)}/photo`, fileForm(file));

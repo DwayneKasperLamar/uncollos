@@ -46,7 +46,7 @@ export default function EventPage() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
-          <EventCover colour={e.coverColour} height={150} />
+          <EventCover colour={e.coverColour} uri={e.imageUrl} height={220} />
           <View style={{ gap: 3 }}>
             <Text weight={800} size={11} color="muted">{eventDay(e.startsAt).toUpperCase()} · {eventTime(e.startsAt)}</Text>
             <Text weight={800} size={24} accessibilityRole="header">{e.title}</Text>

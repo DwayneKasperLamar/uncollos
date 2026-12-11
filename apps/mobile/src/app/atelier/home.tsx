@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Image, View } from 'react-native';
 import { Card, Chips, Loaded, Page, Pill, Says, SwitchRow, problemOf, useIsSuper, useLoad } from '@/components/StaffUI';
 import { Button, Chip, Field, Note, Text } from '@/components/ui';
-import { addBlock, changeBlock, deleteBlock, editBlock, getHome, type HomeAnswer, type HomeBlockRow } from '@/lib/staff';
+import { addBlock, changeBlock, deleteBlock, editBlock, getHome, pickPictures, uploadBlockPhoto, type HomeAnswer, type HomeBlockRow } from '@/lib/staff';
 
 const NAMES: Record<string, string> = { banner: 'Banner', film: 'Film banner', products: 'Products', albums: 'Albums', events: 'Events', words: 'Words', all: 'All art' };
 const ADDABLE = ['banner', 'products', 'albums', 'events', 'words'];
@@ -25,7 +25,7 @@ export default function HomePage() {
             <Chips>{ADDABLE.map((k) => <Chip key={k} label={`+ ${NAMES[k]}`} onPress={() => { if (!busy) run(() => addBlock(k)); }} />)}</Chips>
             <Says text={says} />
             {h.blocks.map((b, i) => <Block key={b.id} b={b} first={i === 0} last={i >= h.blocks.length - 2} busy={busy} run={run} />)}
-            <Note>Pictures, films and picked pieces for a block are still chosen on the computer Atelier. All art always stays last.</Note>
+            <Note>A banner takes its own photo. All art always stays last.</Note>
           </View>
         )}
       </Loaded>
@@ -54,6 +54,13 @@ function Block({ b, first, last, busy, run }: { b: HomeBlockRow; first: boolean;
           </>
         ) : <Pill label="Always last" />}
       </View>
+      {b.kind === 'banner' ? (
+        <>
+          {b.imageUrl ? <Image source={{ uri: b.imageUrl }} resizeMode="cover" style={{ width: '100%', height: 140, borderRadius: 12 }} accessibilityLabel="The banner photo" /> : null}
+          <Button label={b.imageUrl ? 'Change the photo' : 'Add a photo'} variant="soft" height={40} disabled={busy}
+            onPress={() => run(async () => { const [f] = await pickPictures(false); if (!f) return getHome(); return uploadBlockPhoto(b.id, f); })} />
+        </>
+      ) : null}
       {!isAll ? <SwitchRow label="On Home" value={b.published} disabled={busy} onChange={(v) => run(() => changeBlock(b.id, { published: v }))} /> : null}
       {b.problem ? <Text color="muted" size={11} weight={600}>{`Not showing: ${b.problem}`}</Text> : null}
       {!isAll ? (

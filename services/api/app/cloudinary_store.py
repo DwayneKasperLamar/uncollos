@@ -28,6 +28,7 @@ log = logging.getLogger("uncollos.cloudinary")
 ARTWORKS = "artworks"
 ORIGINALS = "originals"
 HOME = "home"  # photos staff put on the app's Home
+EVENTS = "events"  # an event's cover picture
 
 _client = httpx.Client(timeout=90)
 

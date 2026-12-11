@@ -83,6 +83,8 @@ export type AppEvent = {
   startsAt: string; about: string;
   /** The cover colour chosen in the Atelier, e.g. #7A4858. */
   coverColour: string;
+  /** A cover picture, when the Atelier added one. */
+  imageUrl?: string | null;
   tickets: EventTicket[];
   /** The cheapest ticket that is not sold out; null when there is none. */
   fromPrice: number | null;
