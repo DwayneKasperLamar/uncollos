@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
-from app import editions, orders, paystack, stores
+from app import editions, orders, paystack, stores, tickets
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_user
 from app.routers.auth_public import plain_page
@@ -101,6 +101,28 @@ def pay_again(order_id: str, body: PayAgain, request: Request, user: CurrentUser
     return Started(order=current, pay_url=orders.start_payment(row, _callback(request, body.return_url)))
 
 
+class BuyTickets(Camel):
+    ticket_id: str = Field(max_length=64)
+    qty: int = Field(ge=1, le=tickets.MAX_PER_ORDER)
+    expected_total: int = Field(ge=0)
+    return_url: str = Field("", max_length=300)
+
+
+@router.post("/v1/tickets", status_code=201)
+def buy_tickets(body: BuyTickets, request: Request, user: CurrentUser = Depends(require_user)) -> tickets.Started:
+    return tickets.buy(user.user_id, user.email, body.ticket_id, body.qty, body.expected_total, _callback(request, body.return_url))
+
+
+@router.get("/v1/me/tickets")
+def my_tickets(user: CurrentUser = Depends(require_user)) -> list[tickets.TicketOrder]:
+    return tickets.mine(user.user_id)
+
+
+@router.post("/v1/me/tickets/{order_id}/check")
+def check_tickets(order_id: str, user: CurrentUser = Depends(require_user)) -> tickets.TicketOrder:
+    return tickets.check(user.user_id, order_id)
+
+
 @router.post("/v1/paystack/webhook", include_in_schema=False)
 async def webhook(request: Request, x_paystack_signature: str | None = Header(default=None)) -> dict:
     body = await request.body()
@@ -115,6 +137,7 @@ async def webhook(request: Request, x_paystack_signature: str | None = Header(de
         # If this fails Paystack is told so, and sends the message again later.
         await run_in_threadpool(orders.apply_payment, reference)
         await run_in_threadpool(stores.apply_album_payment, reference)  # an album a store paid for has the same kind of reference
+        await run_in_threadpool(tickets.apply_payment, reference)  # and so has a ticket
     return {"received": True}
 
 
@@ -124,10 +147,11 @@ def back_from_paystack(to: str = Query("", max_length=300), reference: str = Que
         try:
             orders.apply_payment(reference)
             stores.apply_album_payment(reference)
+            tickets.apply_payment(reference)
         except HTTPException:
             log.warning("could not check a payment on return; the app or Paystack's message will")
     if not APP_LINK.fullmatch(to):
         return plain_page("Back to Uncollos", "Close this window to see your order.")
     safe = html.escape(to, quote=True)
-    return plain_page("Back to Uncollos", "Your order shows what happened with the payment.",
+    return plain_page("Back to Uncollos", "The app shows what happened with the payment.",
                       f'<a href="{safe}">Open Uncollos</a><meta http-equiv="refresh" content="0;url={safe}">')

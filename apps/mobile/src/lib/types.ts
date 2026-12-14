@@ -117,7 +117,8 @@ export type Quote = {
 export type CartLine = { recipe: Recipe; qty: number };
 
 /** Where an order goes. Kept on the phone and sent with each order. */
-export type Address = { name: string; phone: string; street: string; city: string; state: string };
+/** `lat`/`lng`: the map pin, if the person pinned the place. It is what lets a rider be sent. */
+export type Address = { name: string; phone: string; street: string; city: string; state: string; lat?: number | null; lng?: number | null };
 
 /** The server's price for the whole cart. `delivery` and `total` are null until it knows the state. */
 export type CheckoutQuote = { itemsTotal: number; delivery: ShippingArea | null; total: number | null; paymentsOn?: boolean };

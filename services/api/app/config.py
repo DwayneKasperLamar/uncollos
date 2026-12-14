@@ -46,6 +46,20 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     mail_from: str = "Uncollos <no-reply@uncollos.site>"
 
+    # The web address printed inside each copy's QR code is this plus /c/<code>. A printed sticker cannot be changed, so decide it before printing.
+    certificate_base_url: str = "https://c.uncollos.site"
+    # The app's page on Play Store, once it has one: the certificate page then offers it. Empty shows "Soon".
+    play_store_url: str = ""
+    # SHA-256 fingerprints of the keys the Android app is signed with (public, comma-separated). The first is the key on Dwayne's PC;
+    # add Play's own key here when the app is on Play Store (Play Console > App integrity).
+    android_cert_fingerprints: str = "72:FB:64:DB:3A:F9:84:01:57:7A:B1:7B:2B:CA:CA:E0:E1:92:96:D3:68:41:65:87:67:89:37:81:95:24:CF:55"
+    # The privacy, terms and delete-account web pages stay off until Dwayne has read their words.
+    legal_pages_live: bool = False
+
+    # Goyar, the delivery company: the address of its server and the key it gave us. Empty means riders are not asked for from here.
+    goyar_api_url: str = ""
+    goyar_api_key: str = ""
+
     # How the server applies database migrations by itself (see app/migrate.py). Supabase: Connect > Session pooler > copy the URI,
     # put your database password in it. Optional: without it, nothing is migrated automatically.
     database_url: str = ""
@@ -69,7 +83,7 @@ class Settings(BaseSettings):
     def _no_whitespace_cloudinary(cls, value: str) -> str:
         return "".join(value.split())  # same reason as above; empty is allowed (not set up)
 
-    @field_validator("fal_key", "fal_model", "paystack_secret_key", "resend_api_key")
+    @field_validator("fal_key", "fal_model", "paystack_secret_key", "resend_api_key", "goyar_api_url", "goyar_api_key", "certificate_base_url")
     @classmethod
     def _no_whitespace_fal(cls, value: str) -> str:
         return "".join(value.split())  # a pasted key can carry a line break; empty is allowed (not set up)

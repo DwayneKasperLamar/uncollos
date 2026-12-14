@@ -13,6 +13,7 @@ class CurrentUser(BaseModel):
     user_id: str
     email: str | None
     role: str | None = None  # staff only: "super_admin" or "admin"
+    name: str | None = None  # the name on the account, as the sign-in service holds it
 
 
 def _get_user(token: str) -> dict:
@@ -47,7 +48,8 @@ def require_user(authorization: str | None = Header(default=None)) -> CurrentUse
     if not token:
         raise HTTPException(status_code=401, detail="Sign in required")
     user = _get_user(token)
-    return CurrentUser(user_id=user["id"], email=user.get("email"))
+    about = user.get("user_metadata") or {}
+    return CurrentUser(user_id=user["id"], email=user.get("email"), name=about.get("full_name") or about.get("name"))
 
 
 def require_staff(authorization: str | None = Header(default=None)) -> CurrentUser:

@@ -30,7 +30,7 @@ export default function Events() {
       <Loaded data={data} error={error} reload={reload}>
         {(list) => (
           <View style={{ gap: 12 }}>
-            <Note>An event has a date, a place, a picture and its ticket types. Buyers see the ones that are switched on. Selling tickets in the app is Soon.</Note>
+            <Note>An event has a date, a place, a picture and its ticket types. Buyers see the ones that are switched on. Buyers pay in the app with Paystack; a price of 0 is a free ticket. Checking tickets at the door is Soon.</Note>
             <Says text={says} />
             {open === 'new'
               ? <EventEditor key="new" initial={EMPTY} busy={busy} onCancel={() => setOpen(null)} onSave={(f) => run(() => addEvent({ ...f, startsAt: toIso(f.startsAt) }), () => setOpen(null))} />

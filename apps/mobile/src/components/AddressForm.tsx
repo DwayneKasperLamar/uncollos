@@ -1,4 +1,4 @@
-// Where an order goes. Kept on the phone as it is typed, and used by the Pay screen and You → Delivery address.
+// Where an order goes: the fields, used by the Pay screen and You → Delivery addresses.
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Chip, Field, Text, tap } from './ui';
@@ -15,12 +15,17 @@ export function useAddress(): Address {
 
 export const addressComplete = (a: Address) => !!(a.name.trim() && a.phone.trim() && a.street.trim() && a.city.trim() && a.state);
 
-export function AddressForm() {
+/** Without `value` it edits the address kept on the phone. Changing where it is drops the map pin, which would now be wrong. */
+export function AddressForm({ value, onChange }: { value?: Address; onChange?: (a: Address) => void } = {}) {
   const { c } = useTheme();
   const { setAddress } = useStore();
-  const a = useAddress();
+  const kept = useAddress();
+  const a = value ?? kept;
   const [picking, setPicking] = useState(false);
-  const set = (patch: Partial<Address>) => setAddress({ ...a, ...patch });
+  const set = (patch: Partial<Address>) => {
+    const moved = 'street' in patch || 'city' in patch || 'state' in patch;
+    (onChange ?? setAddress)({ ...a, ...(moved ? { lat: null, lng: null } : {}), ...patch });
+  };
 
   return (
     <>

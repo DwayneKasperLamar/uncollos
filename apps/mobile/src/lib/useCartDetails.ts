@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getArtwork, getFurniture, quote } from './api';
 import { useStore } from './store';
+import { useRefreshOnReturn } from './useRefreshOnReturn';
 import type { Artwork, Furniture, Quote } from './types';
 
 /** `unit` is the server's price for one. */
@@ -13,6 +14,8 @@ export function useCartDetails() {
   const [doneKey, setDoneKey] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const key = JSON.stringify(cart);
+  const [visit, setVisit] = useState(0); // coming back prices the cart again, quietly
+  useRefreshOnReturn(() => setVisit((v) => v + 1));
 
   useEffect(() => {
     let live = true;
@@ -29,7 +32,7 @@ export function useCartDetails() {
       .finally(() => { if (live) setDoneKey(key); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, visit]);
 
   const loading = doneKey !== key;
   const items = rows.reduce((a, r) => a + r.unit * r.qty, 0);

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
 import { Button, Note, RoundButton, Text, money } from '@/components/ui';
 import { checkOrder, payAgain } from '@/lib/api';
+import { getDelivery, getMyCertificate, setShowOwner, type BuyerDelivery, type MyCertificate } from '@/lib/me';
 import { openPayment, orderMoment, orderStatus, returnLink } from '@/lib/orders';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -23,6 +24,7 @@ export default function OrderPage() {
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [asks, setAsks] = useState(0);
+  const [rider, setRider] = useState<BuyerDelivery | null>(null);
 
   const load = useCallback(() => {
     checkOrder(id)
@@ -30,6 +32,8 @@ export default function OrderPage() {
       .catch((e: unknown) => setProblem(e instanceof Error ? e.message : 'Could not load this order.'));
   }, [id, settleOrder]);
   useFocusEffect(load);
+  // Who is bringing it, and the code to say at the door. Only answered while a rider has the order.
+  useFocusEffect(useCallback(() => { getDelivery(id).then(setRider).catch(() => setRider(null)); }, [id]));
 
   // Paystack can take a few seconds to confirm: while it is unpaid, ask a few more times by itself.
   useEffect(() => {
@@ -91,11 +95,21 @@ export default function OrderPage() {
             <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 14 }}>
               <Step done label="Paid" note={order.steps.paid ? orderMoment(order.steps.paid) : ''} />
               <Step done={reached >= ORDER.indexOf('made')} label={furnitureOnly ? 'Made ready' : 'Printed and framed'} note={order.steps.made ? orderMoment(order.steps.made) : ''} />
-              <Step done={reached >= ORDER.indexOf('sent')} label="On its way with Goyar" note={order.steps.sent ? orderMoment(order.steps.sent) : `${order.deliveryTime}. Following the rider is Soon.`} />
+              <Step done={reached >= ORDER.indexOf('sent')} label="On its way with Goyar" note={order.steps.sent ? orderMoment(order.steps.sent) : order.deliveryTime} />
               <Step done={order.status === 'delivered'} label="Delivered" note={order.steps.delivered ? orderMoment(order.steps.delivered) : ''} />
             </View>
           )}
           {order.status === 'cancelled' && <Text color="muted" size={12} weight={500}>This order was cancelled.</Text>}
+
+          {rider?.deliveryCode && order.status !== 'delivered' && order.status !== 'cancelled' ? (
+            <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 4 }}>
+              <Text weight={800} size={13}>{rider.riderFirstName ? `${rider.riderFirstName} is bringing it` : 'A Goyar rider has it'}</Text>
+              {rider.vehicle || rider.plate ? <Text color="muted" size={12} weight={500}>{[rider.vehicle, rider.plate].filter(Boolean).join(' · ')}</Text> : null}
+              <Text color="muted" size={12} weight={600} style={{ marginTop: 6 }}>Your delivery code</Text>
+              <Text weight={900} size={30} style={{ letterSpacing: 6 }}>{rider.deliveryCode}</Text>
+              <Text color="muted" size={11} weight={500}>Say it to the rider at your door, and only then.</Text>
+            </View>
+          ) : null}
 
           <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 3 }}>
             <Text weight={800} size={13}>Deliver to</Text>
@@ -121,10 +135,43 @@ export default function OrderPage() {
               <Total k="Total" v={money(order.total)} bold />
             </View>
           </View>
+          {order.status !== 'waiting' && order.status !== 'cancelled'
+            ? order.items.filter((i) => i.copyNo).map((i) => <CopyCertificate key={i.pieceId} artworkId={i.pieceId} title={i.title} noFrame={i.detail.toLowerCase().includes('no frame')} />)
+            : null}
           <Note>Help with an order from inside the app is Soon.</Note>
         </ScrollView>
       )}
     </Screen>
+  );
+}
+
+/** The certificate of a copy the buyer owns: open it, and choose whether it shows their name (off to begin with). */
+function CopyCertificate({ artworkId, title, noFrame }: { artworkId: string; title: string; noFrame: boolean }) {
+  const router = useRouter();
+  const { c } = useTheme();
+  const [mine, setMine] = useState<MyCertificate | null>(null);
+  const [says, setSays] = useState('');
+  useEffect(() => { getMyCertificate(artworkId).then(setMine).catch(() => setMine(null)); }, [artworkId]);
+  if (!mine) return null;
+  const flip = (on: boolean) => {
+    setSays('');
+    setMine({ ...mine, showOwner: on });
+    setShowOwner(artworkId, on).then(setMine).catch((e: unknown) => { setMine(mine); setSays(e instanceof Error ? e.message : 'Could not change it.'); });
+  };
+  return (
+    <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 10 }}>
+      <Text weight={800} size={13}>{`Certificate · ${title}`}</Text>
+      {noFrame ? (
+        <Text color="muted" size={12} weight={500}>A print with no frame carries general information only.</Text>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text size={13} weight={600} style={{ flex: 1 }}>Show my name on the certificate</Text>
+          <Switch accessibilityLabel="Show my name on the certificate" value={mine.showOwner} onValueChange={flip} trackColor={{ true: c.accent, false: c.off }} thumbColor={c.card} />
+        </View>
+      )}
+      {says ? <Text color="bad" size={11} weight={700}>{says}</Text> : null}
+      <Button label="Open certificate" variant="soft" height={42} onPress={() => router.push(`/c/${mine.url.split('/').pop()}` as Href)} />
+    </View>
   );
 }
 

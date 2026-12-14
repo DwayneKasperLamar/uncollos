@@ -17,6 +17,7 @@ import { BASE_URL } from '@/lib/config';
 import { getStoresFor } from '@/lib/http';
 import { findMe, lastPosition, type Coords } from '@/lib/location';
 import { useStore } from '@/lib/store';
+import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { useTheme } from '@/lib/theme';
 import { real } from '@/lib/text';
 import { deliveryLine, loadFrames, loadShipping } from '@/lib/frames';
@@ -86,13 +87,15 @@ export default function ArtworkPage() {
     return () => { live = false; };
   }, [id]);
   const typing = !!typed;
+  const [visit, setVisit] = useState(0);  // coming back asks the price again
+  useRefreshOnReturn(() => setVisit((v) => v + 1));
   useEffect(() => {
     if (!recipe || !data?.art || data.art.id !== recipe.artworkId) return;
     let live = true;
     const ask = () => quote(recipe).then((x) => { if (live) setPriced({ key: JSON.stringify(recipe), q: x }); }).catch(() => {});
     const wait = setTimeout(ask, typing ? 400 : 0);  // not once for every key pressed
     return () => { live = false; clearTimeout(wait); };
-  }, [recipe, data, typing]);
+  }, [recipe, data, typing, visit]);
 
   const loaded = data && data.id === id ? data : null;
   const art = loaded ? loaded.art : undefined;

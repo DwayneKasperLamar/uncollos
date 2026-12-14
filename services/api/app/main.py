@@ -4,15 +4,16 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import migrate, paystack, server_log
+from app import goyar, migrate, paystack, server_log
 from app.config import settings
 from app.deps.auth import CurrentUser, require_user
-from app.routers import atelier, atelier_ai, atelier_events, atelier_frames, atelier_furniture, atelier_home, atelier_media, atelier_orders, atelier_page, atelier_prices, atelier_stores, atelier_team, atelier_users, auth_public, catalogue, orders, stores
+from app.routers import atelier, atelier_ai, atelier_delivery, atelier_events, atelier_frames, atelier_furniture, atelier_home, atelier_media, atelier_orders, atelier_page, atelier_prices, atelier_stores, atelier_team, atelier_users, auth_public, catalogue, me as my_things, orders, pages, stores
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     server_log.install()  # server errors also go to the Atelier's Errors page
     migrate.start_in_background()  # applies any new migration file; does nothing without DATABASE_URL
+    goyar.start_in_background()  # hears what Goyar has to say; does nothing until it is connected
     yield
 
 
@@ -52,6 +53,9 @@ app.include_router(orders.router)
 app.include_router(stores.router)
 app.include_router(atelier_stores.router)
 app.include_router(atelier_page.router)
+app.include_router(atelier_delivery.router)
+app.include_router(my_things.router)
+app.include_router(pages.router)
 
 
 @app.get("/health")
@@ -62,7 +66,7 @@ def health():
     return {"status": "ok", **({"commit": commit} if commit else {}), "migrations": migrate.status(), "payments": "on" if paystack.configured() else "off"}
 
 
-@app.get("/v1/me", response_model=CurrentUser, response_model_exclude={"role"})
+@app.get("/v1/me", response_model=CurrentUser, response_model_exclude={"role", "name"})
 def me(user: CurrentUser = Depends(require_user)):
     """Who am I, as far as the server is concerned. Proves sign-in works from the phone to the database."""
     return user

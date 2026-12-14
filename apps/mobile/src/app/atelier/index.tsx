@@ -62,7 +62,8 @@ export default function Atelier() {
       <Title>Sales</Title>
       <Group>
         <Row icon="bag" label="Orders" hint={hint(dash?.ordersToMove)} onPress={go('/atelier/orders')} last={!isSuper} />
-        {isSuper ? <Row icon="ticket" label="Prices" onPress={go('/atelier/prices')} last /> : null}
+        {isSuper ? <Row icon="ticket" label="Prices" onPress={go('/atelier/prices')} /> : null}
+        {isSuper ? <Row icon="pin" label="Delivery settings" onPress={go('/atelier/delivery')} last /> : null}
       </Group>
 
       {isSuper ? (

@@ -9,6 +9,7 @@ import { BagButton } from '@/components/Shop';
 import { Button, Chip, GlassFill, Text, tap } from '@/components/ui';
 import { listArtworks, listCategories, listExamples } from '@/lib/api';
 import { useStore } from '@/lib/store';
+import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { useTheme } from '@/lib/theme';
 import type { Artwork, Example } from '@/lib/types';
 
@@ -60,6 +61,18 @@ export default function Art() {
       .catch(() => {}) // a failed page just stops here; scrolling to the end again tries once more
       .finally(() => setLoadingMore(false));
   };
+
+  // Coming back: the prices on screen are read again, without losing the place in the list.
+  useRefreshOnReturn(() => {
+    if (cat === IN_ROOM || status !== 'ready') return;
+    const mine = request.current;
+    listArtworks(cat).then((page) => {
+      if (mine !== request.current) return;
+      if (items.length <= page.items.length) { setItems(page.items); setNext(page.next); return; }
+      const now = new Map(page.items.map((a) => [a.id, a]));
+      setItems((old) => old.map((a) => now.get(a.id) ?? a));
+    }).catch(() => {});
+  });
 
   // Android's back button: inside a category it goes back to All.
   useFocusEffect(

@@ -11,7 +11,7 @@ import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 import type { AppEvent } from '@/lib/types';
 
-/** Every event the Atelier has switched on, soonest first. Opening one shows its tickets (buying them is Soon). */
+/** Every event the Atelier has switched on, soonest first. Opening one shows its tickets, to buy. */
 export default function Events() {
   const router = useRouter();
   const { c } = useTheme();

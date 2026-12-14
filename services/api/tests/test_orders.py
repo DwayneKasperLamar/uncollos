@@ -54,7 +54,7 @@ def matches(row, params):
 
 @pytest.fixture(autouse=True)
 def world(monkeypatch):
-    tables = {"orders": [], "order_items": [], "order_payments": [], "artwork_copies": [], "stores": [], "store_album_sales": [],
+    tables = {"orders": [], "order_items": [], "order_payments": [], "ticket_orders": [], "ticket_payments": [], "artwork_copies": [], "stores": [], "store_album_sales": [],
               "artworks": [{"id": ART, "title": "Bauhaus", "edition_size": 5, "copies_sold": 0, "sold_out": False}]}
     ids = itertools.count(1)
     paid: dict[str, dict] = {}  # what the pretend Paystack says about each reference

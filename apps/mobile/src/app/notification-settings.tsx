@@ -64,7 +64,7 @@ export default function NotificationSettings() {
             <Button label="Open phone settings" variant="soft" height={44} onPress={() => { Linking.openSettings().catch(() => {}); }} style={{ alignSelf: 'stretch' }} />
           ) : null}
         </View>
-        <Note>No notifications are sent yet. They start with orders, which are Soon. This only keeps your phone’s permission ready.</Note>
+        <Note>News about your orders shows under the bell. Alerts on your phone start with a later version of the app; this keeps your permission ready for them.</Note>
       </ScrollView>
     </Screen>
   );

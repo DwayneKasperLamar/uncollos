@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Linking, Share, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
+import { GoyarCard, Stickers } from '@/components/StaffDelivery';
 import { Card, Loaded, Page, Pill, Says, problemOf, useLoad } from '@/components/StaffUI';
 import { Button, Text, money } from '@/components/ui';
 import { orderMoment, orderStatus } from '@/lib/orders';
@@ -60,6 +61,8 @@ export default function OrderPage() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text size={14} weight={800}>Total</Text><Text size={14} weight={800}>{money(o.total)}</Text></View>
                 {o.note ? <Text color="muted" size={11} weight={500}>{o.note}</Text> : null}
               </Card>
+              {o.status !== 'waiting' && o.status !== 'cancelled' ? <Stickers orderId={o.id} /> : null}
+              {o.status !== 'waiting' && o.status !== 'cancelled' && o.status !== 'delivered' ? <GoyarCard orderId={o.id} /> : null}
               <Says text={says} />
               {next ? <Button label={next.label} disabled={busy} onPress={() => step(o, next.to)} /> : null}
               {o.status === 'waiting' ? <Text color="muted" size={12} weight={600}>Not paid yet. It moves on by itself when Paystack says it is paid.</Text> : null}

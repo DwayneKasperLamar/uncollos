@@ -40,8 +40,8 @@ export default function You() {
         </View>
         <Group>
           <Row icon="bag" label="Orders" hint={orders ? String(orders) : undefined} onPress={() => router.push('/orders' as Href)} />
-          <Row icon="ticket" label="My tickets" hint="Soon" dim />
-          <Row icon="pin" label="Delivery address" hint={address?.city || undefined} onPress={() => router.push('/address' as Href)} />
+          <Row icon="ticket" label="My tickets" onPress={() => router.push('/my-tickets' as Href)} />
+          <Row icon="pin" label="Delivery addresses" hint={address?.city || undefined} onPress={() => router.push('/address' as Href)} />
           <Row icon="bell" label="Notifications" onPress={() => router.push('/notification-settings')} />
           <Row icon="moon" label="Appearance" hint={appearance === 'system' ? 'Follows your phone' : appearance === 'dark' ? 'Dark' : 'Light'} onPress={() => router.push('/appearance')} last />
         </Group>
@@ -56,7 +56,8 @@ export default function You() {
         <Group>
           <Row icon="plus" label="Sell your art" hint="Soon" dim />
           <Row icon="help" label="Help" hint="Soon" dim />
-          <Row icon="out" label="Log out" onPress={signOut} action last />
+          <Row icon="out" label="Log out" onPress={signOut} action />
+          <Row icon="close" label="Delete my account" onPress={() => router.push('/delete-account' as Href)} last />
         </Group>
         <Note>Rows marked Soon are not built yet, so they do nothing. The app never promises what is not there.</Note>
       </ScrollView>

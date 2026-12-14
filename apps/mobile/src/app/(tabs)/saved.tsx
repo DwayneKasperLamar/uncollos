@@ -8,6 +8,7 @@ import { FurnitureCard, SectionHead } from '@/components/Shop';
 import { Text } from '@/components/ui';
 import { getArtwork, getFurniture } from '@/lib/api';
 import { useStore } from '@/lib/store';
+import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import type { Artwork, Furniture } from '@/lib/types';
 
 // A saved piece of furniture is kept as "f:<id>"; everything else is art.
@@ -28,13 +29,15 @@ export default function Saved() {
   // Only the saved things are asked for, one by one (the shelves are paged, so "everything" is not at hand). Each is asked once.
   const [byKey, setByKey] = useState<Record<string, Found>>({});
   const asked = useRef(new Set<string>());
+  const [visit, setVisit] = useState(0); // each return asks again, so prices are today's
+  useRefreshOnReturn(() => { asked.current.clear(); setVisit((v) => v + 1); });
   useEffect(() => {
     const missing = saved.filter((k) => !asked.current.has(k));
     missing.forEach((k) => asked.current.add(k));
     if (!missing.length) return;
     void Promise.all(missing.map((k) => find(k).catch(() => { asked.current.delete(k); return null; })))
       .then((found) => setByKey((old) => ({ ...old, ...Object.fromEntries(missing.flatMap((k, i) => (found[i] ? [[k, found[i]]] : []))) })));
-  }, [saved]);
+  }, [saved, visit]);
   const found = saved.map((k) => byKey[k]).filter((x): x is Found => !!x);
   const art = found.flatMap((x) => ('art' in x ? [x.art] : []));
   const pieces = found.flatMap((x) => ('piece' in x ? [x.piece] : []));

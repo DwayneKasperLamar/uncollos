@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AddressForm, addressComplete, useAddress } from '@/components/AddressForm';
 import { Screen } from '@/components/Screen';
@@ -9,7 +9,9 @@ import { ApiError, checkOrder, checkoutQuote, getShipping, payAgain, placeOrder 
 import { openPayment, returnLink, showOrder } from '@/lib/orders';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+import type { SavedAddress } from '@/lib/me';
 import type { CheckoutQuote, ShippingArea, StartedOrder } from '@/lib/types';
+import { useAddresses } from '@/lib/useAddresses';
 import { useCartDetails } from '@/lib/useCartDetails';
 
 /** Delivery address, the order's price, and Paystack. The order is saved on the server before any money moves, and it counts as paid
@@ -20,6 +22,17 @@ export default function Pay() {
   const { cart, pending, startOrder, settleOrder } = useStore();
   const { items, loading } = useCartDetails();
   const a = useAddress();
+  const { setAddress } = useStore();
+  const { list: saved } = useAddresses();
+  const [typing, setTyping] = useState(false); // "+ Another address"
+  const fields = (s: SavedAddress) => ({ name: s.name, phone: s.phone, street: s.street, city: s.city, state: s.state, lat: s.lat, lng: s.lng });
+  const choose = (s: SavedAddress) => { setTyping(false); setAddress(fields(s)); };
+  const chosen = typing ? null : (saved?.find((s) => s.street === a.street && s.city === a.city && s.phone === a.phone && s.name === a.name) ?? null);
+  // Start on the main address when nothing has been typed yet.
+  useEffect(() => {
+    if (saved?.length && !a.street && !typing) setAddress(fields(saved[0]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [again, setAgain] = useState(0); // asks the server for the price once more
@@ -99,7 +112,10 @@ export default function Pay() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Label t="Deliver to" />
-          <AddressForm />
+          {saved?.map((s) => <Method key={s.id} title={s.label} hint={`${s.street}, ${s.city}`} on={chosen?.id === s.id} live onPress={() => choose(s)} />)}
+          {chosen ? (
+            <Button label="+ Another address" variant="soft" height={42} onPress={() => { setTyping(true); setAddress({ name: a.name, phone: a.phone, street: '', city: '', state: '' }); }} />
+          ) : <AddressForm />}
 
           <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 4 }}>
             <Text weight={800} size={13}>Delivery by Goyar</Text>
@@ -145,13 +161,13 @@ function Label({ t }: { t: string }) {
 }
 
 /** A way to pay. One that is not built or not switched on is greyed and says Soon. */
-function Method({ title, hint, on }: { title: string; hint: string; on?: boolean }) {
+function Method({ title, hint, on, live, onPress }: { title: string; hint: string; on?: boolean; live?: boolean; onPress?: () => void }) {
   const { c } = useTheme();
   return (
-    <View accessibilityRole="radio" accessibilityState={{ disabled: !on, selected: !!on }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card, borderRadius: 16, padding: 13, opacity: on ? 1 : 0.55 }}>
+    <Pressable accessibilityRole="radio" disabled={!onPress} onPress={onPress} accessibilityState={{ disabled: !on && !live, selected: !!on }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card, borderRadius: 16, padding: 13, opacity: on || live ? 1 : 0.55 }}>
       <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 6 : 2, borderColor: on ? c.accent : c.off }} />
       <Text weight={800} size={13} style={{ flex: 1 }}>{title}</Text>
-      <Text weight={800} size={11} color="muted">{hint}</Text>
-    </View>
+      <Text weight={800} size={11} color="muted" lines={1} style={{ flexShrink: 1 }}>{hint}</Text>
+    </Pressable>
   );
 }

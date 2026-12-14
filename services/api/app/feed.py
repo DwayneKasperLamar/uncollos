@@ -26,7 +26,7 @@ class Feed(Camel):
 
 
 _lock = threading.Lock()
-_cached: tuple[float, blocks.Shelves, list[Artwork]] | None = None
+_cached: tuple[float, blocks.Shelves, list[Artwork], catalogue.Config] | None = None
 
 
 def clear_cache() -> None:
@@ -38,10 +38,10 @@ def clear_cache() -> None:
 def _shelves() -> tuple[blocks.Shelves, list[Artwork]]:
     """Reads every piece for sale (a moment's work), so it is kept for a minute."""
     global _cached
+    cfg = catalogue.config()  # a new one whenever staff changed prices or art, which makes the copy below stale at once
     with _lock:
-        if _cached and time.monotonic() - _cached[0] < CACHE_SECONDS:
+        if _cached and _cached[3] is cfg and time.monotonic() - _cached[0] < CACHE_SECONDS:
             return _cached[1], _cached[2]
-    cfg = catalogue.config()
     params = {"select": catalogue._columns(cfg) + ",created_at", "status": "eq.live", "order": "created_at.desc,id",
               **catalogue._unpublished(cfg), **catalogue._prints_only(cfg)}
     rows = [r for r in catalogue.select_all("artworks", params) if catalogue.from_price(r, cfg) is not None]
@@ -60,7 +60,7 @@ def _shelves() -> tuple[blocks.Shelves, list[Artwork]]:
     shelves = blocks.Shelves(cfg, rows, ordered)
     newest = catalogue._shape(rows[:12], cfg)
     with _lock:
-        _cached = (time.monotonic(), shelves, newest)
+        _cached = (time.monotonic(), shelves, newest, cfg)
     return shelves, newest
 
 

@@ -8,8 +8,8 @@ import type { Order } from './types';
 export const returnLink = () => Linking.createURL('paid');
 
 /** Opens Paystack's page over the app and waits until the person is back, however they got back. */
-export async function openPayment(payUrl: string): Promise<void> {
-  await WebBrowser.openAuthSessionAsync(payUrl, returnLink());
+export async function openPayment(payUrl: string, back = returnLink()): Promise<void> {
+  await WebBrowser.openAuthSessionAsync(payUrl, back);
 }
 
 /** Shows one order with nothing under it but Home, so "back" never returns to a finished payment. Safe to call twice. */

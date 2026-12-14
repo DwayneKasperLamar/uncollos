@@ -52,9 +52,9 @@ export function FloatingNav() {
   const tiles: Tile[] = [
     { key: 'cart', icon: 'bag', label: 'Cart', href: '/cart', count },
     { key: 'orders', icon: 'box', label: 'Orders', href: '/orders' as Href },
-    { key: 'address', icon: 'pin', label: 'Delivery address', href: '/address' as Href },
+    { key: 'address', icon: 'pin', label: 'Addresses', href: '/address' as Href },
     { key: 'look', icon: 'moon', label: 'Appearance', href: '/appearance' },
-    { key: 'bell', icon: 'bell', label: 'Notifications', href: '/notification-settings' },
+    { key: 'bell', icon: 'bell', label: 'Notifications', href: '/inbox' as Href },
     { key: 'help', icon: 'help', label: 'Help · Soon', soon: true },
     ...(staff ? [{ key: 'atelier', icon: 'shield' as IconName, label: 'Atelier', href: '/atelier' as Href }] : []),
   ];

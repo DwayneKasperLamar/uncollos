@@ -133,6 +133,14 @@
   .seg button[aria-pressed=true] { background:var(--glass-accent); box-shadow:inset 0 0 0 1px var(--glass-accent-line); }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
   .tabs button { padding:6px 14px; font-size:13px; } .tabs button[aria-pressed=true] { background:var(--glass-accent); border-color:var(--glass-accent-line); }
+  #sheet { position:fixed; inset:0; z-index:60; overflow:auto; background:var(--bg); padding:20px; }
+  #sheet[hidden] { display:none; }
+  .sheet-bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  #sheet-grid { display:flex; flex-wrap:wrap; gap:12px; }
+  /* a sticker is printed black on white whatever the screen looks like */
+  .sticker { width:54mm; background:#fff; color:#000; border:1px solid #000; border-radius:3mm; padding:3mm; text-align:center; font-size:9pt; line-height:1.35; break-inside:avoid; }
+  .sticker img { width:34mm; height:34mm; display:block; margin:1mm auto; }
+  @media print { body > * { visibility:hidden; } #sheet, #sheet * { visibility:visible; } #sheet { position:absolute; background:#fff; padding:0; } .sheet-bar { display:none; } }
   .ptable { display:grid; gap:6px; align-items:center; overflow-x:auto; }
   .prow { display:grid; gap:6px; align-items:center; min-width:620px; padding:4px 6px; border-radius:10px; }
   .prow.start { background:var(--card); }
@@ -206,8 +214,12 @@
     <div class="side-group">Marketing</div>
     <a class="side-link" href="#email" data-view="email">Email</a>
     <a class="side-link" href="#notifications" data-view="notifications">Notifications</a>
+    <div class="side-group">Stores</div>
+    <a class="side-link" href="#stores" data-view="stores">Stores <em class="side-stores"></em></a>
+    <a class="side-link" href="#albumsales" data-view="albumsales">Album sales <em class="side-albums"></em></a>
     <div class="side-group">People</div>
     <a class="side-link" href="#users" data-view="users">Users</a>
+    <a class="side-link" href="#logs" data-view="logs">Logs</a>
     <div class="side-group">Business</div>
     <a class="side-link" href="#orders" data-view="orders">Orders</a>
     <div class="side-link" aria-disabled="true">Creators <em>Soon</em></div>
@@ -465,7 +477,15 @@
       <div class="pagehead"><div><h1>Shipping</h1><span class="muted">How long delivery takes and what it costs, by area. Customers see it on every product page.</span></div></div>
       <p id="sh-banner" class="bad" role="alert" hidden></p>
       <div id="sh-body">
-        <div class="card" style="margin-bottom:14px"><h2>Delivery partner</h2><div class="row" style="align-items:center"><b>Goyar</b><span class="badge live">Our delivery service</span></div><p class="muted" style="margin:6px 0 0">Goyar takes each ready order from us to the buyer, and the app says so ("Delivery by Goyar"). It respects the fee set below first; if its own fee is higher it tells us, and we decide. Handing orders to Goyar by itself, and showing its rider to the buyer, are Soon: they need orders and payment first.</p></div>
+        <div class="card" style="margin-bottom:14px"><h2>Delivery partner</h2><div class="row" style="align-items:center"><b>Goyar</b><span class="badge live">Our delivery service</span></div><p class="muted" style="margin:6px 0 0">Goyar takes each ready order from us to the buyer, and the app says so ("Delivery by Goyar"). It respects the fee set below first; if its own fee is higher it tells us, and we decide. Outside Port Harcourt the fee below is the agreed price, and Goyar arranges the rider.</p></div>
+        <div class="card" style="margin-bottom:14px"><h2>Where Goyar collects from</h2><p class="muted" id="gp-state" style="margin:0 0 8px"></p>
+          <div class="row" style="align-items:flex-end">
+            <label style="flex:1;min-width:150px" class="muted">Place name<input type="text" id="gp-name" maxlength="80"></label>
+            <label style="flex:1;min-width:120px" class="muted">Area<input type="text" id="gp-area" maxlength="60"></label>
+            <label style="flex:1;min-width:120px" class="muted">Who the rider asks for<input type="text" id="gp-contact" maxlength="60"></label>
+            <label style="flex:1;min-width:190px" class="muted">Map point<input type="text" id="gp-point" maxlength="40" placeholder="4.8156, 7.0498"></label>
+            <button class="primary" id="gp-save">Save</button>
+          </div><p id="gp-msg" role="status" style="margin:8px 2px 0"></p></div>
         <div class="card"><div id="sh-list"></div><p id="sh-msg" class="muted" role="status" style="min-height:18px;margin:10px 2px 0"></p></div>
         <div class="card" style="margin-top:14px"><h2>Add an area</h2>
           <div class="row" style="align-items:flex-end">
@@ -514,14 +534,43 @@
       <div class="about"><b>About this page</b>Everyone who has signed up to the app, newest first, as Sign-in (our sign-in service) holds them: email, how they signed up, when, and when they last came back. It is for looking only: nothing here changes or removes a person. These are people's personal details, so only staff can open this page, and it should stay that way. Their orders and delivery addresses will show here once buying is built.</div>
     </section>
 
+    <!-- Stores -->
+    <section id="view-stores" hidden>
+      <div class="pagehead"><div><h1>Stores</h1><span class="muted" id="st-count"></span></div><button class="small" id="st-reload">Reload</button></div>
+      <p id="st-msg" role="status"></p>
+      <div class="tabs" role="group" aria-label="Which stores"><button data-tab="waiting" aria-pressed="true">Applications</button><button data-tab="partners" aria-pressed="false">Partner stores</button><button data-tab="declined" aria-pressed="false">Declined</button></div>
+      <div class="fgrid" id="st-list" style="grid-template-columns:repeat(auto-fill, minmax(300px, 1fr))"></div>
+      <div class="about"><b>About this page</b>Stores that applied inside the app. Approve one and it becomes a partner: it can ask to buy albums. A declined store is told your reason and can apply again. Only a super admin can open this page.</div>
+    </section>
+
+    <!-- Album sales -->
+    <section id="view-albumsales" hidden>
+      <div class="pagehead"><div><h1>Album sales</h1><span class="muted" id="as-count"></span></div><button class="small" id="as-reload">Reload</button></div>
+      <p id="as-msg" role="status"></p>
+      <div class="tabs" role="group" aria-label="Which requests"><button data-tab="requested" aria-pressed="true">Asked</button><button data-tab="done" aria-pressed="false">Done</button></div>
+      <div class="fgrid" id="as-list" style="grid-template-columns:repeat(auto-fill, minmax(300px, 1fr))"></div>
+      <div class="about"><b>About this page</b>Albums that partner stores asked for. Set the price and the store pays with Paystack in the app; the pieces then go to the store by themselves. If you were paid another way, type the price and use Paid and delivered. Only a super admin can open this page.</div>
+    </section>
+
+    <!-- Logs -->
+    <section id="view-logs" hidden>
+      <div class="pagehead"><div><h1>Logs</h1><span class="muted" id="lg-count"></span></div></div>
+      <p id="lg-msg" role="status"></p>
+      <div class="tabs" role="group" aria-label="Which log"><button data-tab="activity" aria-pressed="true">Activity</button><button data-tab="errors" aria-pressed="false">Errors</button></div>
+      <div class="row" style="margin-bottom:10px"><input type="search" id="lg-q" placeholder="Search" aria-label="Search the log" style="max-width:320px"><select id="lg-level" aria-label="How serious" style="width:auto" hidden><option value="all">All</option><option value="ERROR">Error</option><option value="CRITICAL">Critical</option></select></div>
+      <div class="card"><div class="ptable" id="lg-grid"></div><div class="row" style="margin-top:10px"><button class="small" id="lg-more" hidden>Show more</button></div></div>
+      <div class="about"><b>About this page</b>Activity is who did what in the Atelier, and when; nothing on it can be changed. Errors is what went wrong on the server, for super admins only.</div>
+    </section>
+
     <!-- Orders -->
     <section id="view-orders" hidden>
       <div class="pagehead"><div><h1>Orders</h1><span class="muted" id="or-count"></span></div>
         <div class="row"><select id="or-filter" aria-label="Show orders at one step" style="width:auto"><option value="">All</option><option value="waiting">Waiting for payment</option><option value="paid">Paid</option><option value="made">Printed and framed</option><option value="ready">Ready for Goyar</option><option value="sent">On its way</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select><button class="small" id="or-reload">Reload</button></div></div>
       <p id="or-banner" class="bad" role="alert" hidden></p>
       <p id="or-msg" role="status"></p>
+      <div class="card" id="or-goyar" hidden style="margin-bottom:14px"></div>
       <div class="card"><div class="ptable" id="or-grid"></div></div>
-      <div class="about"><b>About this page</b>Every order placed in the app. An order is marked Paid only when Paystack confirms the money, never by hand. Move a paid order along as it is made: the buyer sees each step. Handing an order to Goyar automatically is not built yet. These are people's addresses and phone numbers, so only staff can open this page.</div>
+      <div class="about"><b>About this page</b>Every order placed in the app. An order is marked Paid only when Paystack confirms the money, never by hand. Move a paid order along as it is made: the buyer sees each step. When an order is marked Ready, press Goyar to ask for a rider; Stickers prints its QR codes. These are people's addresses and phone numbers, so only staff can open this page.</div>
     </section>
 
     <!-- Furniture -->
@@ -613,23 +662,22 @@
 
     <!-- Notifications -->
     <section id="view-notifications" hidden>
-      <div class="pagehead"><div><h1>Notifications</h1><span class="muted">A short message that appears on people's phones.</span></div><button disabled>Send · Soon</button></div>
+      <div class="pagehead"><div><h1>Notifications</h1><span class="muted" id="nt-count">A short message to everyone who uses the app.</span></div><button class="primary" id="nt-send">Send to everyone</button></div>
+      <p id="nt-msg" role="status"></p>
       <div class="two even">
         <div class="card"><div style="display:grid;gap:10px">
-          <div><label for="nt-title">Title</label><input type="text" id="nt-title" maxlength="40" placeholder="e.g. New on the walls"></div>
-          <div><label for="nt-text">Message</label><input type="text" id="nt-text" maxlength="120" placeholder="e.g. Ten new Bauhaus prints are in."></div>
-          <div class="cols"><div><label for="nt-opens">Opens</label><select id="nt-opens"><option>Home</option><option>Art</option><option>An event</option></select></div>
-            <div><label for="nt-to">To</label><select id="nt-to"><option>Everyone</option><option>People who saved a picture</option><option>People who bought</option><option>Event ticket holders</option></select></div></div>
-          <div class="row"><span class="seg"><button type="button" aria-pressed="true">Now</button><button type="button" aria-pressed="false" disabled>Pick a time · Soon</button></span></div>
+          <div><label for="nt-title">Title</label><input type="text" id="nt-title" maxlength="80" placeholder="e.g. New on the walls"></div>
+          <div><label for="nt-text">Message</label><input type="text" id="nt-text" maxlength="400" placeholder="e.g. Ten new Bauhaus prints are in."></div>
         </div></div>
         <div class="card"><h2>How it will look</h2>
           <div style="padding:12px 14px;border-radius:16px;background:var(--soft)"><b style="font-size:12px">Uncollos</b><div id="nt-prev-title" style="font-weight:700">Title</div><div id="nt-prev-text" class="muted">Message</div></div>
         </div>
       </div>
-      <div class="about"><b>About this page</b>Only people who switched notifications on in the app (You, then Notifications) get these. You can write one and see how it will look now; sending stays greyed out as Soon until accounts and the phone side are connected.</div>
+      <div class="about"><b>About this page</b>The message shows under the bell in everyone's app, and as an alert on phones that switched alerts on. It cannot be taken back. Only a super admin can send one.</div>
     </section>
 
   </main>
+  <div id="sheet" hidden><div class="sheet-bar"><b id="sheet-title"></b><span class="muted">Open one code on your phone before printing a whole batch.</span><button class="primary" id="sheet-print">Print</button><button id="sheet-close">Close</button></div><div id="sheet-grid"></div></div>
 
   </div>
   <div class="more" id="more" hidden>
@@ -646,6 +694,9 @@
     <a href="#notifications" data-view="notifications">Notifications</a>
     <a href="#users" data-view="users">Users</a>
     <a href="#orders" data-view="orders">Orders</a>
+    <a href="#stores" data-view="stores">Stores <em class="side-stores"></em></a>
+    <a href="#albumsales" data-view="albumsales">Album sales <em class="side-albums"></em></a>
+    <a href="#logs" data-view="logs">Logs</a>
     <div aria-disabled="true">Creators <em>Soon</em></div>
   </div>
   <nav class="float" id="nav" aria-label="Sections">

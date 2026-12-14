@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app import audit, catalogue, db, orders, paystack
+from app import audit, catalogue, db, notices, orders, paystack
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_staff
 
@@ -73,6 +73,9 @@ def move_order(order_id: str, body: Step, user: CurrentUser = Depends(require_st
     if not db.update("orders", {"id": f"eq.{order_id}", "status": f"eq.{was}"}, patch):
         raise HTTPException(status_code=409, detail="That order just changed. Reload the page.")
     audit.record(user, f"Moved an order to {to}", "order", row.get("number") or order_id)
+    forward = to == "cancelled" or orders.STEPS.index(to) > (orders.STEPS.index(was) if was in orders.STEPS else -1)
+    if to != was and forward:  # moving a step back to correct a mistake tells nobody
+        notices.order_step(row, to)
     return list_orders()
 
 

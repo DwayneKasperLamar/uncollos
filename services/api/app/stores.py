@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 
-from app import catalogue, cloudinary_store, db, editions, mailer, paystack
+from app import catalogue, cloudinary_store, db, editions, mailer, notices, paystack
 from app.catalogue import Camel
 from app.config import settings
 
@@ -317,6 +317,8 @@ def notify(store: dict, kind: str, title: str, body: str = "", dedupe: str | Non
         db.insert("store_notices", {"store_id": store["id"], "kind": kind, "title": title[:160], "body": body[:1000], "dedupe": dedupe})
         if email:
             mailer.send(store.get("email"), title, f"{body}\n\nOpen the Uncollos app, You, My store, to see more.")
+        if store.get("user_id"):
+            notices.push_to(store["user_id"], title, body)
         return True
     except Exception:  # noqa: BLE001 - see the docstring
         return False

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException
 
-from app import catalogue, db, editions, furniture, paystack
+from app import catalogue, db, editions, furniture, goyar, notices, paystack
 from app.catalogue import Camel
 
 log = logging.getLogger("uncollos.orders")
@@ -52,6 +52,8 @@ class Address(Camel):
     street: str
     city: str
     state: str
+    lat: float | None = None  # the map pin, if the buyer pinned it: what lets a rider be asked for
+    lng: float | None = None
 
 
 def available() -> bool:
@@ -68,7 +70,7 @@ def now() -> str:
 
 
 def clean_address(a: Address) -> dict:
-    out = {k: " ".join(v.split()) for k, v in a.model_dump().items()}
+    out = {k: " ".join(v.split()) for k, v in a.model_dump(exclude={"lat", "lng"}).items()}
     limits = {"name": 80, "phone": 30, "street": 160, "city": 60, "state": 40}
     names = {"name": "your name", "phone": "your phone number", "street": "your street address", "city": "your city or town", "state": "your state"}
     for key, limit in limits.items():
@@ -151,6 +153,8 @@ def create(user_id: str, email: str, cart: list[catalogue.CartItem], address: Ad
     except HTTPException:
         delete(row["id"])  # never keep half an order
         raise
+    if address.lat is not None and address.lng is not None and -90 <= address.lat <= 90 and -180 <= address.lng <= 180:
+        goyar.pin(row["id"], address.lat, address.lng)
     return row
 
 
@@ -198,6 +202,7 @@ def apply_payment(reference: str) -> None:
                 _note(row["id"], f"Not enough stock for {item.title}: restock it or refund.")
         for problem in editions.record_sale(row, items):
             _note(row["id"], problem)
+        notices.order_step(row, "paid")
         return
     others = [p for p in db.select("order_payments", {"select": "reference,paid_at", "order_id": f"eq.{row['id']}"}) if p["paid_at"] and p["reference"] != reference]
     latest = one(row["id"])

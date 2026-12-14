@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { forgetPhone } from './push';
 import { endSession, keepSession, loadSession, onSessionLost, type Session } from './session';
 import type { Address, CartLine, Order, Recipe } from './types';
 
@@ -72,7 +73,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ...base, signedIn: true, profile: { name: session.name || base.profile?.name || session.email.split('@')[0], email: session.email } };
     });
   }, []);
-  const signOut = useCallback(() => { void endSession(); setState({ ...EMPTY, notificationsAsked: true }); }, []);
+  const signOut = useCallback(() => { void forgetPhone().finally(endSession); setState({ ...EMPTY, notificationsAsked: true }); }, []);
   const setProfile = useCallback((profile: Profile) => setState((s) => ({ ...s, profile })), []);
   const setAddress = useCallback((address: Address) => setState((s) => ({ ...s, address })), []);
   const markNotificationsAsked = useCallback(() => setState((s) => ({ ...s, notificationsAsked: true })), []);

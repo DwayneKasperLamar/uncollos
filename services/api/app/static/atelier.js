@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'homepage', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications'];
+  const VIEWS = ['overview', 'homepage', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'albumsales', 'logs'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -113,11 +113,15 @@
     if (v === 'prices') showPrices();
     if (v === 'unpriced') showUnpriced();
     if (v === 'frames') showFrames();
-    if (v === 'shipping') showShipping();
+    if (v === 'shipping') { showShipping(); showPickup(); }
+    if (v === 'notifications') showNotifications();
     if (v === 'events') showEvents();
     if (v === 'videos') showVideos();
     if (v === 'users') showUsers();
     if (v === 'orders') showOrders();
+    if (v === 'stores') showStores();
+    if (v === 'albumsales') showAlbumSales();
+    if (v === 'logs') showLogs();
     if (v === 'furniture') showFurniture();
     if (v === '3d') show3d();
     if (v === 'overview') renderReport();
@@ -1319,6 +1323,20 @@
   // ================= notifications: the preview follows what is typed =================
   const ntPreview = () => { $('nt-prev-title').textContent = $('nt-title').value.trim() || 'Title'; $('nt-prev-text').textContent = $('nt-text').value.trim() || 'Message'; };
   ['nt-title', 'nt-text'].forEach((id) => $(id).addEventListener('input', ntPreview));
+  async function showNotifications() {
+    $('nt-msg').textContent = '';
+    try { const a = await api('/v1/atelier/notifications'); $('nt-count').textContent = a.ready ? `Everyone sees it under the bell. ${plural(a.phones, 'phone', 'phones')} also get an alert.` : 'Notifications are being set up: reload in a minute.'; }
+    catch (e) { $('nt-msg').className = 'bad'; $('nt-msg').textContent = e.message; }
+  }
+  $('nt-send').addEventListener('click', async () => {
+    const title = $('nt-title').value.trim(), text = $('nt-text').value.trim(), msg = $('nt-msg'), btn = $('nt-send');
+    if (title.length < 2 || text.length < 2) { msg.className = 'bad'; msg.textContent = 'Write a title and a message.'; return; }
+    if (!window.confirm(`Send "${title}" to everyone? It cannot be taken back.`)) return;
+    btn.disabled = true;
+    try { await api('/v1/atelier/notifications', json('POST', { title, body: text })); $('nt-title').value = ''; $('nt-text').value = ''; ntPreview(); msg.className = 'good'; msg.textContent = 'Sent.'; }
+    catch (e) { msg.className = 'bad'; msg.textContent = e.message; }
+    btn.disabled = false;
+  });
 
   // ================= orders =================
   // An order is "paid" only on Paystack's word. Here staff only move it along as it is made.
@@ -1357,7 +1375,7 @@
         el('span', {}, ...o.items.map((i) => el('div', {}, el('span', { textContent: `${i.qty} × ${i.title}` }), el('div', { className: 'muted', textContent: i.detail })))),
         el('span', {}, el('b', { textContent: naira(o.total) }), el('div', { className: 'muted', textContent: `delivery ${naira(o.deliveryFee)}` })),
         el('span', {}, el('span', { className: paid ? 'badge live' : 'badge', textContent: paid ? 'Paid' : 'Not paid' })),
-        stepControl(o)];
+        el('span', { style: 'display:grid;gap:6px' }, stepControl(o), o.status === 'waiting' || o.status === 'cancelled' ? '' : el('span', { className: 'row' }, act('Stickers', () => stickers(`/v1/atelier/orders/${o.id}/labels`, `Stickers for ${o.number}`, 'or-msg')), o.status === 'delivered' ? '' : act('Goyar', () => goyarBox(o))))];
     });
     const grid = $('or-grid');
     grid.style.gridTemplateColumns = 'minmax(90px,.8fr) minmax(170px,1.4fr) minmax(170px,1.4fr) minmax(90px,.6fr) 80px minmax(170px,1fr)';
@@ -1368,11 +1386,80 @@
   }
   async function showOrders() {
     $('or-msg').textContent = '';
+    $('or-goyar').hidden = true;
     try { orderPage = await api('/v1/atelier/orders'); renderOrders(); }
     catch (e) { $('or-msg').className = 'bad'; $('or-msg').textContent = e.message; }
   }
   $('or-filter').addEventListener('change', renderOrders);
   $('or-reload').addEventListener('click', showOrders);
+
+  // ================= stickers and Goyar =================
+  const act = (text, run) => { const b = el('button', { className: 'small', textContent: text }); b.addEventListener('click', run); return b; };
+  const note = (id, text, tone) => { $(id).textContent = text; $(id).className = tone || ''; };
+
+  // The server draws each square pattern; it is shown as a picture, never as part of the page.
+  async function stickers(path, title, msg) {
+    try {
+      const labels = await api(path);
+      if (!labels.length) { note(msg, 'No numbered copies there yet.', 'bad'); return; }
+      $('sheet-title').textContent = title;
+      $('sheet-grid').replaceChildren(...labels.map((l) => el('div', { className: 'sticker' },
+        el('b', { textContent: 'UNCOLLOS' }), el('div', { textContent: l.title }),
+        el('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(l.qrSvg)}`, alt: `Code for ${l.title}` }),
+        el('div', { textContent: l.editionSize === 1 ? 'Single release' : `Copy ${l.copyNo} of ${l.editionSize}` }),
+        el('div', { textContent: 'Scan to check this copy' }))));
+      $('sheet').hidden = false;
+    } catch (e) { note(msg, e.message, 'bad'); }
+  }
+  $('sheet-close').addEventListener('click', () => { $('sheet').hidden = true; });
+  $('sheet-print').addEventListener('click', () => window.print());
+
+  const GOYAR_STEPS = { none: 'Not asked yet', retry: 'Goyar did not answer', requested: 'Looking for a rider', offered: 'Offered to a rider', assigned: 'Rider accepted', picked_up: 'Rider has it', at_drop: 'Rider is at the door', delivered: 'Delivered', failed: 'Coming back', returned: 'Came back', cancelled: 'Rider cancelled' };
+  const readPoint = (text) => { const parts = text.split(',').map((x) => Number(x.trim())); return text.includes(',') && parts.length === 2 && parts.every(Number.isFinite) ? { lat: parts[0], lng: parts[1] } : null; };
+  async function goyarBox(o) {
+    const box = $('or-goyar'), path = `/v1/atelier/orders/${o.id}/goyar`;
+    box.hidden = false;
+    box.replaceChildren(el('p', { className: 'muted', textContent: `Asking about ${o.number}…` }));
+    box.scrollIntoView({ block: 'nearest' });
+    let d;
+    try { d = await api(path); } catch (e) { box.replaceChildren(el('p', { className: 'bad', textContent: e.message })); return; }
+    const says = el('p', { role: 'status', className: 'bad' });
+    const run = async (fn) => { says.textContent = ''; try { await fn(); await goyarBox(o); } catch (e) { says.textContent = e.message; } };
+    const idle = ['none', 'retry', 'cancelled', 'returned'].includes(d.status);
+    const lines = [`Goyar for ${o.number}: ${GOYAR_STEPS[d.status] || d.status}`];
+    if (d.pickupCode) lines.push(`Pickup code: ${d.pickupCode}. Tell the rider when they collect.`);
+    if (d.rider) lines.push([d.rider.rider_first_name, d.rider.vehicle_colour, d.rider.vehicle_type, d.rider.vehicle_plate].filter(Boolean).join(' · '));
+    if (d.fee !== null) lines.push(`${d.agreed ? 'Your agreed price' : 'Goyar charges'}: ${naira(d.fee)}${idle && d.etaMinutes ? `, about ${d.etaMinutes} min` : ''}`);
+    if (d.note) lines.push(d.note);
+    if (idle && !d.canAsk) lines.push(d.whyNot);
+    const row = el('div', { className: 'row' });
+    const needsPoint = idle && d.lat === null && d.whyNot.includes('no map pin');
+    const point = el('input', { type: 'text', maxLength: 40, placeholder: 'Map point: 4.8156, 7.0498', ariaLabel: 'Map point of the address', style: 'width:240px' });
+    if (needsPoint) row.append(point);
+    if (idle && (d.canAsk || needsPoint)) row.append(act('Ask Goyar for a rider', () => run(() => api(path, json('POST', needsPoint ? readPoint(point.value) || {} : {})))));
+    if (['requested', 'offered', 'assigned'].includes(d.status)) row.append(act('Cancel the rider', () => { if (window.confirm('Cancel the rider?')) run(() => api(path, { method: 'DELETE' })); }));
+    if (d.status === 'failed') {
+      const code = el('input', { type: 'text', maxLength: 4, placeholder: 'Returning rider\'s code', ariaLabel: 'Code the returning rider shows', style: 'width:200px' });
+      row.append(code, act('I have the parcel back', () => run(async () => { const r = await api(`${path}/returned`, json('POST', { code: code.value.trim() })); if (!r.ok) throw new Error(`That code is wrong. ${r.triesLeft} tries left.`); })));
+    }
+    row.append(act('Close', () => { box.hidden = true; }));
+    box.replaceChildren(...lines.map((t) => el('p', { textContent: t, style: 'margin:0 0 6px' })), row, says);
+  }
+
+  async function showPickup() {
+    note('gp-msg', '');
+    try {
+      const s = await api('/v1/atelier/delivery-settings');
+      $('gp-state').textContent = s.connected ? 'Goyar is connected.' : 'Goyar is not connected yet: its server has to be online and its key added to ours.';
+      if (s.pickup) { $('gp-name').value = s.pickup.placeName; $('gp-area').value = s.pickup.area; $('gp-contact').value = s.pickup.contact; $('gp-point').value = `${s.pickup.lat}, ${s.pickup.lng}`; }
+    } catch (e) { note('gp-msg', e.message, 'bad'); }
+  }
+  $('gp-save').addEventListener('click', async () => {
+    const at = readPoint($('gp-point').value);
+    if (!at) { note('gp-msg', 'Type the map point as two numbers, such as 4.8156, 7.0498.', 'bad'); return; }
+    try { await api('/v1/atelier/delivery-settings', json('PUT', { placeName: $('gp-name').value, area: $('gp-area').value, contact: $('gp-contact').value, ...at })); note('gp-msg', 'Saved.', 'good'); }
+    catch (e) { note('gp-msg', e.message, 'bad'); }
+  });
 
   // ================= furniture =================
   let furn = { ready: true, items: [] }, editing = null;  // editing: the id of the piece in the form, or null for a new one
@@ -1756,6 +1843,143 @@
     renderPlainQueue(); renderLibraryKeepScroll();
     say('plain-msg', `${done} added${failed ? `, ${failed} failed` : ''}.`, failed ? 'bad' : 'good');
   });
+
+  // ================= stores =================
+  const tabsOf = (view, pick) => document.querySelectorAll(`#view-${view} .tabs button`).forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll(`#view-${view} .tabs button`).forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    pick(b.dataset.tab);
+  }));
+  // Only web links a store gave us are offered; anything else is left as nothing.
+  const outside = (url, text) => (/^https:\/\//.test(url || '') ? el('a', { href: url, textContent: text, target: '_blank', rel: 'noopener noreferrer', style: 'color:var(--ink);font-weight:700' }) : '');
+  const complain = (id) => (e) => say(id, e.message, 'bad');
+  const count = (sel, n) => document.querySelectorAll(sel).forEach((e) => { e.textContent = n || ''; });
+
+  let storeList = { ready: true, waiting: [], partners: [], declined: [] }, storeTab = 'waiting';
+  function renderStore(s) {
+    const lines = [`Contact: ${s.contactName}`, `Phone: ${s.phone}`, s.email && `Email: ${s.email}`, `${s.street}, ${s.city}, ${s.state}`, s.goods && `Sells: ${s.goods}`, s.note, s.declineReason && `Reason: ${s.declineReason}`].filter(Boolean);
+    const links = [s.paperworkUrl ? outside(s.paperworkUrl, 'Open the paperwork') : el('span', { className: 'muted', textContent: 'No paperwork sent.' })];
+    if (s.lat !== null && s.lng !== null) links.push(outside(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.lat},${s.lng}`)}`, 'See on the map'));
+    const card = el('div', { className: 'card', style: 'display:grid;gap:6px;align-content:start' },
+      el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: s.name }), el('span', { className: `badge${s.status === 'partner' ? ' live' : ''}`, textContent: s.status === 'partner' ? 'Partner' : s.status === 'waiting' ? 'Waiting' : 'Declined' })),
+      ...lines.map((t) => el('span', { textContent: t })));
+    if (/^https:\/\//.test(s.photoUrl || '')) card.append(el('img', { src: s.photoUrl, alt: `Outside of ${s.name}`, style: 'width:100%;height:180px;object-fit:cover;border-radius:10px' }));
+    card.append(el('div', { className: 'row' }, ...links));
+    if (s.status === 'partner') { card.append(el('div', { className: 'row' }, act('Stickers for its pieces', () => stickers(`/v1/atelier/stores/${s.id}/labels`, `Stickers for ${s.name}`, 'st-msg')))); return card; }
+    const decide = async (decision, reason) => {
+      try { storeList = await api(`/v1/atelier/stores/${s.id}/decision`, json('POST', { decision, reason })); renderStores(); say('st-msg', decision === 'approve' ? `${s.name} is now a partner.` : `${s.name} was declined.`, 'good'); }
+      catch (e) { complain('st-msg')(e); }
+    };
+    const approve = el('button', { className: 'small primary', textContent: 'Approve as partner' });
+    approve.addEventListener('click', () => { if (window.confirm(`Approve ${s.name}? It becomes a partner and can ask to buy albums.`)) decide('approve', ''); });
+    if (s.status !== 'waiting') { card.append(el('div', { className: 'row' }, approve)); return card; }
+    const reason = el('input', { type: 'text', maxLength: 300, placeholder: 'Why not (the store sees this)', ariaLabel: `Why ${s.name} is declined` });
+    const no = el('button', { className: 'small', textContent: 'Not now' });
+    no.addEventListener('click', () => decide('decline', reason.value));
+    card.append(el('div', { className: 'row' }, approve), reason, el('div', { className: 'row' }, no));
+    return card;
+  }
+  function renderStores() {
+    const list = storeList[storeTab];
+    $('st-count').textContent = `${storeList.waiting.length} waiting, ${plural(storeList.partners.length, 'partner', 'partners')}.`;
+    count('.side-stores', storeList.waiting.length);
+    const nothing = !storeList.ready ? 'Stores are not set up yet. The server sets them up when it starts.' : { waiting: 'No applications waiting.', partners: 'No partner stores yet.', declined: 'Nobody declined.' }[storeTab];
+    $('st-list').replaceChildren(...(list.length ? list.map(renderStore) : [el('p', { className: 'empty', textContent: nothing })]));
+  }
+  async function showStores() {
+    say('st-msg', '');
+    try { storeList = await api('/v1/atelier/stores'); renderStores(); }
+    catch (e) { $('st-list').replaceChildren(); $('st-count').textContent = ''; complain('st-msg')(e); }
+  }
+  tabsOf('stores', (t) => { storeTab = t; renderStores(); });
+  $('st-reload').addEventListener('click', showStores);
+
+  // ================= album sales =================
+  let albumSales = [], albumTab = 'requested';
+  function renderSale(s) {
+    const card = el('div', { className: 'card', style: 'display:grid;gap:8px;align-content:start' },
+      el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: s.album }), el('span', { className: `badge${s.status === 'delivered' ? ' live' : ''}`, textContent: s.status === 'delivered' ? 'Delivered' : s.status === 'cancelled' ? 'Cancelled' : 'Asked' })),
+      el('span', { className: 'muted', textContent: `${s.storeName} · ${plural(s.pieces, 'piece', 'pieces')}` }));
+    if (s.status !== 'requested') { if (s.price !== null) card.append(el('span', { className: 'muted', textContent: `Price agreed: ${naira(s.price)}` })); return card; }
+    if (s.price !== null) card.append(el('span', { className: 'muted', textContent: `Price set: ${naira(s.price)}. Waiting for the store to pay.` }));
+    const price = el('input', { type: 'number', min: 0, step: 1, placeholder: s.price !== null ? 'Change the price, in ₦' : 'Price, in ₦', ariaLabel: `Price of ${s.album} for ${s.storeName}` });
+    const typed = () => { const n = Number(price.value); if (!price.value || !Number.isInteger(n) || n < 0) { say('as-msg', 'Type the price in whole naira first.', 'bad'); return null; } return n; };
+    const set = el('button', { className: 'small', textContent: s.price !== null ? 'Change price' : 'Set price for Paystack' });
+    const done = el('button', { className: 'small primary', textContent: 'Paid and delivered' }), off = el('button', { className: 'small', textContent: 'Cancel request' });
+    set.addEventListener('click', async () => {
+      const n = typed(); if (n === null) return;
+      set.disabled = true;
+      try { albumSales = await api(`/v1/atelier/album-sales/${s.id}/quote`, json('POST', { price: n })); renderAlbumSales(); say('as-msg', `Price set. ${s.storeName} has been told and can pay now.`, 'good'); }
+      catch (e) { set.disabled = false; complain('as-msg')(e); }
+    });
+    done.addEventListener('click', async () => {
+      const n = typed(); if (n === null) return;
+      if (!window.confirm(`Give the pieces to ${s.storeName}? It gets one copy of every piece in ${s.album}, and those copies leave each edition.`)) return;
+      done.disabled = true;
+      try {
+        const r = await api(`/v1/atelier/album-sales/${s.id}/deliver`, json('POST', { price: n }));
+        albumSales = await api('/v1/atelier/album-sales'); renderAlbumSales();
+        say('as-msg', `${plural(r.given, 'piece', 'pieces')} given to ${s.storeName}.${r.skipped.length ? ` No copy left of: ${r.skipped.join(', ')}.` : ''}`, 'good');
+      } catch (e) { done.disabled = false; complain('as-msg')(e); }
+    });
+    off.addEventListener('click', async () => {
+      if (!window.confirm(`Cancel ${s.storeName}'s request for ${s.album}?`)) return;
+      try { albumSales = await api(`/v1/atelier/album-sales/${s.id}/cancel`, { method: 'POST' }); renderAlbumSales(); say('as-msg', 'Cancelled.', 'good'); }
+      catch (e) { complain('as-msg')(e); }
+    });
+    card.append(price, el('div', { className: 'row' }, set, done, off));
+    return card;
+  }
+  function renderAlbumSales() {
+    const asked = albumSales.filter((s) => s.status === 'requested');
+    const list = albumTab === 'requested' ? asked : albumSales.filter((s) => s.status !== 'requested');
+    $('as-count').textContent = `${plural(asked.length, 'request', 'requests')} waiting.`;
+    count('.side-albums', asked.length);
+    $('as-list').replaceChildren(...(list.length ? list.map(renderSale) : [el('p', { className: 'empty', textContent: albumTab === 'requested' ? 'No store is asking for an album.' : 'Nothing delivered yet.' })]));
+  }
+  async function showAlbumSales() {
+    say('as-msg', '');
+    try { albumSales = await api('/v1/atelier/album-sales'); renderAlbumSales(); }
+    catch (e) { $('as-list').replaceChildren(); $('as-count').textContent = ''; complain('as-msg')(e); }
+  }
+  tabsOf('albumsales', (t) => { albumTab = t; renderAlbumSales(); });
+  $('as-reload').addEventListener('click', showAlbumSales);
+
+  // ================= logs =================
+  let logTab = 'activity', logRows = [], logAsk = 0;
+  const logWhen = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+  function renderLogs() {
+    const activity = logTab === 'activity';
+    const cols = activity ? '110px minmax(140px,1fr) minmax(160px,1.4fr) minmax(120px,1.2fr)' : '110px 80px minmax(110px,.6fr) minmax(240px,2.4fr)';
+    const row = (cells, head) => el('div', { className: 'prow', style: `grid-template-columns:${cols};align-items:start` }, ...cells.map((t) => el('span', { className: head ? 'phead tcell' : '', textContent: t, style: 'overflow-wrap:anywhere;white-space:pre-wrap' })));
+    const head = row(activity ? ['When', 'Who', 'What', 'On'] : ['When', 'Level', 'Part', 'Message'], true);
+    const body = logRows.map((r) => row(activity ? [logWhen(r.at), r.who, r.action, r.target] : [logWhen(r.at), r.level, r.category, r.message]));
+    $('lg-grid').replaceChildren(...(logRows.length ? [head, ...body] : [el('p', { className: 'empty', textContent: activity ? 'Nothing recorded yet. Every change staff make shows here.' : 'No errors. Good.' })]));
+    $('lg-count').textContent = logRows.length ? `${logRows.length} shown.` : '';
+  }
+  async function loadLogs(more) {
+    const mine = ++logAsk;
+    const params = new URLSearchParams({ offset: String(more ? logRows.length : 0), search: $('lg-q').value.trim() });
+    if (logTab === 'errors') params.set('level', $('lg-level').value);
+    $('lg-level').hidden = logTab !== 'errors';
+    if (!more) say('lg-msg', 'Looking…');
+    try {
+      const rows = await api(`/v1/atelier/logs/${logTab}?${params}`);
+      if (mine !== logAsk) return;  // an older question: a newer one is on its way
+      logRows = more ? logRows.concat(rows) : rows;
+      say('lg-msg', ''); renderLogs();
+      $('lg-more').hidden = rows.length < 50;
+    } catch (e) {
+      if (mine !== logAsk) return;
+      if (!more) { logRows = []; $('lg-grid').replaceChildren(); $('lg-count').textContent = ''; $('lg-more').hidden = true; }
+      complain('lg-msg')(e);
+    }
+  }
+  function showLogs() { loadLogs(false); }
+  tabsOf('logs', (t) => { logTab = t; logRows = []; loadLogs(false); });
+  let logTyping = null;
+  $('lg-q').addEventListener('input', () => { clearTimeout(logTyping); logTyping = setTimeout(() => loadLogs(false), 350); });
+  $('lg-level').addEventListener('change', () => loadLogs(false));
+  $('lg-more').addEventListener('click', () => loadLogs(true));
 
   // ================= start =================
   async function enter() {

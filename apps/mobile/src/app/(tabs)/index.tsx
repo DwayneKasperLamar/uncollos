@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { FilmBanner } from '@/components/FilmBanner';
 import { Events, HomeBlocks, useGo } from '@/components/HomeBlocks';
@@ -9,8 +10,10 @@ import { RoomHero } from '@/components/RoomHero';
 import { ArtPoster, BagButton, SectionHead } from '@/components/Shop';
 import { Button, GlassFill, Text, tap } from '@/components/ui';
 import { getFeed, listArtworks } from '@/lib/api';
+import { getInbox } from '@/lib/me';
 import { navScroll } from '@/lib/nav';
 import { useStore } from '@/lib/store';
+import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 import type { Artwork, Feed } from '@/lib/types';
@@ -24,6 +27,7 @@ export default function Home() {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [unread, setUnread] = useState(0); // the dot on the bell
   const [more, setMore] = useState<{ items: Artwork[]; next: number | null; loading: boolean }>({ items: [], next: null, loading: false });
   const asking = useRef(false);
 
@@ -33,6 +37,18 @@ export default function Home() {
       .catch(() => setOffline(true))
       .finally(() => setRefreshing(false)), []);
   useEffect(() => { void load(); }, [load]);
+  useFocusEffect(useCallback(() => { getInbox().then((box) => setUnread(box.unread)).catch(() => {}); }, []));
+  useRefreshOnReturn(() => {
+    Promise.all([getFeed(), listArtworks()]).then(([f, page]) => {
+      setFeed(f);
+      setOffline(false);
+      setMore((m) => {
+        if (m.items.length <= page.items.length) return { items: page.items, next: page.next, loading: false };
+        const now = new Map(page.items.map((a) => [a.id, a]));
+        return { ...m, items: m.items.map((a) => now.get(a.id) ?? a) };
+      });
+    }).catch(() => {}); // what is on screen stays
+  });
 
   const endless = !!feed && feed.endless !== false;
   const loadMore = () => {
@@ -62,9 +78,10 @@ export default function Home() {
           <Text weight={800} size={20}>Uncollos</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => { tap(); to.go('/notification-settings'); }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={unread ? 'Notifications, new' : 'Notifications'} onPress={() => { tap(); to.go('/inbox'); }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
             <GlassFill round={20} />
             <View pointerEvents="none"><Icon name="bell" size={19} /></View>
+            {unread ? <View pointerEvents="none" style={{ position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} /> : null}
           </Pressable>
           <BagButton />
         </View>
