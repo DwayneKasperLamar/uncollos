@@ -21,6 +21,14 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "c.uncollos.site", "pathPrefix": "/c" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "package": "com.blaxksheep.uncollos"
     },
     "web": {
@@ -57,7 +65,7 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "runtimeVersion": "4",
+    "runtimeVersion": "5",
     "updates": {
       "url": "https://u.expo.dev/e71bd343-83c9-4290-9266-40efd4436646"
     },
