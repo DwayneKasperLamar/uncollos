@@ -198,6 +198,7 @@
     <div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
     <a class="side-link" href="#overview" data-view="overview">Overview</a>
     <a class="side-link" href="#homepage" data-view="homepage">Home page</a>
+    <a class="side-link" href="#website" data-view="website">Website</a>
     <a class="side-link" href="#upload" data-view="upload">Upload</a>
     <a class="side-link" href="#library" data-view="library">Library <em class="side-count"></em></a>
     <a class="side-link" href="#categories" data-view="categories">Categories</a>
@@ -212,6 +213,7 @@
     <a class="side-link" href="#events" data-view="events">Events</a>
     <a class="side-link" href="#videos" data-view="videos">Videos</a>
     <div class="side-group">Marketing</div>
+    <a class="side-link" href="#messages" data-view="messages">Messages <em class="side-messages"></em></a>
     <a class="side-link" href="#email" data-view="email">Email</a>
     <a class="side-link" href="#notifications" data-view="notifications">Notifications</a>
     <div class="side-group">Stores</div>
@@ -472,6 +474,60 @@
       <div class="about"><b>About this page</b>Pictures that already have a frame are never given another one, so nothing here touches them. A colour or style you switch off leaves the app straight away; at least one of each always stays on, and the default colour (the one people see first) cannot be switched off until another is made the default. What a style or colour adds to the price is set in Prices and sizes. The three styles are fixed for now, because their shape is part of the 3D frame: you can switch them on and off, not add one yet.</div>
     </section>
 
+    <!-- Website -->
+    <section id="view-messages" hidden>
+      <div class="pagehead"><div><h1>Messages</h1><span class="muted">What people write in the chat on uncollos.site. Your answer shows in their chat, and is emailed if they left an address.</span></div>
+        <button type="button" id="msg-reload">Refresh</button></div>
+      <p id="msg-banner" class="bad" role="alert" hidden></p>
+      <div id="msg-list"></div>
+      <div class="card" id="msg-open" hidden style="margin-top:14px">
+        <div class="row" style="justify-content:space-between"><h2 id="msg-who" style="margin:0"></h2><button type="button" id="msg-delete">Delete conversation</button></div>
+        <div id="msg-thread" style="max-height:50vh;overflow:auto;margin:12px 0"></div>
+        <div class="field"><label class="muted">Your answer<textarea id="msg-body" rows="3" maxlength="1000" style="width:100%"></textarea></label></div>
+        <div class="row"><button type="button" class="primary" id="msg-send">Send</button><span id="msg-msg" class="muted" role="status"></span></div>
+      </div>
+      <div class="about"><b>About this page</b>Anyone can write without an account, so do not send passwords, codes or payment details here. Delete a conversation when someone asks for their messages to be removed.</div>
+    </section>
+
+    <section id="view-website" hidden>
+      <div class="pagehead"><div><h1>Website</h1><span class="muted">What uncollos.site shows. Save, and the website picks it up within a minute.</span></div>
+        <a href="https://uncollos.site" target="_blank" rel="noopener">Open the website</a></div>
+      <p id="web-banner" class="bad" role="alert" hidden></p>
+      <div id="web-body">
+        <div class="card" style="margin-bottom:14px"><h2>Albums on the website</h2><p class="muted" style="margin:0 0 10px">The first one opens by itself. People can tap the others.</p>
+          <div id="web-albums"></div>
+          <div class="row" style="margin-top:10px"><select id="web-album-pick" aria-label="Album to add"></select><button id="web-album-add">Add album</button></div></div>
+        <div class="card" style="margin-bottom:14px"><h2>The big 3D frame</h2><div id="web-hero"></div>
+          <div class="row" style="margin-top:10px">
+            <label class="row muted"><input type="checkbox" id="web-moulding"> Put the art in a 3D moulding</label>
+            <label class="muted">Frame style <select id="web-style"></select></label>
+            <label class="muted">Colour <select id="web-colour"></select></label></div>
+          <div class="field" style="margin-top:10px"><label class="muted">Line under it<input type="text" id="web-hero-line" maxlength="200"></label></div></div>
+        <div class="card" style="margin-bottom:14px"><h2>Pictures on the shelves</h2><p class="muted" style="margin:0 0 10px">Up to 9, three to a shelf.</p><div id="web-shelf"></div></div>
+        <div class="card" style="margin-bottom:14px"><h2>The sliding strip</h2>
+          <div class="field"><label class="muted">Big words, one box each<span class="row" id="web-words"></span></label></div><div id="web-strip"></div>
+          <div class="field" style="margin-top:10px"><label class="muted">Yellow ribbon, separated by commas<input type="text" id="web-ticker" maxlength="300"></label></div></div>
+        <div class="card" style="margin-bottom:14px"><h2>From the app to your wall</h2><div id="web-steps"></div>
+          <p class="muted" style="margin:10px 0 6px">Picture used to show frame styles and colours</p><div id="web-print"></div></div>
+        <div class="card" style="margin-bottom:14px"><h2>Shops, events and the last line</h2>
+          <div class="field"><label class="muted">Shops heading<input type="text" id="web-shops-title" maxlength="80"></label></div>
+          <div class="field"><label class="muted">Shops words<input type="text" id="web-shops-text" maxlength="400"></label></div>
+          <div class="field"><label class="muted">Events heading<input type="text" id="web-events-title" maxlength="80"></label></div>
+          <div class="field"><label class="muted">Last line<input type="text" id="web-end-title" maxlength="80"></label></div></div>
+        <div class="card" style="margin-bottom:14px"><h2>The front page</h2>
+          <p class="muted" style="margin:0 0 6px">The big line that slides past, in parts. Leave a box empty to drop that part.</p><div id="web-sentence"></div>
+          <div class="field" style="margin-top:10px"><label class="muted">What we do, separated by commas<input type="text" id="web-does" maxlength="400"></label></div>
+          <div class="field"><label class="muted">Album whose pictures circle round<select id="web-ring"></select></label></div>
+          <div class="field"><label class="muted">First paragraph on How it works<textarea id="web-how-intro" rows="3" maxlength="400" style="width:100%"></textarea></label></div></div>
+        <div class="card" style="margin-bottom:14px"><h2>Chat and questions</h2><p class="muted" style="margin:0 0 10px">These answer by themselves in the chat, and show on the How it works page.</p>
+          <div class="field"><label class="muted">First words in the chat<input type="text" id="web-chat-hello" maxlength="160"></label></div>
+          <div id="web-faq"></div><button type="button" id="web-faq-add">Add a question</button></div>
+        <div class="card" style="margin-bottom:14px"><h2>Never show these</h2><p class="muted" style="margin:0 0 10px">Pieces kept off the website even when their album is on it.</p><div id="web-hidden"></div></div>
+        <div class="row"><button class="primary" id="web-save">Save</button><span id="web-msg" class="muted" role="status"></span></div>
+      </div>
+      <div class="about"><b>About this page</b>The website is public: anyone can open it, children too. Keep nude art and other people's characters or brands off it. It never shows prices. Events come from the Events page, the nearest date biggest.</div>
+    </section>
+
     <!-- Shipping -->
     <section id="view-shipping" hidden>
       <div class="pagehead"><div><h1>Shipping</h1><span class="muted">How long delivery takes and what it costs, by area. Customers see it on every product page.</span></div></div>
@@ -682,6 +738,8 @@
   </div>
   <div class="more" id="more" hidden>
     <a href="#homepage" data-view="homepage">Home page</a>
+    <a href="#website" data-view="website">Website</a>
+    <a href="#messages" data-view="messages">Messages <em class="side-messages"></em></a>
     <a href="#furniture" data-view="furniture">Furniture</a>
     <a href="#3d" data-view="3d">3D test</a>
     <a href="#prices" data-view="prices">Prices and sizes</a>

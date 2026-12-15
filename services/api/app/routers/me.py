@@ -46,7 +46,7 @@ class Phone(BaseModel):
 
 @router.post("/me/push-token", status_code=204)
 def keep_phone(body: Phone, user: CurrentUser = Depends(require_user)) -> None:
-    notices.keep_token(user.user_id, body.token, body.platform)
+    notices.keep_token(user.user_id, body.token, body.platform, user.email or "")
 
 
 @router.post("/me/push-token/forget", status_code=204)

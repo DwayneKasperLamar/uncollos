@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'homepage', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'albumsales', 'logs'];
+  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'albumsales', 'logs'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -110,6 +110,8 @@
     document.querySelectorAll('[data-view]').forEach((a) => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (v === 'upload') showAi();
     if (v === 'homepage') showHome();
+    if (v === 'website') showWebsite();
+    if (v === 'messages') showMessages();
     if (v === 'prices') showPrices();
     if (v === 'unpriced') showUnpriced();
     if (v === 'frames') showFrames();
@@ -1570,6 +1572,183 @@
   // ================= 3D test =================
   const ANGLES = { Front: { yaw: 0, pitch: 0 }, Corner: { yaw: -0.62, pitch: 0.16 }, Side: { yaw: -1.32, pitch: 0 }, Back: { yaw: Math.PI, pitch: 0 } };
   const SVGNS = 'http://www.w3.org/2000/svg';
+  // ================= website (uncollos.site) =================
+  const web = { s: null, frames: null };
+  const webThumb = (a) => (a.imageUrl && a.imageUrl.includes('/image/upload/') ? a.imageUrl.replace('/image/upload/', `/image/upload/${a.framed ? 'e_trim:12/' : ''}c_limit,w_160,q_auto,f_auto/`) : a.imageUrl || '');
+  // A list of chosen pieces: what is picked, with remove and move, and a box to find another one.
+  function piecePicker(box, ids, max, changed) {
+    const chosen = el('div', { className: 'row' });
+    const find = el('input', { type: 'text', placeholder: 'Type a title or album', style: 'max-width:220px' });
+    const pick = el('select', { style: 'max-width:280px' });
+    find.setAttribute('aria-label', 'Find a piece'); pick.setAttribute('aria-label', 'Piece to add');
+    const add = el('button', { type: 'button', textContent: max === 1 ? 'Use this' : 'Add' });
+    const fill = () => {
+      const q = find.value.trim().toLowerCase();
+      const found = items.filter((a) => a.imageUrl && a.kind === 'print' && !ids().includes(a.id) && (!q || `${a.title} ${a.category}`.toLowerCase().includes(q))).slice(0, 100);
+      pick.replaceChildren(...found.map((a) => el('option', { value: a.id, textContent: `${a.title} · ${a.category}` })));
+    };
+    const draw = () => {
+      chosen.replaceChildren(...ids().map((id, i) => {
+        const a = items.find((x) => x.id === id);
+        const left = el('button', { type: 'button', textContent: '←', title: 'Move earlier', disabled: i === 0 });
+        left.addEventListener('click', () => { const next = ids().slice(); next.splice(i - 1, 0, next.splice(i, 1)[0]); changed(next); draw(); });
+        const out = el('button', { type: 'button', textContent: 'Remove' });
+        out.addEventListener('click', () => { changed(ids().filter((x) => x !== id)); draw(); });
+        const tile = el('div', { style: 'width:104px;text-align:center;font-size:11px' }, a ? el('img', { src: webThumb(a), alt: '', style: 'width:100%;height:110px;object-fit:contain' }) : '', el('div', { textContent: a ? a.title : 'No longer in the library' }));
+        const tools = el('div', { className: 'row', style: 'justify-content:center' });
+        if (max > 1) tools.append(left);
+        tools.append(out); tile.append(tools);
+        return tile;
+      }));
+      fill();
+      const full = max > 1 && ids().length >= max;
+      add.disabled = full; add.textContent = max === 1 ? 'Use this' : full ? `Full (${max}): remove one first` : 'Add';
+    };
+    find.addEventListener('input', fill);
+    add.addEventListener('click', () => { if (!pick.value) return; const next = max === 1 ? [pick.value] : ids().concat(pick.value).slice(0, max); changed(next); draw(); });
+    $(box).replaceChildren(chosen, el('div', { className: 'row', style: 'margin-top:8px' }, find, pick, add));
+    draw();
+  }
+  function webAlbums() {
+    $('web-albums').replaceChildren(...web.s.albums.map((name, i) => {
+      const up = el('button', { type: 'button', textContent: '↑', title: 'Move up', disabled: i === 0 });
+      up.addEventListener('click', () => { web.s.albums.splice(i - 1, 0, web.s.albums.splice(i, 1)[0]); webAlbums(); });
+      const out = el('button', { type: 'button', textContent: 'Remove' });
+      out.addEventListener('click', () => { web.s.albums.splice(i, 1); webAlbums(); });
+      return el('div', { className: 'row', style: 'margin-bottom:6px' }, el('b', { textContent: name, style: 'min-width:180px' }), i === 0 ? el('span', { className: 'badge live', textContent: 'Opens first' }) : '', up, out);
+    }));
+    $('web-album-pick').replaceChildren(...categories.filter((c) => !web.s.albums.includes(c.name)).map((c) => el('option', { value: c.name, textContent: c.isPublished ? c.name : `${c.name} (not in the app)` })));
+  }
+  function webFill() {
+    const s = web.s;
+    webAlbums();
+    const single = (box, key) => piecePicker(box, () => (s[key] ? [s[key]] : []), 1, (next) => { s[key] = next[0] || ''; });
+    single('web-hero', 'heroArt'); single('web-print', 'printArt');
+    [['web-shelf', 'shelfArt', 9], ['web-strip', 'stripArt', 10], ['web-hidden', 'hiddenArt', 500]].forEach(([box, key, max]) => piecePicker(box, () => s[key], max, (next) => { s[key] = next; }));
+    $('web-moulding').checked = s.heroMoulding;
+    const options = (box, list, chosen) => $(box).replaceChildren(...list.map((x) => el('option', { value: x.key, textContent: x.label, selected: x.key === chosen })));
+    options('web-style', web.frames.styles, s.heroStyle); options('web-colour', web.frames.colours, s.heroColour);
+    $('web-hero-line').value = s.heroLine;
+    $('web-words').replaceChildren(...[0, 1, 2, 3].map((i) => el('input', { type: 'text', maxLength: 30, value: s.stripWords[i] || '', style: 'max-width:150px', ariaLabel: `Big word ${i + 1}` })));
+    $('web-ticker').value = s.ticker.join(', ');
+    $('web-steps').replaceChildren(...[0, 1, 2, 3].map((i) => {
+      const step = s.steps[i] || { title: '', text: '' };
+      return el('div', { className: 'field' },
+        el('label', { className: 'muted' }, `Step ${i + 1} heading`, el('input', { type: 'text', maxLength: 80, value: step.title, id: `web-step-title-${i}` })),
+        el('label', { className: 'muted' }, `Step ${i + 1} words`, el('textarea', { maxLength: 400, rows: 3, value: step.text, id: `web-step-text-${i}`, style: 'width:100%' })));
+    }));
+    $('web-shops-title').value = s.shopsTitle; $('web-shops-text').value = s.shopsText;
+    $('web-events-title').value = s.eventsTitle; $('web-end-title').value = s.endTitle;
+    $('web-sentence').replaceChildren(...[0, 1, 2, 3, 4].map((i) => {
+      const part = s.sentence[i] || { title: '', text: '' };
+      return el('div', { className: 'row', style: 'margin-bottom:6px' },
+        el('input', { type: 'text', maxLength: 80, value: part.title, id: `web-part-title-${i}`, placeholder: 'Big words', ariaLabel: `Part ${i + 1} big words`, style: 'max-width:180px' }),
+        el('input', { type: 'text', maxLength: 400, value: part.text, id: `web-part-text-${i}`, placeholder: 'Small words under them', ariaLabel: `Part ${i + 1} small words`, style: 'flex:1;min-width:200px' }));
+    }));
+    $('web-does').value = s.does.join(', ');
+    $('web-ring').replaceChildren(...s.albums.map((name) => el('option', { value: name, textContent: name, selected: name === s.ringAlbum })));
+    $('web-chat-hello').value = s.chatHello; $('web-how-intro').value = s.howIntro;
+    webFaq();
+  }
+  function webFaq() {
+    $('web-faq').replaceChildren(...web.s.faq.map((item, i) => {
+      const q = el('input', { type: 'text', maxLength: 120, value: item.question, placeholder: 'Question', ariaLabel: `Question ${i + 1}`, style: 'width:100%' });
+      const a = el('textarea', { maxLength: 500, rows: 2, value: item.answer, placeholder: 'Answer', ariaLabel: `Answer ${i + 1}`, style: 'width:100%' });
+      q.addEventListener('input', () => { item.question = q.value; });
+      a.addEventListener('input', () => { item.answer = a.value; });
+      const out = el('button', { type: 'button', textContent: 'Remove' });
+      out.addEventListener('click', () => { web.s.faq.splice(i, 1); webFaq(); });
+      return el('div', { className: 'field' }, q, a, out);
+    }));
+    $('web-faq-add').disabled = web.s.faq.length >= 12;
+  }
+  $('web-faq-add').addEventListener('click', () => { if (web.s.faq.length < 12) { web.s.faq.push({ question: '', answer: '' }); webFaq(); } });
+  async function showWebsite() {
+    say('web-msg', '');
+    try {
+      const [out, frames] = await Promise.all([api('/v1/atelier/website'), api('/v1/atelier/frames'), items.length ? null : loadItems(), categories.length ? null : loadCategories()]);
+      web.s = out.settings; web.frames = frames;
+      $('web-banner').hidden = out.canSave; if (!out.canSave) $('web-banner').textContent = 'Saving needs migration 0006, which the server applies when it starts.';
+      $('web-save').disabled = !out.canSave; $('web-body').hidden = false;
+      webFill();
+    } catch (e) { $('web-body').hidden = true; $('web-banner').hidden = false; $('web-banner').textContent = e.message; }
+  }
+  $('web-album-add').addEventListener('click', () => { const name = $('web-album-pick').value; if (name && web.s.albums.length < 6) { web.s.albums.push(name); webAlbums(); } });
+  $('web-save').addEventListener('click', async () => {
+    const s = web.s;
+    Object.assign(s, {
+      heroMoulding: $('web-moulding').checked, heroStyle: $('web-style').value || s.heroStyle, heroColour: $('web-colour').value || s.heroColour, heroLine: $('web-hero-line').value,
+      stripWords: [...$('web-words').querySelectorAll('input')].map((i) => i.value), ticker: $('web-ticker').value.split(','),
+      steps: [0, 1, 2, 3].map((i) => ({ title: $(`web-step-title-${i}`).value, text: $(`web-step-text-${i}`).value })),
+      shopsTitle: $('web-shops-title').value, shopsText: $('web-shops-text').value, eventsTitle: $('web-events-title').value, endTitle: $('web-end-title').value,
+      sentence: [0, 1, 2, 3, 4].map((i) => ({ title: $(`web-part-title-${i}`).value, text: $(`web-part-text-${i}`).value })),
+      does: $('web-does').value.split(','), ringAlbum: $('web-ring').value || s.ringAlbum, chatHello: $('web-chat-hello').value, howIntro: $('web-how-intro').value,
+    });
+    say('web-msg', 'Saving…');
+    try { web.s = (await api('/v1/atelier/website', json('PUT', s))).settings; webFill(); say('web-msg', 'Saved. The website shows it within a minute.', 'good'); } catch (e) { say('web-msg', e.message, 'bad'); }
+  });
+
+  // ================= messages from the website chat =================
+  let msgOpen = '';
+  const chatTime = (at) => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  async function showMessages() {
+    try {
+      const list = await api('/v1/atelier/chats');
+      $('msg-banner').hidden = true;
+      const fresh = list.filter((c) => c.unread).length;
+      document.querySelectorAll('.side-messages').forEach((n) => { n.textContent = fresh ? String(fresh) : ''; });
+      $('msg-list').replaceChildren(...(list.length ? list.map((c) => {
+        const open = el('button', { type: 'button', style: 'display:block;width:100%;text-align:left;margin-bottom:6px' },
+          el('b', { textContent: c.name || c.email || 'A visitor' }), ' ', c.unread ? el('span', { className: 'badge new', textContent: 'New' }) : '', el('span', { className: 'muted', textContent: ` ${chatTime(c.lastAt)}` }),
+          el('div', { className: 'muted', textContent: c.preview }));
+        open.addEventListener('click', () => openMessage(c.id));
+        return open;
+      }) : [el('p', { className: 'muted', textContent: 'No messages yet.' })]));
+    } catch (e) { $('msg-banner').hidden = false; $('msg-banner').textContent = e.message; }
+  }
+  function drawThread(c) {
+    msgOpen = c.id;
+    $('msg-open').hidden = false;
+    $('msg-who').textContent = [c.name || 'A visitor', c.email].filter(Boolean).join(' · ');
+    $('msg-thread').replaceChildren(...c.messages.map((m) => el('div', { style: `margin:6px 0;text-align:${m.fromStaff ? 'right' : 'left'}` },
+      el('div', { className: 'badge', textContent: `${m.fromStaff ? 'Uncollos' : c.name || 'Visitor'} · ${chatTime(m.at)}` }),
+      el('div', { textContent: m.body, style: 'white-space:pre-wrap;margin-top:2px' }))));
+    $('msg-thread').scrollTop = $('msg-thread').scrollHeight;
+  }
+  async function openMessage(id) {
+    say('msg-msg', '');
+    try { drawThread(await api(`/v1/atelier/chats/${encodeURIComponent(id)}`)); $('msg-body').value = ''; showMessages(); } catch (e) { $('msg-banner').hidden = false; $('msg-banner').textContent = e.message; }
+  }
+  // New messages appear by themselves: the open page every 8 seconds, the number beside "Messages" every half minute.
+  let ticks = 0;
+  setInterval(async () => {
+    if (!session || $('app').hidden || document.hidden) return;
+    ticks += 1;
+    if (currentView() === 'messages') {
+      showMessages();
+      if (msgOpen && !$('msg-open').hidden) {
+        try {
+          const c = await api(`/v1/atelier/chats/${encodeURIComponent(msgOpen)}`);
+          // Redraw only when something arrived, so the page does not jump while an older message is being read.
+          if (c.id === msgOpen && c.messages.length !== $('msg-thread').children.length) drawThread(c);
+        } catch { /* the next tick tries again */ }
+      }
+    } else if (ticks % 4 === 1) showMessages();
+  }, 8000);
+  $('msg-reload').addEventListener('click', () => { showMessages(); if (msgOpen) openMessage(msgOpen); });
+  $('msg-send').addEventListener('click', async () => {
+    const body = $('msg-body').value.trim();
+    if (!body || !msgOpen) return;
+    $('msg-send').disabled = true;
+    try { drawThread(await api(`/v1/atelier/chats/${encodeURIComponent(msgOpen)}/reply`, json('POST', { body }))); $('msg-body').value = ''; say('msg-msg', 'Sent.', 'good'); showMessages(); }
+    catch (e) { say('msg-msg', e.message, 'bad'); }
+    $('msg-send').disabled = false;
+  });
+  $('msg-delete').addEventListener('click', async () => {
+    if (!msgOpen || !confirm('Delete this conversation? It cannot be undone.')) return;
+    try { await api(`/v1/atelier/chats/${encodeURIComponent(msgOpen)}`, { method: 'DELETE' }); msgOpen = ''; $('msg-open').hidden = true; showMessages(); } catch (e) { say('msg-msg', e.message, 'bad'); }
+  });
+
   const d3 = { frames: null, id: '', ratio: 1, uri: '', style: '', colour: '', look: { ...ANGLES.Corner, zoom: 1 }, drag: null, load: 0 };
   const svg = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));

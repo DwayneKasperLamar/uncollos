@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your account · Uncollos</title>
+<meta name="description" content="How to delete your Uncollos account and what goes with it.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="on-delete-account">
+<header class="wrap top">
+  <a class="brand" href="index.html"><img src="logo.png" alt="">Uncollos</a>
+  <button type="button" class="round" id="theme" aria-label="Switch between light and dark">◐</button>
+</header>
+
+<main class="page">
+<h1>Delete your account</h1>
+<p class="muted">Last updated 15 December 2026</p>
+<p>You can delete your Uncollos account and what goes with it.</p>
+<h2>In the app</h2>
+<p>Open <b>You</b>, then <b>Delete my account</b>, type DELETE and confirm. It happens at once.</p>
+<h2>Without the app</h2>
+<p>Write to <a href="mailto:reachus@uncollos.site">reachus@uncollos.site</a> from the email address of your account and ask us to delete it.</p>
+<h2>What is removed</h2>
+<p>Your sign-in, saved addresses, notifications, alert settings, your name on certificates, and a store application that was never approved.</p>
+<h2>What is kept</h2>
+<p>Records of orders and tickets you paid for, because a business must keep them.</p>
+</main>
+
+<div class="loop" id="loop"><button type="button" class="loop-btn" data-chat>Write to us</button></div>
+<footer class="wrap">
+  <a class="brand" href="index.html">Uncollos</a>
+  <a href="contact.html">Contact us</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="terms.html">Terms</a>
+  <a href="delete-account.html">Delete your account</a>
+  <span>Write to us: <a href="mailto:reachus@uncollos.site">reachus@uncollos.site</a></span>
+  <span>Report a picture or listing: <a href="mailto:content@uncollos.site">content@uncollos.site</a></span>
+</footer>
+
+<nav class="dock" aria-label="Sections">
+  <a class="dock-home" href="index.html" aria-label="Home"><img src="logo.png" alt=""></a>
+  <a href="albums.html">Albums</a>
+  <a href="how.html">How</a>
+  <a href="events.html">Events</a>
+  <button type="button" class="dock-chat" data-chat>Chat</button>
+  <span class="dock-app">Android &amp; iPhone <span class="soon">Soon</span></span>
+</nav>
+
+<dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+  <button type="button" class="v-close" id="v-close" aria-label="Close">✕</button>
+  <button type="button" class="v-arrow prev" id="v-prev" aria-label="Previous piece">‹</button>
+  <div class="stage viewer-stage" id="viewer-stage"></div>
+  <button type="button" class="v-arrow next" id="v-next" aria-label="Next piece">›</button>
+  <div class="v-words"><b id="viewer-title"></b><span id="viewer-album"></span></div>
+</dialog>
+
+<script src="content.js"></script>
+<script src="frame3d.js"></script>
+<script src="core.js"></script>
+<script src="sections.js"></script>
+<script src="fx.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>

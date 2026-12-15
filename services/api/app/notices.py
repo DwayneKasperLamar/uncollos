@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from app import db
+from app import db, team
 from app.catalogue import Camel
 
 log = logging.getLogger("uncollos.notices")
@@ -114,10 +114,27 @@ def mark_read(user_id: str) -> None:
         db.upsert("notice_reads", {"user_id": user_id, "read_at": datetime.now(timezone.utc).isoformat()}, "user_id")
 
 
-def keep_token(user_id: str, token: str, platform: str) -> None:
+def keep_token(user_id: str, token: str, platform: str, email: str = "") -> None:
     if not db.table_exists("push_tokens"):
         return
-    db.upsert("push_tokens", {"token": token, "user_id": user_id, "platform": platform, "updated_at": datetime.now(timezone.utc).isoformat()}, "token")
+    row = {"token": token, "user_id": user_id, "platform": platform, "updated_at": datetime.now(timezone.utc).isoformat()}
+    if db.column_exists("push_tokens", "email"):  # added by migration 0026: it is how the team's phones are found
+        row["email"] = email.strip().lower()
+    db.upsert("push_tokens", row, "token")
+
+
+def push_staff(title: str, body: str, data: dict) -> int:
+    """An alert on the phones of everyone on the team now. Never raises; returns how many Expo accepted."""
+    try:
+        if not db.table_exists("push_tokens") or not db.column_exists("push_tokens", "email"):
+            return 0
+        staff = team.staff_emails()
+        rows = db.select("push_tokens", {"select": "token,email", "email": "neq.", "limit": "1000"})
+        tokens = [r["token"] for r in rows if (r.get("email") or "").lower() in staff]
+        return _send(tokens, title, body, data) if tokens else 0
+    except Exception:  # noqa: BLE001 - see the module note
+        log.warning("could not alert the team")
+        return 0
 
 
 def drop_token(user_id: str, token: str) -> None:

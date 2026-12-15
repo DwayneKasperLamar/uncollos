@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · Uncollos</title>
+<meta name="description" content="From the app to your wall: pick, frame, delivery and proof.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="on-how">
+<header class="wrap top">
+  <a class="brand" href="index.html"><img src="logo.png" alt="">Uncollos</a>
+  <button type="button" class="round" id="theme" aria-label="Switch between light and dark">◐</button>
+</header>
+
+<main>
+<section class="wrap intro">
+  <h1>How it works</h1>
+  <p class="reveal" id="reveal"></p>
+  <i class="sticker s-intro" data-sticker="ticket"></i>
+</section>
+
+<section class="wrap how" id="how">
+  <article class="step" style="--i:0">
+    <div class="step-text">
+      <div class="step-tag"><i>1</i>Pick a piece</div>
+      <h3 data-step="0" data-part="title"></h3>
+      <p class="muted" data-step="0" data-part="text"></p>
+    </div>
+    <div class="step-art fan" id="fan"></div>
+  </article>
+
+  <article class="step" style="--i:1">
+    <div class="step-text">
+      <div class="step-tag"><i>2</i>Make it yours</div>
+      <h3 data-step="1" data-part="title"></h3>
+      <p class="muted" data-step="1" data-part="text"></p>
+      <div class="pickers">
+        <div class="chips" id="style-chips" role="group" aria-label="Frame style"></div>
+        <div class="chips" id="colour-chips" role="group" aria-label="Frame colour"></div>
+      </div>
+    </div>
+    <div class="step-art"><div class="stage print-stage" id="print-stage" role="img" aria-label="A print in the frame style and colour you pick"></div></div>
+  </article>
+
+  <article class="step" style="--i:2">
+    <div class="step-text">
+      <div class="step-tag"><i>3</i>Delivery</div>
+      <h3 data-step="2" data-part="title"></h3>
+      <p class="muted" data-step="2" data-part="text"></p>
+      <ul class="areas" id="areas"></ul>
+    </div>
+    <div class="step-art"><div class="code"><span>Your delivery code</span><strong>0000</strong><span>Example</span></div></div>
+  </article>
+
+  <article class="step" style="--i:3">
+    <div class="step-text">
+      <div class="step-tag"><i>4</i>Proof</div>
+      <h3 data-step="3" data-part="title"></h3>
+      <p class="muted" data-step="3" data-part="text"></p>
+    </div>
+    <div class="step-art">
+      <div class="cert">
+        <div class="cert-art" id="cert-art"></div>
+        <dl>
+          <div><dt>Artist</dt><dd>Uncollos</dd></div>
+          <div><dt>Copy</dt><dd>No. 2 of 5</dd></div>
+          <div><dt>Owner</dt><dd>Private</dd></div>
+        </dl>
+        <small>Example certificate</small>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="wrap faq">
+  <h2>Questions</h2>
+  <div id="faq"></div>
+  <button type="button" class="btn" data-chat>Ask us something else</button>
+  <i class="sticker s-faq" data-sticker="thumb"></i>
+</section>
+</main>
+
+<div class="loop" id="loop"><button type="button" class="loop-btn" data-chat>Write to us</button></div>
+<footer class="wrap">
+  <a class="brand" href="index.html">Uncollos</a>
+  <a href="contact.html">Contact us</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="terms.html">Terms</a>
+  <a href="delete-account.html">Delete your account</a>
+  <span>Write to us: <a href="mailto:reachus@uncollos.site">reachus@uncollos.site</a></span>
+  <span>Report a picture or listing: <a href="mailto:content@uncollos.site">content@uncollos.site</a></span>
+</footer>
+
+<nav class="dock" aria-label="Sections">
+  <a class="dock-home" href="index.html" aria-label="Home"><img src="logo.png" alt=""></a>
+  <a href="albums.html">Albums</a>
+  <a href="how.html" aria-current="page">How</a>
+  <a href="events.html">Events</a>
+  <button type="button" class="dock-chat" data-chat>Chat</button>
+  <span class="dock-app">Android &amp; iPhone <span class="soon">Soon</span></span>
+</nav>
+
+<dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+  <button type="button" class="v-close" id="v-close" aria-label="Close">✕</button>
+  <button type="button" class="v-arrow prev" id="v-prev" aria-label="Previous piece">‹</button>
+  <div class="stage viewer-stage" id="viewer-stage"></div>
+  <button type="button" class="v-arrow next" id="v-next" aria-label="Next piece">›</button>
+  <div class="v-words"><b id="viewer-title"></b><span id="viewer-album"></span></div>
+</dialog>
+
+<script src="content.js"></script>
+<script src="frame3d.js"></script>
+<script src="core.js"></script>
+<script src="sections.js"></script>
+<script src="fx.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>

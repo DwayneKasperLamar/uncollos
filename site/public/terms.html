@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms · Uncollos</title>
+<meta name="description" content="The terms for buying from Uncollos.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="on-terms">
+<header class="wrap top">
+  <a class="brand" href="index.html"><img src="logo.png" alt="">Uncollos</a>
+  <button type="button" class="round" id="theme" aria-label="Switch between light and dark">◐</button>
+</header>
+
+<main class="page">
+<h1>Terms</h1>
+<p class="muted">Last updated 15 December 2026</p>
+<p>These are the terms for buying from Uncollos.</p>
+<h2>Art and editions</h2>
+<p>Each piece is made in a limited number of copies. One person may buy one copy of a piece. When every copy is sold, the piece is not sold again.</p>
+<h2>Prices and payment</h2>
+<p>Prices are in naira. The total you are shown before paying, delivery included, is what you pay. Payment is taken by Paystack, and an order counts once Paystack confirms the money.</p>
+<h2>Delivery</h2>
+<p>Delivery is by Goyar. The time shown when you pay is our best estimate. Give an address and phone number where the rider can reach you, and share your delivery code only with the rider at your door.</p>
+<h2>Event tickets</h2>
+<p>A ticket admits one person to the event named on it. Keep its code private: whoever shows it first may be let in.</p>
+<h2>Partner stores</h2>
+<p>A partner store sells the pieces it holds at its own price, and you pay the store. The store is responsible for that sale.</p>
+<h2>Pictures and listings</h2>
+<p>If you see a picture or a store listing that should not be here, write to <a href="mailto:content@uncollos.site">content@uncollos.site</a>.</p>
+<h2>Contact</h2>
+<p>Write to <a href="mailto:reachus@uncollos.site">reachus@uncollos.site</a>.</p>
+</main>
+
+<div class="loop" id="loop"><button type="button" class="loop-btn" data-chat>Write to us</button></div>
+<footer class="wrap">
+  <a class="brand" href="index.html">Uncollos</a>
+  <a href="contact.html">Contact us</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="terms.html">Terms</a>
+  <a href="delete-account.html">Delete your account</a>
+  <span>Write to us: <a href="mailto:reachus@uncollos.site">reachus@uncollos.site</a></span>
+  <span>Report a picture or listing: <a href="mailto:content@uncollos.site">content@uncollos.site</a></span>
+</footer>
+
+<nav class="dock" aria-label="Sections">
+  <a class="dock-home" href="index.html" aria-label="Home"><img src="logo.png" alt=""></a>
+  <a href="albums.html">Albums</a>
+  <a href="how.html">How</a>
+  <a href="events.html">Events</a>
+  <button type="button" class="dock-chat" data-chat>Chat</button>
+  <span class="dock-app">Android &amp; iPhone <span class="soon">Soon</span></span>
+</nav>
+
+<dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+  <button type="button" class="v-close" id="v-close" aria-label="Close">✕</button>
+  <button type="button" class="v-arrow prev" id="v-prev" aria-label="Previous piece">‹</button>
+  <div class="stage viewer-stage" id="viewer-stage"></div>
+  <button type="button" class="v-arrow next" id="v-next" aria-label="Next piece">›</button>
+  <div class="v-words"><b id="viewer-title"></b><span id="viewer-album"></span></div>
+</dialog>
+
+<script src="content.js"></script>
+<script src="frame3d.js"></script>
+<script src="core.js"></script>
+<script src="sections.js"></script>
+<script src="fx.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>
