@@ -3,16 +3,16 @@
 @font-face { font-family: 'Epilogue'; font-style: italic; font-weight: 100 900; font-display: swap; src: url(fonts/epilogue-italic.ttf) format('truetype'); }
 
 :root {
-  --bg: #F7F7F5; --ink: #0B0B0C; --muted: #64646A; --line: #E1E1DD; --card: #FFFFFF; --soft: #EDEDEA;
+  --bg: #F7F7F5; --ink: #0B0B0C; --muted: #6B6B70; --line: #E1E1DD; --card: #FFFFFF; --soft: #EDEDEA;
   --accent: #FFC107; --on: #0B0B0C; --ledge: #D5D5D0;
   --pink: #E6007E; --blue: #2436C9; --red: #E8442E; --green: #6F8F12; --lime: #D9FF3F;
   --body: 'Epilogue', system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #0B0B0C; --ink: #F5F5F5; --muted: #A0A0A6; --line: #2A2A2E; --card: #151517; --soft: #1D1D20; --ledge: #3A3A40; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --bg: #0B0B0C; --ink: #F5F5F5; --muted: #9B9BA1; --line: #2A2A2E; --card: #151517; --soft: #1D1D20; --ledge: #3A3A40; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --bg: #0B0B0C; --ink: #F5F5F5; --muted: #A0A0A6; --line: #2A2A2E; --card: #151517; --soft: #1D1D20; --ledge: #3A3A40; color-scheme: dark; }
+:root[data-theme="dark"] { --bg: #0B0B0C; --ink: #F5F5F5; --muted: #9B9BA1; --line: #2A2A2E; --card: #151517; --soft: #1D1D20; --ledge: #3A3A40; color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; overflow-x: clip; scroll-padding-top: 16px; }

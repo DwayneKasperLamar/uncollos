@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncollos app screens</title>
+<meta name="claude:search" content="Phone mock-ups of the Uncollos framed art app. Screens for buying art, event tickets and staff messages, shown in phone frames with a dark and light switch. Also a mockup gallery or screen tour of the app.">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Epilogue:wght@500;700;850&display=swap');
+  :root { --bg: #F7F7F5; --ink: #0B0B0C; --muted: #5F5F65; --line: #E1E1DD; --soft: #EDEDEA; --accent: #FFC107; } /* layout: rows of phones by job */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0B0B0C; --ink: #F5F5F5; --muted: #A0A0A6; --line: #2A2A2E; --soft: #1D1D20; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0B0B0C; --ink: #F5F5F5; --muted: #A0A0A6; --line: #2A2A2E; --soft: #1D1D20; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 500 15px/1.5 'Epilogue', system-ui, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-weight: 850; font-size: clamp(2rem, 6vw, 3.4rem); letter-spacing: -.035em; line-height: 1; margin: 0 0 12px; }
+  h2 { font-weight: 850; font-size: 1.5rem; letter-spacing: -.02em; margin: 44px 0 16px; }
+  header p { max-width: 62ch; color: var(--muted); margin: 0 0 18px; }
+  .switch { display: inline-flex; gap: 8px; }
+  button { font: 700 14px/1 'Epilogue', system-ui, sans-serif; border: 1px solid var(--line); background: var(--soft); color: var(--ink); border-radius: 999px; padding: 11px 18px; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0B0B0C; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 22px; }
+  figure { margin: 0; max-width: 300px; width: 100%; justify-self: center; }
+  .phone { background: #16161A; border: 2px solid #3A3A40; border-radius: 40px; padding: 9px; }
+  .phone img { display: block; width: 100%; height: auto; border-radius: 30px; }
+  figcaption { padding: 10px 6px 0; }
+  figcaption b { display: block; font-weight: 850; }
+  figcaption span { color: var(--muted); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>The app on a phone</h1>
+  <p>Captured on 15 December 2026 from the app's own code, running in a browser at phone size with the live catalogue, set in Epilogue. The two events, the visitor and the sign-in are examples made for these pictures. A real phone adds its status bar and blurs behind the buttons.</p>
+  <div class="switch" role="group" aria-label="Screens shown"><button type="button" data-set="dark" aria-pressed="true">Dark screens</button><button type="button" data-set="light" aria-pressed="false">Light screens</button></div>
+</header>
+<section><h2>Buying</h2><div class="row">
+<figure><div class="phone"><picture><img data-shot="home" src="dark-home.jpg" alt="Home screen" width="585" height="1266"></picture></div><figcaption><b>Home</b><span>The room photos, then events, then new art.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="home-events" src="dark-home-events.jpg" alt="Events on Home screen" width="585" height="1266"></picture></div><figcaption><b>Events on Home</b><span>Each event shows the banner staff attach to it.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="art" src="dark-art.jpg" alt="Art screen" width="585" height="1266"></picture></div><figcaption><b>Art</b><span>Every piece, with filters by category.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="piece" src="dark-piece.jpg" alt="A piece screen" width="585" height="1266"></picture></div><figcaption><b>A piece</b><span>Edition count, what is left, and the price from the server.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="search" src="dark-search.jpg" alt="Search screen" width="585" height="1266"></picture></div><figcaption><b>Search</b><span>Search, or browse by category.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="albums" src="dark-albums.jpg" alt="Categories screen" width="585" height="1266"></picture></div><figcaption><b>Categories</b><span>All albums and categories.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="saved" src="dark-saved.jpg" alt="Saved screen" width="585" height="1266"></picture></div><figcaption><b>Saved</b><span>Empty until something is bookmarked.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="cart" src="dark-cart.jpg" alt="Cart screen" width="585" height="1266"></picture></div><figcaption><b>Cart</b><span>Empty until something is added.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="you" src="dark-you.jpg" alt="You screen" width="585" height="1266"></picture></div><figcaption><b>You</b><span>Orders, tickets, addresses and account.</span></figcaption></figure>
+</div></section>
+<section><h2>Events</h2><div class="row">
+<figure><div class="phone"><picture><img data-shot="events" src="dark-events.jpg" alt="Events and tickets screen" width="585" height="1266"></picture></div><figcaption><b>Events and tickets</b><span>Banner, date, place and starting price.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="event" src="dark-event.jpg" alt="One event screen" width="585" height="1266"></picture></div><figcaption><b>One event</b><span>Ticket types and how many are left.</span></figcaption></figure>
+</div></section>
+<section><h2>Staff</h2><div class="row">
+<figure><div class="phone"><picture><img data-shot="staff" src="dark-staff.jpg" alt="Atelier screen" width="585" height="1266"></picture></div><figcaption><b>Atelier</b><span>Numbers are blank here: no staff sign-in was used.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="messages" src="dark-messages.jpg" alt="Website messages screen" width="585" height="1266"></picture></div><figcaption><b>Website messages</b><span>New chats from uncollos.site land here.</span></figcaption></figure>
+<figure><div class="phone"><picture><img data-shot="message" src="dark-message.jpg" alt="A conversation screen" width="585" height="1266"></picture></div><figcaption><b>A conversation</b><span>Answer in the chat, or by email.</span></figcaption></figure>
+</div></section>
+</main>
+<script>
+  document.querySelectorAll('[data-set]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-set]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      document.querySelectorAll('img[data-shot]').forEach(function (i) { i.src = b.dataset.set + '-' + i.dataset.shot + '.jpg'; });
+    });
+  });
+</script>
+</body>
+</html>
