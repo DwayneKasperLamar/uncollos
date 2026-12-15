@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { Group, Row } from '@/components/Settings';
 import { Page, Pill, useIsSuper, useMe } from '@/components/StaffUI';
 import { Note, Text, tap } from '@/components/ui';
-import { getDashboard, getPieces, type Dashboard } from '@/lib/staff';
+import { getChats, getDashboard, getPieces, type Dashboard } from '@/lib/staff';
 import { useTheme } from '@/lib/theme';
 
 function Count({ n, label, path, c, go }: { n: number | undefined; label: string; path?: string; c: ReturnType<typeof useTheme>['c']; go: (p: string) => () => void }) {
@@ -29,8 +29,10 @@ export default function Atelier() {
   const isSuper = useIsSuper();
   const [dash, setDash] = useState<Dashboard | null>(null);
   const [unpriced, setUnpriced] = useState<number | null>(null);
+  const [waiting, setWaiting] = useState(0);
   useFocusEffect(useCallback(() => {
     getDashboard().then(setDash).catch(() => setDash(null));
+    getChats().then((list) => setWaiting(list.filter((m) => m.unread).length)).catch(() => setWaiting(0));
     getPieces().then((list) => setUnpriced(list.filter((p) => p.kind === 'print' && p.priced === false).length)).catch(() => setUnpriced(null));
   }, []));
   const go = (path: string) => () => router.push(path as Href);
@@ -78,6 +80,7 @@ export default function Atelier() {
 
       <Title>People and system</Title>
       <Group>
+        <Row icon="bell" label="Website messages" hint={hint(waiting)} onPress={go('/atelier/messages')} />
         {isSuper ? <Row icon="user" label="Team" onPress={go('/atelier/team')} /> : null}
         <Row icon="eye" label="Logs" hint={isSuper ? 'Activity, errors' : 'Activity'} onPress={go('/atelier/logs')} last />
       </Group>

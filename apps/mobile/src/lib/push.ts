@@ -1,6 +1,8 @@
 // Phone alerts: tells the server how to reach this phone. It asks for nothing and shows nothing; if the person said no, or the
 // app was built without its Firebase file, it quietly does nothing and the server simply has no phone to alert.
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
+import { router, type Href } from 'expo-router';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { BASE_URL, staffCall } from './http';
@@ -28,4 +30,21 @@ export async function forgetPhone() {
   const token = kept;
   kept = null;
   await staffCall('POST', '/v1/me/push-token/forget', { token, platform: Platform.OS }).catch(() => {});
+}
+
+/** Tapping an alert that carries a screen of ours (data.url, starting with "/") opens it, whether the app was open or closed. */
+export function useAlertTaps(on: boolean) {
+  useEffect(() => {
+    if (!on || Platform.OS === 'web') return;
+    const open = (response: Notifications.NotificationResponse) => {
+      const url = response.notification.request.content.data?.url;
+      if (typeof url !== 'string' || !url.startsWith('/')) return;
+      Notifications.clearLastNotificationResponse();
+      router.push(url as Href);
+    };
+    const last = Notifications.getLastNotificationResponse();
+    if (last) open(last);
+    const listening = Notifications.addNotificationResponseReceivedListener(open);
+    return () => listening.remove();
+  }, [on]);
 }

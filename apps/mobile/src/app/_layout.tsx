@@ -4,8 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useFonts, WorkSans_500Medium, WorkSans_600SemiBold, WorkSans_700Bold, WorkSans_800ExtraBold, WorkSans_900Black } from '@expo-google-fonts/work-sans';
-import { registerPhone } from '@/lib/push';
+import { useFonts, Epilogue_500Medium, Epilogue_600SemiBold, Epilogue_700Bold, Epilogue_800ExtraBold, Epilogue_900Black } from '@expo-google-fonts/epilogue';
+import { registerPhone, useAlertTaps } from '@/lib/push';
 import { StoreProvider, useStore } from '@/lib/store';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 
@@ -17,6 +17,7 @@ function Routes() {
   // Wait until the saved sign-in is read, or a signed-in person would flash the welcome screen first.
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
   useEffect(() => { if (signedIn) void registerPhone(); }, [signedIn]);
+  useAlertTaps(ready && signedIn);
   if (!ready) return null;
   return (
     <>
@@ -56,7 +57,7 @@ function Routes() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ WorkSans_500Medium, WorkSans_600SemiBold, WorkSans_700Bold, WorkSans_800ExtraBold, WorkSans_900Black });
+  const [fontsLoaded] = useFonts({ Epilogue_500Medium, Epilogue_600SemiBold, Epilogue_700Bold, Epilogue_800ExtraBold, Epilogue_900Black });
   if (!fontsLoaded) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

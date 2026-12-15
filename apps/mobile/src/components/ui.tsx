@@ -6,7 +6,7 @@ import { useTheme } from '@/lib/theme';
 import type { ColorName } from '@/lib/tokens';
 import { radius } from '@/lib/tokens';
 
-const FONT = { 500: 'WorkSans_500Medium', 600: 'WorkSans_600SemiBold', 700: 'WorkSans_700Bold', 800: 'WorkSans_800ExtraBold', 900: 'WorkSans_900Black' } as const;
+const FONT = { 500: 'Epilogue_500Medium', 600: 'Epilogue_600SemiBold', 700: 'Epilogue_700Bold', 800: 'Epilogue_800ExtraBold', 900: 'Epilogue_900Black' } as const;
 
 type TextProps = { children: ReactNode; size?: number; weight?: keyof typeof FONT; color?: ColorName; style?: StyleProp<TextStyle>; lines?: number; align?: 'left' | 'center' | 'right'; accessibilityRole?: 'header' | 'link' | 'text' };
 

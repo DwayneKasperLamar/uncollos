@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/work-sans": "^0.4.2",
+    "@expo-google-fonts/epilogue": "^0.4.2",
     "@expo/ui": "~58.1.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^17.0.0",

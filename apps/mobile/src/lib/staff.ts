@@ -195,3 +195,11 @@ export async function uploadVideo(file: Chosen, title: string, about: string, pu
 
 // ---- A banner's own photo
 export const uploadBlockPhoto = (id: string, file: Chosen) => staffCall<HomeAnswer>('POST', `/v1/atelier/home/${encodeURIComponent(id)}/photo`, fileForm(file));
+
+// ---- Messages from the chat on uncollos.site
+export type Chat = { id: string; name: string; email: string; unread: boolean; lastAt: string; preview: string };
+export type ChatDetail = Chat & { messages: { fromStaff: boolean; body: string; at: string }[] };
+export const getChats = () => staffCall<Chat[]>('GET', '/v1/atelier/chats');
+export const getChat = (id: string) => staffCall<ChatDetail>('GET', `/v1/atelier/chats/${encodeURIComponent(id)}`);
+export const answerChat = (id: string, body: string) => staffCall<ChatDetail>('POST', `/v1/atelier/chats/${encodeURIComponent(id)}/reply`, { body });
+export const deleteChat = (id: string) => staffCall<{ ok: boolean }>('DELETE', `/v1/atelier/chats/${encodeURIComponent(id)}`);
