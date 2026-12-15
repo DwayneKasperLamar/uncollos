@@ -1,4 +1,4 @@
-"""The Atelier's Users page: who has signed up, read from Supabase's sign-in records (faked here). Staff only; nothing is changed."""
+"""The Atelier's Users page: who has signed up, read from Supabase's sign-in records (faked here), and deleting a person. Super admins only."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -6,6 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app import accounts, audit
 from app.deps import auth
 from app.main import app
 from app.routers import atelier_users
@@ -94,3 +95,50 @@ def test_no_count_header_still_gives_a_sensible_total(staff):
     _, reply = staff
     reply[0] = Reply(headers={})
     assert client.get("/v1/atelier/users", headers=STAFF).json()["total"] == 3
+
+
+
+# ---- deleting a person
+
+@pytest.fixture
+def removal(staff, monkeypatch):
+    """Supabase knows u-old, and deleting is recorded instead of done."""
+    done, logged = [], []
+    monkeypatch.setattr(atelier_users.httpx, "get", lambda url, **k: Reply(body=next((u for u in RAW if url.endswith(u["id"])), {}), status=200 if any(url.endswith(u["id"]) for u in RAW) else 404))
+    monkeypatch.setattr(accounts, "_delete_sign_in", lambda user_id: done.append(user_id))
+    monkeypatch.setattr(accounts.db, "table_exists", lambda name: False)
+    monkeypatch.setattr(audit, "record", lambda user, action, target_type="", label="", detail=None: logged.append((user.email, action, target_type, label)))
+    return done, logged
+
+
+def test_a_super_admin_deletes_a_person_by_typing_their_email(removal):
+    done, logged = removal
+    r = client.request("DELETE", "/v1/atelier/users/u-old", json={"email": " OLD@example.com "}, headers=STAFF)
+    assert r.status_code == 204 and done == ["u-old"]
+    assert logged == [("boss@uncollos.test", "Deleted a user account", "user", "old@example.com")]
+
+
+def test_a_wrong_email_deletes_nothing(removal):
+    done, logged = removal
+    r = client.request("DELETE", "/v1/atelier/users/u-old", json={"email": "someone@else.com"}, headers=STAFF)
+    assert r.status_code == 422 and done == [] and logged == []
+
+
+def test_team_members_and_yourself_are_not_deleted(removal):
+    done, _ = removal
+    team = client.request("DELETE", "/v1/atelier/users/u-boss", json={"email": "boss@uncollos.test"}, headers=STAFF)
+    assert team.status_code == 409 and "Team page" in team.json()["detail"]
+    me = client.request("DELETE", "/v1/atelier/users/s1", json={"email": "boss@uncollos.test"}, headers=STAFF)
+    assert me.status_code == 409 and done == []
+
+
+def test_someone_already_gone_is_told_so_without_looking_like_a_stranger(removal):
+    r = client.request("DELETE", "/v1/atelier/users/nobody", json={"email": "x@y.com"}, headers=STAFF)
+    assert r.status_code == 409 and "not there any more" in r.json()["detail"]
+
+
+def test_strangers_cannot_delete(removal):
+    done, _ = removal
+    assert client.request("DELETE", "/v1/atelier/users/u-old", json={"email": "old@example.com"}).status_code == 404
+    assert client.request("DELETE", "/v1/atelier/users/u-old", json={"email": "old@example.com"}, headers={"Authorization": "Bearer nonsense"}).status_code == 404
+    assert done == []

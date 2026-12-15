@@ -1,4 +1,5 @@
-"""Who has signed up, for staff (the Atelier's Users page). Read only: nothing here changes or removes a person.
+"""Who has signed up, for super admins (the Atelier's Users page), and deleting a person.
+Deleting does what the person's own "Delete my account" does (app/accounts.py): the sign-in and personal records go, paid orders are kept.
 The list comes from Supabase's own sign-in records (its Admin API, with the server-only key), so there is no second copy of anyone."""
 
 import logging
@@ -6,11 +7,12 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 
 from app.catalogue import Camel
-from app import team
+from app import accounts, audit, team
 from app.config import settings
-from app.deps.auth import require_staff, require_super
+from app.deps.auth import CurrentUser, require_super
 
 log = logging.getLogger("uncollos.atelier.users")
 router = APIRouter(prefix="/v1/atelier", tags=["atelier"], dependencies=[Depends(require_super)], include_in_schema=False)
@@ -79,3 +81,31 @@ def list_people(page: int = Query(1, ge=1, le=10000), per_page: int = Query(50, 
     total = max(total, (page - 1) * per_page + len(people))
     week_ago = datetime.now(timezone.utc) - timedelta(days=7)
     return PeoplePage(total=total, page=page, per_page=per_page, new_this_week=sum(1 for p in people if _when(p.created_at) >= week_ago), people=people)
+
+
+class Removal(BaseModel):
+    email: str  # typed by the super admin to show they mean this person
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def delete_person(user_id: str, body: Removal, user: CurrentUser = Depends(require_super)) -> None:
+    """Deletes one person's account. The email must be typed exactly as the person has it. Team members are refused: remove them from the team first."""
+    if user_id == user.user_id:
+        raise HTTPException(status_code=409, detail="You cannot delete your own account here.")
+    try:
+        resp = httpx.get(f"{settings.supabase_url}/auth/v1/admin/users/{user_id}", timeout=10,
+                         headers={"apikey": settings.supabase_service_key, "Authorization": f"Bearer {settings.supabase_service_key}"})
+    except httpx.HTTPError as exc:
+        log.error("sign-in records unreachable: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Could not reach the sign-in records. Try again.")
+    if resp.status_code == 404:  # not a 404 to the page: the Atelier reads those as "you are not staff"
+        raise HTTPException(status_code=409, detail="That person is not there any more. Reload the list.")
+    if resp.status_code != 200:
+        log.error("sign-in records refused a lookup (%s)", resp.status_code)
+        raise HTTPException(status_code=503, detail="Could not read that person. Try again.")
+    found = resp.json() if isinstance(resp.json(), dict) else {}
+    email = (found.get("email") or "").strip().lower()
+    if not email or body.email.strip().lower() != email:
+        raise HTTPException(status_code=422, detail="That is not their email. Nothing was deleted.")
+    accounts.delete(user_id, email, by_staff=True)
+    audit.record(user, "Deleted a user account", "user", email)

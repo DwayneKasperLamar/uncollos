@@ -16,6 +16,21 @@
   const json = (method, data) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+  // Light or dark: follows the computer until someone presses the Theme button; the choice is kept in this browser.
+  const THEME_KEY = 'uncollos.atelier.theme', THEMES = ['auto', 'light', 'dark'];
+  function applyTheme(t) {
+    if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+    document.querySelectorAll('.theme-btn').forEach((b) => { b.textContent = `Theme: ${t[0].toUpperCase()}${t.slice(1)}`; });
+  }
+  let theme = 'auto';
+  try { const kept = localStorage.getItem(THEME_KEY); if (THEMES.includes(kept)) theme = kept; } catch { /* storage blocked: follow the computer */ }
+  applyTheme(theme);
+  document.querySelectorAll('.theme-btn').forEach((b) => b.addEventListener('click', () => {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* not kept, still applied */ }
+    applyTheme(theme);
+  }));
+
   let session = null;
   try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch { session = null; }
   let categories = [];   // { id, name, sortOrder, isPublished }
@@ -1207,20 +1222,37 @@
   });
 
   // ================= users =================
-  // Everyone who has signed up, newest first, 50 at a time. Read only.
+  // Everyone who has signed up, newest first, 50 at a time. A super admin can delete a person (type their email to confirm).
   let people = [], peoplePage = 0, peopleTotal = 0;
   const when = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never');
+  function deleteButton(p) {
+    const b = el('button', { className: 'small', type: 'button', textContent: 'Delete', ariaLabel: `Delete ${p.email || 'this person'}` });
+    if (p.staff || !p.email) { b.disabled = true; b.title = p.staff ? 'On the team. Remove them from the Team page first.' : 'No email to confirm with.'; }
+    b.addEventListener('click', () => removePerson(p));
+    return b;
+  }
+  async function removePerson(p) {
+    const typed = prompt(`Delete ${p.name || p.email} for good?\n\nTheir sign-in, saved addresses and alerts are removed. Orders they paid for are kept. This cannot be undone.\n\nType their email to confirm:\n${p.email}`);
+    if (typed === null) return;
+    try {
+      await api(`/v1/atelier/users/${encodeURIComponent(p.id)}`, json('DELETE', { email: typed.trim() }));
+      people = people.filter((o) => o.id !== p.id); peopleTotal = Math.max(0, peopleTotal - 1);
+      renderUsers();
+      say('us-msg', `${p.email} was deleted. Their paid orders are kept.`, 'good');
+    } catch (e) { say('us-msg', e.message, 'bad'); }
+  }
   function renderUsers() {
     const q = $('us-q').value.trim().toLowerCase();
     const shown = people.filter((p) => !q || `${p.name || ''} ${p.email || ''}`.toLowerCase().includes(q));
     $('us-count').textContent = `${plural(peopleTotal, 'person', 'people')} signed up`;
-    const head = ['Person', 'Signed up with', 'Joined', 'Last in', 'Email'].map((t) => el('b', { className: 'muted', textContent: t }));
+    const head = ['Person', 'Signed up with', 'Joined', 'Last in', 'Email', ''].map((t) => el('b', { className: 'muted', textContent: t }));
     const rows = shown.flatMap((p) => [
       el('span', {}, el('b', { textContent: p.name || p.email || 'No email' }), p.name && p.email ? el('div', { className: 'muted', textContent: p.email }) : '', p.staff ? el('span', { className: 'badge live', textContent: 'Staff' }) : ''),
       el('span', { textContent: p.signedUpWith }), el('span', { textContent: when(p.createdAt) }), el('span', { textContent: when(p.lastSignInAt) }),
-      el('span', { className: p.emailConfirmed ? 'good' : 'muted', textContent: p.emailConfirmed ? 'Confirmed' : 'Not confirmed' })]);
+      el('span', { className: p.emailConfirmed ? 'good' : 'muted', textContent: p.emailConfirmed ? 'Confirmed' : 'Not confirmed' }),
+      deleteButton(p)]);
     const grid = $('us-grid');
-    grid.style.gridTemplateColumns = 'minmax(180px,2fr) repeat(4,minmax(90px,1fr))';
+    grid.style.gridTemplateColumns = 'minmax(180px,2fr) repeat(4,minmax(90px,1fr)) 80px';
     grid.replaceChildren(...head, ...(rows.length ? rows : []));
     if (!rows.length) grid.replaceChildren(el('p', { className: 'empty', style: 'grid-column:1/-1', textContent: people.length ? 'Nobody matches that.' : 'Nobody has signed up yet.' }));
     $('us-more').hidden = people.length >= peopleTotal;

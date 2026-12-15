@@ -27,12 +27,15 @@ def _delete_sign_in(user_id: str) -> None:
         raise HTTPException(status_code=503, detail="Could not finish deleting. Try again.")
 
 
-def delete(user_id: str, email: str | None) -> None:
+def delete(user_id: str, email: str | None, by_staff: bool = False) -> None:
+    """`by_staff`: a super admin is deleting someone else's account, so the refusals are worded for them."""
     if email and team.role_of(email.lower()):
-        raise HTTPException(status_code=409, detail="You are on the Uncollos team. Ask to be removed from the team first.")
+        raise HTTPException(status_code=409, detail="They are on the Uncollos team. Remove them from the Team page first." if by_staff
+                            else "You are on the Uncollos team. Ask to be removed from the team first.")
     store = stores.mine(user_id) if db.table_exists("stores") else None
     if store and store["status"] == "partner":
-        raise HTTPException(status_code=409, detail="You run a partner store. Write to us to close the store first.")
+        raise HTTPException(status_code=409, detail="They run a partner store. Close the store first." if by_staff
+                            else "You run a partner store. Write to us to close the store first.")
     if db.table_exists("artwork_copies"):
         forget = {"show_owner": False, "owner_name": ""} if db.column_exists("artwork_copies", "show_owner") else {}
         db.update("artwork_copies", {"user_id": f"eq.{user_id}"}, {"user_id": None, **forget})

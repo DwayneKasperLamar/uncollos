@@ -7,8 +7,10 @@
 <meta name="color-scheme" content="dark light">
 <title>Uncollos Atelier</title>
 <style>
-  :root { color-scheme: dark light; --bg:#0B0B0C; --side:#101012; --card:#151517; --soft:#1D1D20; --line:#2A2A2E; --ink:#F5F5F5; --muted:#9B9BA1; --accent:#FFC107; --on-accent:#0B0B0C; --bad:#FF8C8C; --good:#5FCB9A; --glass:rgba(34,34,38,.58); --glass-line:rgba(255,255,255,.14); --glass-shadow:rgba(0,0,0,.45); --hover:rgba(255,255,255,.08); --current:rgba(255,255,255,.17);  --glass-accent:rgba(255,193,7,.34); --glass-accent-line:rgba(255,193,7,.75);}
-  @media (prefers-color-scheme: light) { :root { --bg:#F7F7F5; --side:#FFFFFF; --card:#FFFFFF; --soft:#EDEDEA; --line:#E1E1DD; --ink:#0B0B0C; --muted:#6B6B70; --bad:#A8261D; --good:#17704C; --glass:rgba(255,255,255,.62); --glass-line:rgba(0,0,0,.08); --glass-shadow:rgba(0,0,0,.16); --hover:rgba(0,0,0,.06); --current:rgba(0,0,0,.1);  --glass-accent:rgba(255,193,7,.38); --glass-accent-line:rgba(214,152,0,.85);} }
+  :root { color-scheme: dark; --bg:#0B0B0C; --side:#101012; --card:#151517; --soft:#1D1D20; --line:#2A2A2E; --ink:#F5F5F5; --muted:#9B9BA1; --accent:#FFC107; --on-accent:#0B0B0C; --bad:#FF8C8C; --good:#5FCB9A; --glass:rgba(34,34,38,.58); --glass-line:rgba(255,255,255,.14); --glass-shadow:rgba(0,0,0,.45); --hover:rgba(255,255,255,.08); --current:rgba(255,255,255,.17);  --glass-accent:rgba(255,193,7,.34); --glass-accent-line:rgba(255,193,7,.75);}
+  /* dark is the start; light follows the computer, unless the Theme button chose one (it sets data-theme on the page) */
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { color-scheme: light; --bg:#F7F7F5; --side:#FFFFFF; --card:#FFFFFF; --soft:#EDEDEA; --line:#E1E1DD; --ink:#0B0B0C; --muted:#6B6B70; --bad:#A8261D; --good:#17704C; --glass:rgba(255,255,255,.62); --glass-line:rgba(0,0,0,.08); --glass-shadow:rgba(0,0,0,.16); --hover:rgba(0,0,0,.06); --current:rgba(0,0,0,.1);  --glass-accent:rgba(255,193,7,.38); --glass-accent-line:rgba(214,152,0,.85);} }
+  :root[data-theme="light"] { color-scheme: light; --bg:#F7F7F5; --side:#FFFFFF; --card:#FFFFFF; --soft:#EDEDEA; --line:#E1E1DD; --ink:#0B0B0C; --muted:#6B6B70; --bad:#A8261D; --good:#17704C; --glass:rgba(255,255,255,.62); --glass-line:rgba(0,0,0,.08); --glass-shadow:rgba(0,0,0,.16); --hover:rgba(0,0,0,.06); --current:rgba(0,0,0,.1);  --glass-accent:rgba(255,193,7,.38); --glass-accent-line:rgba(214,152,0,.85);}
   * { box-sizing: border-box; }
   html, body { margin:0; min-height:100%; background:var(--bg); color:var(--ink); }
   body { font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -225,12 +227,12 @@
     <div class="side-group">Business</div>
     <a class="side-link" href="#orders" data-view="orders">Orders</a>
     <div class="side-link" aria-disabled="true">Creators <em>Soon</em></div>
-    <div class="me"><span class="muted" id="who-side"></span><button id="signout-side" class="small">Sign out</button></div>
+    <div class="me"><span class="muted" id="who-side"></span><button id="theme-side" class="small theme-btn" type="button" aria-label="Colours: follows your computer. Press to change.">Theme: Auto</button><button id="signout-side" class="small">Sign out</button></div>
   </aside>
   <div>
   <header class="top">
     <div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
-    <div class="who"><span class="muted" id="who"></span><button id="signout" class="small">Sign out</button></div>
+    <div class="who"><span class="muted" id="who"></span><button id="theme" class="small theme-btn" type="button" aria-label="Colours: follows your computer. Press to change.">Theme: Auto</button><button id="signout" class="small">Sign out</button></div>
   </header>
 
   <main class="content">
@@ -587,7 +589,7 @@
           <div class="row" style="margin-top:10px;align-items:center"><button class="small" id="us-more" hidden>Show more</button><span class="muted" id="us-msg" role="status"></span></div>
         </div>
       </div>
-      <div class="about"><b>About this page</b>Everyone who has signed up to the app, newest first, as Sign-in (our sign-in service) holds them: email, how they signed up, when, and when they last came back. It is for looking only: nothing here changes or removes a person. These are people's personal details, so only staff can open this page, and it should stay that way. Their orders and delivery addresses will show here once buying is built.</div>
+      <div class="about"><b>About this page</b>Everyone who has signed up to the app, newest first, as Sign-in (our sign-in service) holds them: email, how they signed up, when, and when they last came back. A super admin can delete a person: type their email to confirm. Their sign-in, saved addresses and alerts are removed and paid orders are kept, as when they delete their own account. Team members can't be deleted until they are removed from the Team page. These are people's personal details, so only staff can open this page, and it should stay that way. Their orders and delivery addresses will show here once buying is built.</div>
     </section>
 
     <!-- Stores -->
