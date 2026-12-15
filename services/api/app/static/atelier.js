@@ -1605,7 +1605,7 @@
   const ANGLES = { Front: { yaw: 0, pitch: 0 }, Corner: { yaw: -0.62, pitch: 0.16 }, Side: { yaw: -1.32, pitch: 0 }, Back: { yaw: Math.PI, pitch: 0 } };
   const SVGNS = 'http://www.w3.org/2000/svg';
   // ================= website (uncollos.site) =================
-  const web = { s: null, frames: null };
+  const web = { s: null, frames: null, fields: [] };
   const webThumb = (a) => (a.imageUrl && a.imageUrl.includes('/image/upload/') ? a.imageUrl.replace('/image/upload/', `/image/upload/${a.framed ? 'e_trim:12/' : ''}c_limit,w_160,q_auto,f_auto/`) : a.imageUrl || '');
   // A list of chosen pieces: what is picked, with remove and move, and a box to find another one.
   function piecePicker(box, ids, max, changed) {
@@ -1678,9 +1678,26 @@
         el('input', { type: 'text', maxLength: 400, value: part.text, id: `web-part-text-${i}`, placeholder: 'Small words under them', ariaLabel: `Part ${i + 1} small words`, style: 'flex:1;min-width:200px' }));
     }));
     $('web-does').value = s.does.join(', ');
-    $('web-ring').replaceChildren(...s.albums.map((name) => el('option', { value: name, textContent: name, selected: name === s.ringAlbum })));
+    // Any album can be the ring or the fold album: every category is offered, and the one picked is added to the list on save.
+    const everyAlbum = categories.map((c) => c.name);
+    const albumOptions = (box, chosen, blank) => $(box).replaceChildren(...[...(blank ? [el('option', { value: '', textContent: blank, selected: !chosen })] : []), ...(chosen && !everyAlbum.includes(chosen) ? [chosen] : []).concat(everyAlbum).map((name) => el('option', { value: name, textContent: name, selected: name === chosen }))]);
+    albumOptions('web-ring', s.ringAlbum, ''); albumOptions('web-fold', s.foldAlbum, 'The first album in the list');
+    webTexts();
     $('web-chat-hello').value = s.chatHello; $('web-how-intro').value = s.howIntro;
     webFaq();
+  }
+  // The fixed words, grouped by page. Each box starts as what is live (or the page's own words); a box that still says the default is not saved.
+  function webTexts() {
+    const mine = web.s.texts || {};
+    const groups = {};
+    web.fields.forEach((f) => { (groups[f.page] = groups[f.page] || []).push(f); });
+    const box = (f) => {
+      const input = f.long ? el('textarea', { rows: 2, maxLength: 400, style: 'width:100%;height:64px;min-height:0' }) : el('input', { type: 'text', maxLength: 400 });
+      input.value = mine[f.key] || f.default; input.dataset.key = f.key; input.dataset.default = f.default;
+      return el('div', { className: 'field' }, el('label', { className: 'muted' }, f.label, input));
+    };
+    $('web-texts').replaceChildren(...Object.keys(groups).map((page) => el('details', { style: 'margin-bottom:8px' },
+      el('summary', { textContent: page, style: 'cursor:pointer;font-weight:700;padding:6px 0' }), ...groups[page].map(box))));
   }
   function webFaq() {
     $('web-faq').replaceChildren(...web.s.faq.map((item, i) => {
@@ -1699,13 +1716,13 @@
     say('web-msg', '');
     try {
       const [out, frames] = await Promise.all([api('/v1/atelier/website'), api('/v1/atelier/frames'), items.length ? null : loadItems(), categories.length ? null : loadCategories()]);
-      web.s = out.settings; web.frames = frames;
+      web.s = out.settings; web.frames = frames; web.fields = out.fields || [];
       $('web-banner').hidden = out.canSave; if (!out.canSave) $('web-banner').textContent = 'Saving needs migration 0006, which the server applies when it starts.';
       $('web-save').disabled = !out.canSave; $('web-body').hidden = false;
       webFill();
     } catch (e) { $('web-body').hidden = true; $('web-banner').hidden = false; $('web-banner').textContent = e.message; }
   }
-  $('web-album-add').addEventListener('click', () => { const name = $('web-album-pick').value; if (name && web.s.albums.length < 6) { web.s.albums.push(name); webAlbums(); } });
+  $('web-album-add').addEventListener('click', () => { const name = $('web-album-pick').value; if (name && web.s.albums.length < 12) { web.s.albums.push(name); webAlbums(); } });
   $('web-save').addEventListener('click', async () => {
     const s = web.s;
     Object.assign(s, {
@@ -1714,8 +1731,11 @@
       steps: [0, 1, 2, 3].map((i) => ({ title: $(`web-step-title-${i}`).value, text: $(`web-step-text-${i}`).value })),
       shopsTitle: $('web-shops-title').value, shopsText: $('web-shops-text').value, eventsTitle: $('web-events-title').value, endTitle: $('web-end-title').value,
       sentence: [0, 1, 2, 3, 4].map((i) => ({ title: $(`web-part-title-${i}`).value, text: $(`web-part-text-${i}`).value })),
-      does: $('web-does').value.split(','), ringAlbum: $('web-ring').value || s.ringAlbum, chatHello: $('web-chat-hello').value, howIntro: $('web-how-intro').value,
+      does: $('web-does').value.split(','), ringAlbum: $('web-ring').value || s.ringAlbum, foldAlbum: $('web-fold').value, chatHello: $('web-chat-hello').value, howIntro: $('web-how-intro').value,
+      texts: Object.fromEntries([...$('web-texts').querySelectorAll('[data-key]')].filter((i) => i.value.trim() && i.value.trim() !== i.dataset.default).map((i) => [i.dataset.key, i.value])),
     });
+    // An album picked for the ring or the fold goes on the list too, so people can tap to it.
+    [s.ringAlbum, s.foldAlbum].forEach((name) => { if (name && !s.albums.some((x) => x.toLowerCase() === name.toLowerCase()) && s.albums.length < 12) s.albums.push(name); });
     say('web-msg', 'Saving…');
     try { web.s = (await api('/v1/atelier/website', json('PUT', s))).settings; webFill(); say('web-msg', 'Saved. The website shows it within a minute.', 'good'); } catch (e) { say('web-msg', e.message, 'bad'); }
   });

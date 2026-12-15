@@ -498,7 +498,10 @@
       <div id="web-body">
         <div class="card" style="margin-bottom:14px"><h2>Albums on the website</h2><p class="muted" style="margin:0 0 10px">The first one opens by itself. People can tap the others.</p>
           <div id="web-albums"></div>
-          <div class="row" style="margin-top:10px"><select id="web-album-pick" aria-label="Album to add"></select><button id="web-album-add">Add album</button></div></div>
+          <div class="row" style="margin-top:10px"><select id="web-album-pick" aria-label="Album to add"></select><button id="web-album-add">Add album</button></div>
+          <p class="muted" style="margin:10px 0 0">Every album in your categories can go here, up to 12. An album shows on the website only when it has art for sale.</p>
+          <div class="field" style="margin-top:12px"><label class="muted">Album that circles round on the front page<select id="web-ring"></select></label></div>
+          <div class="field"><label class="muted">Album the unfolding section opens on<select id="web-fold"></select></label></div></div>
         <div class="card" style="margin-bottom:14px"><h2>The big 3D frame</h2><div id="web-hero"></div>
           <div class="row" style="margin-top:10px">
             <label class="row muted"><input type="checkbox" id="web-moulding"> Put the art in a 3D moulding</label>
@@ -519,11 +522,12 @@
         <div class="card" style="margin-bottom:14px"><h2>The front page</h2>
           <p class="muted" style="margin:0 0 6px">The big line that slides past, in parts. Leave a box empty to drop that part.</p><div id="web-sentence"></div>
           <div class="field" style="margin-top:10px"><label class="muted">What we do, separated by commas<input type="text" id="web-does" maxlength="400"></label></div>
-          <div class="field"><label class="muted">Album whose pictures circle round<select id="web-ring"></select></label></div>
           <div class="field"><label class="muted">First paragraph on How it works<textarea id="web-how-intro" rows="3" maxlength="400" style="width:100%"></textarea></label></div></div>
         <div class="card" style="margin-bottom:14px"><h2>Chat and questions</h2><p class="muted" style="margin:0 0 10px">These answer by themselves in the chat, and show on the How it works page.</p>
           <div class="field"><label class="muted">First words in the chat<input type="text" id="web-chat-hello" maxlength="160"></label></div>
           <div id="web-faq"></div><button type="button" id="web-faq-add">Add a question</button></div>
+        <div class="card" style="margin-bottom:14px"><h2>Words on the pages</h2><p class="muted" style="margin:0 0 10px">Every fixed word on the website: buttons, headings, hints and the email addresses. A box left as it is keeps the words the page already has. Clear a box to go back to them.</p>
+          <div id="web-texts"></div></div>
         <div class="card" style="margin-bottom:14px"><h2>Never show these</h2><p class="muted" style="margin:0 0 10px">Pieces kept off the website even when their album is on it.</p><div id="web-hidden"></div></div>
         <div class="row"><button class="primary" id="web-save">Save</button><span id="web-msg" class="muted" role="status"></span></div>
       </div>

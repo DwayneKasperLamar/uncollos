@@ -23,12 +23,12 @@
     <div class="stage hero-stage" id="hero-stage" role="img" aria-label="A framed piece in 3D. It turns to follow your mouse or finger."></div>
     <p class="hero-line" id="hero-line"></p>
     <div class="actions">
-      <span class="btn off">Get the app <span class="soon">Soon</span></span>
-      <a class="btn" href="albums.html">See the albums</a>
+      <span class="btn off"><span data-text="homeApp">Get the app</span> <span class="soon">Soon</span></span>
+      <a class="btn" href="albums.html" data-text="homeAlbums">See the albums</a>
     </div>
   </div>
   <div>
-    <p class="hint">Tap a frame to put it up.</p>
+    <p class="hint" data-text="homeHint">Tap a frame to put it up.</p>
     <div class="ledges" id="ledges"></div>
   </div>
   <i class="sticker s-hero-a" data-sticker="burst"></i>
@@ -49,12 +49,12 @@
 <section class="wrap grid-home">
   <div class="cell ring-cell">
     <div class="ring-head">
-      <h2>Walk round an album</h2>
+      <h2 data-text="ringTitle">Walk round an album</h2>
       <div class="chips" id="ring-tabs" role="group" aria-label="Albums"></div>
     </div>
     <div class="ring" id="ring"></div>
     <b class="ring-name" id="ring-name" aria-hidden="true"></b>
-    <p class="muted ring-hint">Drag to turn it. Tap a piece to hold it.</p>
+    <p class="muted ring-hint" data-text="ringHint">Drag to turn it. Tap a piece to hold it.</p>
   </div>
 </section>
 
@@ -63,7 +63,7 @@
     <div class="wrap fold-head">
       <div>
         <h2 id="album-name"></h2>
-        <p class="muted">Scroll to unfold it. Tap a piece to hold it.</p>
+        <p class="muted" data-text="foldHint">Scroll to unfold it. Tap a piece to hold it.</p>
       </div>
       <div class="chips" id="album-tabs" role="group" aria-label="Albums"></div>
     </div>
@@ -72,40 +72,40 @@
 </section>
 
 <section class="wrap grid-home tiles">
-  <a class="cell tile yellow" href="albums.html"><h3>Every album</h3><p>Pull the ribbon, unfold an album, hold a piece in 3D.</p><span class="go">Open albums →</span></a>
-  <a class="cell tile blue" href="how.html"><h3>From the app to your wall</h3><p>Pick, frame, delivery and proof, step by step.</p><span class="go">How it works →</span></a>
+  <a class="cell tile yellow" href="albums.html"><h3 data-text="tile1Title">Every album</h3><p data-text="tile1Text">Pull the ribbon, unfold an album, hold a piece in 3D.</p><span class="go" data-text="tile1Go">Open albums →</span></a>
+  <a class="cell tile blue" href="how.html"><h3 data-text="tile2Title">From the app to your wall</h3><p data-text="tile2Text">Pick, frame, delivery and proof, step by step.</p><span class="go" data-text="tile2Go">How it works →</span></a>
 </section>
 
 <section class="does" aria-labelledby="does-title">
-  <h2 id="does-title">What we do</h2>
+  <h2 id="does-title" data-text="doesTitle">What we do</h2>
   <div class="pills" id="pills-a"></div>
   <div class="pills back" id="pills-b"></div>
   <i class="sticker s-does" data-sticker="face"></i>
 </section>
 
 <section class="wrap events">
-  <div class="row-head"><h2 data-word="eventsTitle"></h2><a class="btn quiet" href="events.html">All events</a></div>
+  <div class="row-head"><h2 data-word="eventsTitle"></h2><a class="btn quiet" href="events.html" data-text="eventsAll">All events</a></div>
   <div class="ev-grid" id="ev-grid"></div>
 </section>
 
 <section class="wrap end">
   <img src="logo.png" alt="">
   <h2 data-word="endTitle"></h2>
-  <span class="btn off">Android and iPhone app <span class="soon">Soon</span></span>
+  <span class="btn off"><span data-text="endApp">Android and iPhone app</span> <span class="soon">Soon</span></span>
   <i class="sticker s-end-a" data-sticker="thumb"></i>
   <i class="sticker s-end-b" data-sticker="heart"></i>
 </section>
 </main>
 
-<div class="loop" id="loop"><button type="button" class="loop-btn" data-chat>Write to us</button></div>
+<div class="loop" id="loop"><button type="button" class="loop-btn" data-chat data-text="writeButton">Write to us</button></div>
 <footer class="wrap">
   <a class="brand" href="index.html">Uncollos</a>
   <a href="contact.html">Contact us</a>
   <a href="privacy.html">Privacy</a>
   <a href="terms.html">Terms</a>
   <a href="delete-account.html">Delete your account</a>
-  <span>Write to us: <a href="mailto:reachus@uncollos.site">reachus@uncollos.site</a></span>
-  <span>Report a picture or listing: <a href="mailto:content@uncollos.site">content@uncollos.site</a></span>
+  <span>Write to us: <a href="mailto:reachus@uncollos.site" data-text="mail1Address">reachus@uncollos.site</a></span>
+  <span>Report a picture or listing: <a href="mailto:content@uncollos.site" data-text="mail2Address">content@uncollos.site</a></span>
 </footer>
 
 <nav class="dock" aria-label="Sections">

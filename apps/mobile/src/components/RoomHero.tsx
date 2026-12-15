@@ -7,8 +7,8 @@ import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 
 const ROOMS = [
-  { src: require('../../assets/images/home/room1.jpg'), line: 'Frames that make a wall yours' },
-  { src: require('../../assets/images/home/room2.jpg'), line: 'Art for every corner' },
+  // room1.jpg (a wall with a Chicago Bulls poster) is no longer shown: no other brand's art on our own home.
+  { src: require('../../assets/images/home/room2.jpg'), line: 'Frames that make a wall yours' },
   { src: require('../../assets/images/home/room3.jpg'), line: 'A gallery, at home' },
   { src: require('../../assets/images/home/room4.jpg'), line: 'Pick it. We frame it.' },
 ] as const;

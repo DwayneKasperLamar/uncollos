@@ -76,3 +76,43 @@ def test_saved_words_are_tidied(site):
     assert res.json()["settings"]["stripWords"] == ["Hello there", "Again"]
     assert res.json()["settings"]["heroArt"] == ""
     assert client.get("/v1/site").json()["words"]["stripWords"] == ["Hello there", "Again"]
+
+
+def test_fixed_words_keep_only_real_changes(site):
+    res = put(texts={
+        "homeApp": "  Download   the app  ",          # a real change: kept, tidied
+        "tile1Title": "Every album",                   # the words the page already says: not kept
+        "ringTitle": "   ",                            # blank: not kept
+        "nonsense": "x",                               # not a known word: not kept
+        "mail1Address": "hello@uncollos.site",         # a real address: kept
+        "mail2Address": "not an email",                # not an address: not kept
+    })
+    assert res.status_code == 200
+    assert res.json()["settings"]["texts"] == {"homeApp": "Download the app", "mail1Address": "hello@uncollos.site"}
+    assert client.get("/v1/site").json()["words"]["texts"]["homeApp"] == "Download the app"
+    assert {f["key"] for f in res.json()["fields"]} == set(website.TEXT_KEYS)
+
+
+def test_the_ring_and_fold_albums_show_even_when_not_in_the_list(site):
+    name = album_name(site)
+    assert put(albums=[], ringAlbum=name, foldAlbum=name).status_code == 200
+    body = client.get("/v1/site").json()
+    assert [a["name"] for a in body["albums"]] == [name]
+    assert body["words"]["foldAlbum"] == name
+
+
+def test_more_than_six_albums_can_be_listed(site):
+    res = put(albums=[f"Album {i}" for i in range(1, 11)])
+    assert res.status_code == 200 and len(res.json()["settings"]["albums"]) == 10
+
+
+def test_the_page_words_match_what_the_pages_say():
+    """Each fixed word is written into the pages once with data-text; the default here must be exactly what the page says."""
+    import re
+    from pathlib import Path
+
+    pages = "\n".join(p.read_text(encoding="utf-8") for p in (Path(__file__).resolve().parents[3] / "site" / "public").glob("*.html"))
+    for field in website.PAGE_TEXTS:
+        found = re.findall(rf'data-text="{field.key}"[^>]*>(.*?)</', pages)
+        assert found, f"no page has data-text={field.key}"
+        assert {x.strip() for x in found} == {field.default}, field.key

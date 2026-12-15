@@ -17,9 +17,9 @@
 
 <main>
 <section class="ribbon-wrap">
-  <h1 class="ribbon-word">Albums</h1>
+  <h1 class="ribbon-word" data-text="albumsTitle">Albums</h1>
   <div class="ribbon" id="ribbon"></div>
-  <p class="muted wrap ribbon-hint">Drag to pull the ribbon. Tap a piece to hold it.</p>
+  <p class="muted wrap ribbon-hint" data-text="ribbonHint">Drag to pull the ribbon. Tap a piece to hold it.</p>
   <i class="sticker s-rib" data-sticker="frame"></i>
 </section>
 
@@ -28,7 +28,7 @@
     <div class="wrap fold-head">
       <div>
         <h2 id="album-name"></h2>
-        <p class="muted">Scroll to unfold it. Tap a piece to hold it.</p>
+        <p class="muted" data-text="foldHint">Scroll to unfold it. Tap a piece to hold it.</p>
       </div>
       <div class="chips" id="album-tabs" role="group" aria-label="Albums"></div>
     </div>
@@ -39,15 +39,15 @@
 <section class="strip" id="strip"><div class="strip-row" id="strip-row"></div></section>
 </main>
 
-<div class="loop" id="loop"><button type="button" class="loop-btn" data-chat>Write to us</button></div>
+<div class="loop" id="loop"><button type="button" class="loop-btn" data-chat data-text="writeButton">Write to us</button></div>
 <footer class="wrap">
   <a class="brand" href="index.html">Uncollos</a>
   <a href="contact.html">Contact us</a>
   <a href="privacy.html">Privacy</a>
   <a href="terms.html">Terms</a>
   <a href="delete-account.html">Delete your account</a>
-  <span>Write to us: <a href="mailto:reachus@uncollos.site">reachus@uncollos.site</a></span>
-  <span>Report a picture or listing: <a href="mailto:content@uncollos.site">content@uncollos.site</a></span>
+  <span>Write to us: <a href="mailto:reachus@uncollos.site" data-text="mail1Address">reachus@uncollos.site</a></span>
+  <span>Report a picture or listing: <a href="mailto:content@uncollos.site" data-text="mail2Address">content@uncollos.site</a></span>
 </footer>
 
 <nav class="dock" aria-label="Sections">

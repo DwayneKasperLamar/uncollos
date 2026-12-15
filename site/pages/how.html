@@ -1,5 +1,5 @@
 <section class="wrap intro">
-  <h1>How it works</h1>
+  <h1 data-text="howTitle">How it works</h1>
   <p class="reveal" id="reveal"></p>
   <i class="sticker s-intro" data-sticker="ticket"></i>
 </section>
@@ -7,7 +7,7 @@
 <section class="wrap how" id="how">
   <article class="step" style="--i:0">
     <div class="step-text">
-      <div class="step-tag"><i>1</i>Pick a piece</div>
+      <div class="step-tag"><i>1</i><span data-text="stepTag1">Pick a piece</span></div>
       <h3 data-step="0" data-part="title"></h3>
       <p class="muted" data-step="0" data-part="text"></p>
     </div>
@@ -16,7 +16,7 @@
 
   <article class="step" style="--i:1">
     <div class="step-text">
-      <div class="step-tag"><i>2</i>Make it yours</div>
+      <div class="step-tag"><i>2</i><span data-text="stepTag2">Make it yours</span></div>
       <h3 data-step="1" data-part="title"></h3>
       <p class="muted" data-step="1" data-part="text"></p>
       <div class="pickers">
@@ -29,7 +29,7 @@
 
   <article class="step" style="--i:2">
     <div class="step-text">
-      <div class="step-tag"><i>3</i>Delivery</div>
+      <div class="step-tag"><i>3</i><span data-text="stepTag3">Delivery</span></div>
       <h3 data-step="2" data-part="title"></h3>
       <p class="muted" data-step="2" data-part="text"></p>
       <ul class="areas" id="areas"></ul>
@@ -39,7 +39,7 @@
 
   <article class="step" style="--i:3">
     <div class="step-text">
-      <div class="step-tag"><i>4</i>Proof</div>
+      <div class="step-tag"><i>4</i><span data-text="stepTag4">Proof</span></div>
       <h3 data-step="3" data-part="title"></h3>
       <p class="muted" data-step="3" data-part="text"></p>
     </div>
@@ -58,8 +58,8 @@
 </section>
 
 <section class="wrap faq">
-  <h2>Questions</h2>
+  <h2 data-text="faqTitle">Questions</h2>
   <div id="faq"></div>
-  <button type="button" class="btn" data-chat>Ask us something else</button>
+  <button type="button" class="btn" data-chat data-text="faqAsk">Ask us something else</button>
   <i class="sticker s-faq" data-sticker="thumb"></i>
 </section>

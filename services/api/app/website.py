@@ -6,6 +6,7 @@ should not be on a public web page stays off it unless someone puts its album th
 The choices live in one app_settings row (the table from migration 0006). Without the row, the defaults below are used.
 """
 
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -18,7 +19,7 @@ from app.catalogue import Camel
 
 SETTINGS_KEY = "website"
 CACHE_SECONDS = 60
-MAX_ALBUMS, MAX_PER_ALBUM, MAX_SHELF, MAX_STRIP = 6, 14, 9, 10
+MAX_ALBUMS, MAX_PER_ALBUM, MAX_SHELF, MAX_STRIP = 12, 14, 9, 10
 SMALL, LARGE = 640, 900  # the widest copies the website is ever given
 
 
@@ -30,6 +31,58 @@ class Step(Camel):
 class Answer(Camel):
     question: str = Field(default="", max_length=120)
     answer: str = Field(default="", max_length=500)
+
+
+class TextField(Camel):
+    """One fixed piece of wording on a page that staff may change. The default is what the page already says."""
+    key: str
+    page: str
+    label: str
+    default: str
+    long: bool = False
+
+
+def _f(key: str, page: str, label: str, default: str, long: bool = False) -> TextField:
+    return TextField(key=key, page=page, label=label, default=default, long=long)
+
+
+# The words written into the pages themselves (site/pages/*.html). Each key is on one element as data-text="key";
+# tests/test_website.py checks that the page says exactly the default here, so the two cannot drift apart.
+PAGE_TEXTS: list[TextField] = [
+    _f("homeApp", "Home", "Top button (the Soon tag stays beside it)", "Get the app"),
+    _f("homeAlbums", "Home", "Second top button", "See the albums"),
+    _f("homeHint", "Home", "Hint above the shelves", "Tap a frame to put it up."),
+    _f("ringTitle", "Home", "Heading of the turning ring", "Walk round an album"),
+    _f("ringHint", "Home", "Hint under the ring", "Drag to turn it. Tap a piece to hold it."),
+    _f("foldHint", "Home and Albums", "Hint in the unfolding album", "Scroll to unfold it. Tap a piece to hold it."),
+    _f("tile1Title", "Home", "Yellow card heading", "Every album"),
+    _f("tile1Text", "Home", "Yellow card words", "Pull the ribbon, unfold an album, hold a piece in 3D.", True),
+    _f("tile1Go", "Home", "Yellow card link", "Open albums →"),
+    _f("tile2Title", "Home", "Blue card heading", "From the app to your wall"),
+    _f("tile2Text", "Home", "Blue card words", "Pick, frame, delivery and proof, step by step.", True),
+    _f("tile2Go", "Home", "Blue card link", "How it works →"),
+    _f("doesTitle", "Home", "Heading above the moving labels", "What we do"),
+    _f("eventsAll", "Home", "Link to all events", "All events"),
+    _f("endApp", "Home", "Last button (the Soon tag stays beside it)", "Android and iPhone app"),
+    _f("albumsTitle", "Albums", "Big word at the top", "Albums"),
+    _f("ribbonHint", "Albums", "Hint under the ribbon", "Drag to pull the ribbon. Tap a piece to hold it."),
+    _f("howTitle", "How it works", "Page heading", "How it works"),
+    _f("stepTag1", "How it works", "Step 1 label", "Pick a piece"),
+    _f("stepTag2", "How it works", "Step 2 label", "Make it yours"),
+    _f("stepTag3", "How it works", "Step 3 label", "Delivery"),
+    _f("stepTag4", "How it works", "Step 4 label", "Proof"),
+    _f("faqTitle", "How it works", "Heading above the questions", "Questions"),
+    _f("faqAsk", "How it works", "Button under the questions", "Ask us something else"),
+    _f("eventsLead", "Events", "Line under the heading", "Tickets are sold in the app."),
+    _f("contactTitle", "Contact us", "Page heading", "Contact us"),
+    _f("contactLead", "Contact us", "Line under the heading", "Ask in the chat and a person on the team answers. Or write to us by email.", True),
+    _f("mail1Label", "Contact us", "First email, what it is for", "Questions and orders"),
+    _f("mail1Address", "Every page", "First email address (also in the footer)", "reachus@uncollos.site"),
+    _f("mail2Label", "Contact us", "Second email, what it is for", "Report a picture or listing"),
+    _f("mail2Address", "Every page", "Second email address (also in the footer)", "content@uncollos.site"),
+    _f("writeButton", "Every page", "Chat button", "Write to us"),
+]
+TEXT_KEYS = {f.key: f for f in PAGE_TEXTS}
 
 
 class WebsiteSettings(Camel):
@@ -71,6 +124,8 @@ class WebsiteSettings(Camel):
     ], max_length=5)
     does: list[str] = Field(default=["Framed art", "Numbered copies", "Events", "Partner shops", "Furniture", "Delivery", "Albums", "3D preview"], max_length=14)
     ring_album: str = Field(default="Unsullied", max_length=80)  # the album that circles round on the front page
+    fold_album: str = Field(default="", max_length=80)  # the album the unfolding section opens on; empty means the first one
+    texts: dict[str, str] = Field(default={}, max_length=len(PAGE_TEXTS))  # fixed wording staff changed: key -> words
     how_intro: str = Field(default="Uncollos makes numbered, framed art. Each piece has only so many copies. Pick one, choose how it looks, and a rider brings it to your wall. Scan it any time to see it is real.", max_length=400)
     chat_hello: str = Field(default="Hello. Tap a question, or write to us.", max_length=160)
     faq: list[Answer] = Field(default=[
@@ -161,6 +216,20 @@ def _ids(values: list[str]) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def _texts(values: dict[str, str]) -> dict[str, str]:
+    """Only known keys, only real changes: a blank box, or the words the page already says, is not kept."""
+    out = {}
+    for key, value in values.items():
+        field = TEXT_KEYS.get(key)
+        words = " ".join(str(value).split())[:400]
+        if not field or not words or words == field.default:
+            continue
+        if key.endswith("Address") and not re.fullmatch(r"[^@\s<>\"']+@[^@\s<>\"']+\.[A-Za-z]{2,}", words):
+            continue  # an email address that is not one would break the mailto links
+        out[key] = words
+    return out
+
+
 def clean(new: WebsiteSettings) -> WebsiteSettings:
     def words(values: list[str], length: int) -> list[str]:
         return [v for v in (" ".join(x.split())[:length] for x in values) if v]
@@ -171,6 +240,7 @@ def clean(new: WebsiteSettings) -> WebsiteSettings:
         "albums": list(dict.fromkeys(words(new.albums, 80))), "ticker": words(new.ticker, 40), "strip_words": words(new.strip_words, 30),
         "does": words(new.does, 30), "sentence": [x for x in new.sentence if x.title.strip()],
         "faq": [x for x in new.faq if x.question.strip() and x.answer.strip()],
+        "ring_album": " ".join(new.ring_album.split()), "fold_album": " ".join(new.fold_album.split()), "texts": _texts(new.texts),
     })
 
 
@@ -197,7 +267,11 @@ def _build() -> SitePage:
     by_id = {r["id"]: r for r in rows}
 
     albums = []
-    for name in words.albums:
+    wanted = list(words.albums)
+    for extra in (words.ring_album, words.fold_album):  # an album picked for the ring or the fold is shown even if it was not listed
+        if extra and extra.lower() not in (w.lower() for w in wanted):
+            wanted.append(extra)
+    for name in wanted[:MAX_ALBUMS]:
         mine = [r for r in rows if names[r["category_id"]].lower() == name.lower()]  # newest first
         if mine:
             label = names[mine[0]["category_id"]]

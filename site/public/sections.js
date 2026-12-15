@@ -12,6 +12,14 @@
     var w = data.words;
     document.querySelectorAll('[data-word]').forEach(function (n) { n.textContent = w[n.dataset.word] || ''; });
     document.querySelectorAll('[data-step]').forEach(function (n) { var s = w.steps[+n.dataset.step]; n.textContent = s ? s[n.dataset.part] : ''; });
+    /* The fixed wording staff may change in the Atelier: the page already says the default, so only a change is written in. */
+    var texts = w.texts || {};
+    document.querySelectorAll('[data-text]').forEach(function (n) {
+      var v = texts[n.dataset.text];
+      if (typeof v !== 'string' || !v) return;
+      n.textContent = v;
+      if (/Address$/.test(n.dataset.text)) { var link = n.closest('a[href^="mailto:"]'); if (link) link.setAttribute('href', 'mailto:' + v); }
+    });
   });
 
   /* ---------- the big frame and the shelves that fill it ---------- */
@@ -202,7 +210,7 @@
   }
 
   /* ---------- the album that unfolds ---------- */
-  var fold = document.querySelector('.fold'), folds = $('fold-row'), album = 0;
+  var fold = document.querySelector('.fold'), folds = $('fold-row'), album = 0, chosenByVisitor = false;
   if (fold) {
     if (!still) fold.classList.add('live');
     var unfold = function () {
@@ -245,9 +253,11 @@
     };
     U.draws.push(function (data) {
       var tabs = $('album-tabs'); tabs.textContent = '';
-      data.albums.forEach(function (a, n) { var b = el('button', '', a.name); b.type = 'button'; b.addEventListener('click', function () { showAlbum(n); }); tabs.appendChild(b); });
+      data.albums.forEach(function (a, n) { var b = el('button', '', a.name); b.type = 'button'; b.addEventListener('click', function () { chosenByVisitor = true; showAlbum(n); }); tabs.appendChild(b); });
       tabs.hidden = data.albums.length < 2;
-      showAlbum(Math.min(album, Math.max(0, data.albums.length - 1)));
+      /* It opens on the album staff chose, until the visitor picks another. */
+      var first = data.albums.map(function (x) { return x.name; }).indexOf(data.words.foldAlbum);
+      showAlbum(Math.min(chosenByVisitor || first < 0 ? album : first, Math.max(0, data.albums.length - 1)));
     });
   }
 
