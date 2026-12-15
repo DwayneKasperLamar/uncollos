@@ -57,8 +57,9 @@ function Routes() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ Epilogue_500Medium, Epilogue_600SemiBold, Epilogue_700Bold, Epilogue_800ExtraBold, Epilogue_900Black });
-  if (!fontsLoaded) return null;
+  const [fontsLoaded, fontError] = useFonts({ Epilogue_500Medium, Epilogue_600SemiBold, Epilogue_700Bold, Epilogue_800ExtraBold, Epilogue_900Black });
+  // A font that fails to load must not leave a blank screen: carry on with the phone's own font.
+  if (!fontsLoaded && !fontError) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
