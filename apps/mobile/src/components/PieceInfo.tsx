@@ -1,6 +1,7 @@
 // The facts about a piece (artist, date made, copies sold) and, when partner stores hold it, where to go and get it.
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
 import { Button, Text, money, tap } from './ui';
 import { imComing } from '@/lib/stores';
 import { real } from '@/lib/text';
@@ -9,21 +10,26 @@ import type { Artwork, StoreHolding } from '@/lib/types';
 
 const day = (iso?: string) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
-function Line({ k, v }: { k: string; v: string }) {
+function Line({ k, v, onPress }: { k: string; v: string; onPress?: () => void }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
       <Text color="muted" size={12} weight={600}>{k}</Text>
-      <Text size={12} weight={800} align="right" style={{ flexShrink: 1 }}>{v}</Text>
+      {onPress ? (
+        <Pressable accessibilityRole="link" accessibilityLabel={`${v}. Open the artist's page`} hitSlop={8} onPress={() => { tap(); onPress(); }} style={{ flexShrink: 1 }}>
+          <Text size={12} weight={800} align="right" style={{ textDecorationLine: 'underline' }}>{v}</Text>
+        </Pressable>
+      ) : <Text size={12} weight={800} align="right" style={{ flexShrink: 1 }}>{v}</Text>}
     </View>
   );
 }
 
 export function AboutPiece({ art }: { art: Artwork }) {
   const { c } = useTheme();
+  const router = useRouter();
   return (
     <View style={{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 7 }}>
       <Text weight={800} size={14}>About this piece</Text>
-      <Line k="Artist" v={real(art.creatorName) ? art.creatorName : 'Uncollos'} />
+      <Line k="Artist" v={real(art.creatorName) ? art.creatorName : 'Uncollos'} onPress={art.creatorId ? () => router.push(`/artist/${art.creatorId}` as Href) : undefined} />
       {art.madeOn ? <Line k="Made" v={day(art.madeOn)} /> : null}
       {art.editionSize ? <Line k="Edition" v={art.editionSize === 1 ? 'Single release' : `${art.sold ?? 0} of ${art.editionSize} sold`} /> : null}
       {art.editionSize && art.editionSize > 1 ? <Line k="Left" v={`${art.left ?? 0} ${art.left === 1 ? 'copy' : 'copies'}`} /> : null}

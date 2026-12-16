@@ -6,6 +6,7 @@ import { Group, Row } from '@/components/Settings';
 import { Note, Text } from '@/components/ui';
 import { listOrders } from '@/lib/api';
 import { getMe, type Me } from '@/lib/staff';
+import { getMyCreator, type Creator } from '@/lib/creators';
 import { getMyStore, type StoreInfo } from '@/lib/stores';
 import { useStore } from '@/lib/store';
 import { navScroll } from '@/lib/nav';
@@ -19,11 +20,13 @@ export default function You() {
   const [orders, setOrders] = useState<number | null>(null);
   const [staff, setStaff] = useState<Me | null>(null);
   const [store, setStore] = useState<StoreInfo | null>(null);
+  const [creator, setCreator] = useState<Creator | null>(null);
   useFocusEffect(useCallback(() => {
     listOrders().then((list) => setOrders(list.length)).catch(() => {});
     // Only staff get an answer; everyone else is told "not found", so the row never shows for them.
     getMe().then(setStaff);
     getMyStore().then((m) => setStore(m.store)).catch(() => {});
+    getMyCreator().then((m) => setCreator(m.creator)).catch(() => {});
   }, []));
   return (
     <Screen bottom={false}>
@@ -54,7 +57,7 @@ export default function You() {
           </Group>
         ) : null}
         <Group>
-          <Row icon="plus" label="Sell your art" hint="Soon" dim />
+          <Row icon="plus" label={creator ? 'Creator studio' : 'Sell your art'} hint={creator ? (creator.status === 'accepted' ? 'Artist' : creator.status === 'waiting' ? 'Waiting' : 'Not accepted') : undefined} onPress={() => router.push('/creator' as Href)} />
           <Row icon="help" label="Help" hint="Soon" dim />
           <Row icon="out" label="Log out" onPress={signOut} action />
           <Row icon="close" label="Delete my account" onPress={() => router.push('/delete-account' as Href)} last />

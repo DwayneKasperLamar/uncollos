@@ -17,6 +17,7 @@ import logging
 import re
 import time
 import uuid
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import HTTPException
@@ -29,6 +30,7 @@ ARTWORKS = "artworks"
 ORIGINALS = "originals"
 HOME = "home"  # photos staff put on the app's Home
 EVENTS = "events"  # an event's cover picture
+PROOFS = "proofs"  # the documents a creator sends to show a piece is theirs (private: only staff open them)
 
 _client = httpx.Client(timeout=90)
 
@@ -84,6 +86,16 @@ def upload(kind: str, name: str, data: bytes, content_type: str, private: bool =
         hint = " Cloudinary says this API key is not allowed to do that: open Cloudinary > Settings > API Keys, check what this key may do (it must be allowed to upload), or use a key that can." if "permission" in why.lower() else ""
         raise _unavailable(f"The photo store refused {what}: {why}.{hint}")
     return {"url": body["secure_url"], "public_id": body["public_id"]}
+
+
+def private_link(public_id: str, ext: str, seconds: int = 600) -> str:
+    """A short-lived address for ONE private file (a creator's proof). Cloudinary's own signed download: it stops working after `seconds`."""
+    if not configured():
+        raise _unavailable("Photo storage is not set up yet. Add the Cloudinary settings in Railway.")
+    now = int(time.time())
+    signed = {"expires_at": now + seconds, "format": ext, "public_id": public_id, "timestamp": now, "type": "private"}
+    query = {**signed, "api_key": settings.cloudinary_api_key, "signature": signature(signed, settings.cloudinary_api_secret)}
+    return _endpoint("download") + "?" + urlencode(query)
 
 
 VIDEOS = "videos"

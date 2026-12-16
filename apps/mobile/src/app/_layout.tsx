@@ -1,12 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Epilogue_500Medium, Epilogue_600SemiBold, Epilogue_700Bold, Epilogue_800ExtraBold, Epilogue_900Black } from '@expo-google-fonts/epilogue';
+import { TermsGate } from '@/components/TermsGate';
 import { registerPhone, useAlertTaps } from '@/lib/push';
 import { StoreProvider, useStore } from '@/lib/store';
+import { TERMS_VERSION, acceptedVersion, keepAcceptance, tellServer } from '@/lib/terms';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -14,11 +16,17 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function Routes() {
   const { signedIn, ready } = useStore();
   const { c, dark } = useTheme();
+  // Nobody uses the app before accepting the Terms. The acceptance is kept on the phone, so this works before sign-in,
+  // and is told to the server (which keeps who accepted which version and when) as soon as someone is signed in.
+  const [accepted, setAccepted] = useState<number | null>(null);
+  useEffect(() => { void acceptedVersion().then(setAccepted); }, []);
+  useEffect(() => { if (signedIn && accepted && accepted >= TERMS_VERSION) void tellServer(accepted).catch(() => {}); }, [signedIn, accepted]);
   // Wait until the saved sign-in is read, or a signed-in person would flash the welcome screen first.
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
   useEffect(() => { if (signedIn) void registerPhone(); }, [signedIn]);
   useAlertTaps(ready && signedIn);
-  if (!ready) return null;
+  if (!ready || accepted === null) return null;
+  if (accepted < TERMS_VERSION) return <TermsGate onAccept={() => { void keepAcceptance(TERMS_VERSION); setAccepted(TERMS_VERSION); }} />;
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
@@ -50,6 +58,7 @@ function Routes() {
           <Stack.Screen name="categories" />
           <Stack.Screen name="furniture/[id]" />
           <Stack.Screen name="atelier" />
+          <Stack.Screen name="artist/[id]" />
         </Stack.Protected>
       </Stack>
     </>

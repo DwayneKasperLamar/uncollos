@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'albumsales', 'logs'];
+  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'creators', 'albumsales', 'logs'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -137,6 +137,7 @@
     if (v === 'users') showUsers();
     if (v === 'orders') showOrders();
     if (v === 'stores') showStores();
+    if (v === 'creators') showCreators();
     if (v === 'albumsales') showAlbumSales();
     if (v === 'logs') showLogs();
     if (v === 'furniture') showFurniture();
@@ -2123,6 +2124,72 @@
   }
   tabsOf('stores', (t) => { storeTab = t; renderStores(); });
   $('st-reload').addEventListener('click', showStores);
+
+  // ================= creators =================
+  let creatorList = { ready: true, creators: [] }, creatorTab = 'waiting';
+  const stageWords = { review: 'In review', more: 'Needs more', listed: 'For sale', showcase: 'Shown only', declined: 'Declined', withdrawn: 'Withdrawn' };
+  async function openProof(p) {
+    try { window.open((await api(`/v1/atelier/creators/proofs/${p.id}/link`)).url, '_blank', 'noopener'); } catch (e) { complain('cr-msg')(e); }
+  }
+  function creatorPiece(creatorId, piece, again) {
+    const note = el('input', { type: 'text', maxLength: 600, placeholder: 'What was agreed, or why not (the artist reads this)', ariaLabel: `Note for ${piece.title}`, value: piece.note || '' });
+    const decide = async (decision, ask) => {
+      if (ask && !window.confirm(ask)) return;
+      try { await api(`/v1/atelier/creators/${creatorId}/pieces/${piece.id}/decision`, json('POST', { decision, note: note.value })); say('cr-msg', `${piece.title}: done.`, 'good'); again(); }
+      catch (e) { complain('cr-msg')(e); }
+    };
+    const box = el('div', { className: 'card', style: 'display:grid;gap:6px;grid-template-columns:90px 1fr' },
+      piece.imageUrl ? el('img', { src: piece.imageUrl, alt: piece.title, style: 'width:90px;height:110px;object-fit:cover;border-radius:8px' }) : el('span'),
+      el('div', { style: 'display:grid;gap:6px;align-content:start' },
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: piece.title }), el('span', { className: `badge${piece.stage === 'listed' || piece.stage === 'showcase' ? ' live' : ''}`, textContent: stageWords[piece.stage] || piece.stage })),
+        el('span', { className: 'muted', textContent: `Wants it ${piece.wants === 'show' ? 'shown, not sold' : 'sold'}. ${piece.priced ? 'Priced by the artist.' : piece.wants === 'show' ? '' : 'No price yet: it stays hidden in the app until the artist sets one.'}` }),
+        el('div', { className: 'row' }, ...(piece.proofs.length ? piece.proofs.map((p) => act(`Open ${p.fileName || 'document'}`, () => openProof(p))) : [el('span', { className: 'bad', textContent: 'No documents.' })])),
+        note,
+        el('div', { className: 'row' },
+          act('List for sale', () => decide('list', `List ${piece.title} for sale? It goes in the app now, in the ${piece.category || 'Artists'} album.`)),
+          act('Show only', () => decide('showcase', `Show ${piece.title} on the artist's page, not for sale?`)),
+          act('Ask for more', () => decide('more')), act('Decline', () => decide('decline')))));
+    return box;
+  }
+  async function renderCreatorDetail(card, c) {
+    try {
+      const d = await api(`/v1/atelier/creators/${c.id}`);
+      const again = () => renderCreatorDetail(card, c);
+      const note = el('input', { type: 'text', maxLength: 600, placeholder: 'A note for the artist', ariaLabel: `Note for ${d.creator.artistName}`, value: d.creator.decisionNote || '' });
+      const decide = async (decision) => {
+        try { await api(`/v1/atelier/creators/${c.id}/decision`, json('POST', { decision, note: note.value })); say('cr-msg', `${d.creator.artistName}: done.`, 'good'); await showCreators(); }
+        catch (e) { complain('cr-msg')(e); }
+      };
+      card.replaceChildren(
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: d.creator.artistName }), el('span', { className: `badge${d.creator.status === 'accepted' ? ' live' : ''}`, textContent: { waiting: 'Waiting', accepted: 'Creator', declined: 'Declined' }[d.creator.status] })),
+        ...[`Legal name: ${d.creator.legalName}`, d.email && `Email: ${d.email}`, d.creator.bio].filter(Boolean).map((t) => el('span', { textContent: t })),
+        outside(d.creator.link, 'Their link') || el('span', { className: 'muted', textContent: d.creator.link ? `Link: ${d.creator.link}` : 'No link.' }),
+        note,
+        el('div', { className: 'row' }, act('Accept as creator', () => decide('accept')), act('Ask for more', () => decide('more')), act('Decline', () => decide('decline'))),
+        ...(d.pieces.length ? d.pieces.map((p) => creatorPiece(c.id, p, again)) : [el('p', { className: 'muted', textContent: 'No pieces yet.' })]));
+    } catch (e) { complain('cr-msg')(e); }
+  }
+  function renderCreators() {
+    const list = creatorList.creators.filter((c) => c.status === creatorTab);
+    const waiting = creatorList.creators.filter((c) => c.status === 'waiting').length;
+    const review = creatorList.creators.reduce((n, c) => n + c.inReview, 0);
+    $('cr-count').textContent = `${waiting} waiting, ${plural(review, 'piece', 'pieces')} in review.`;
+    count('.side-creators', waiting + review);
+    const nothing = !creatorList.ready ? 'Creators are not set up yet. The server sets them up when it starts.' : { waiting: 'No applications waiting.', accepted: 'No creators yet.', declined: 'Nobody declined.' }[creatorTab];
+    $('cr-list').replaceChildren(...(list.length ? list.map((c) => {
+      const card = el('div', { className: 'card', style: 'display:grid;gap:6px;align-content:start' },
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: c.artistName }), el('span', { className: 'muted', textContent: `${plural(c.pieces, 'piece', 'pieces')}${c.inReview ? `, ${c.inReview} to look at` : ''}` })),
+        el('span', { textContent: c.legalName }), act('Open', () => renderCreatorDetail(card, c)));
+      return card;
+    }) : [el('p', { className: 'empty', textContent: nothing })]));
+  }
+  async function showCreators() {
+    say('cr-msg', '');
+    try { creatorList = await api('/v1/atelier/creators'); renderCreators(); }
+    catch (e) { $('cr-list').replaceChildren(); $('cr-count').textContent = ''; complain('cr-msg')(e); }
+  }
+  tabsOf('creators', (t) => { creatorTab = t; renderCreators(); });
+  $('cr-reload').addEventListener('click', showCreators);
 
   // ================= album sales =================
   let albumSales = [], albumTab = 'requested';

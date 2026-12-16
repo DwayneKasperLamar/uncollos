@@ -226,7 +226,7 @@
     <a class="side-link" href="#logs" data-view="logs">Logs</a>
     <div class="side-group">Business</div>
     <a class="side-link" href="#orders" data-view="orders">Orders</a>
-    <div class="side-link" aria-disabled="true">Creators <em>Soon</em></div>
+    <a class="side-link" href="#creators" data-view="creators">Creators <em class="side-creators"></em></a>
     <div class="me"><span class="muted" id="who-side"></span><button id="theme-side" class="small theme-btn" type="button" aria-label="Colours: follows your computer. Press to change.">Theme: Auto</button><button id="signout-side" class="small">Sign out</button></div>
   </aside>
   <div>
@@ -605,6 +605,15 @@
       <div class="about"><b>About this page</b>Stores that applied inside the app. Approve one and it becomes a partner: it can ask to buy albums. A declined store is told your reason and can apply again. Only a super admin can open this page.</div>
     </section>
 
+    <!-- Creators -->
+    <section id="view-creators" hidden>
+      <div class="pagehead"><div><h1>Creators</h1><span class="muted" id="cr-count"></span></div><button class="small" id="cr-reload">Reload</button></div>
+      <p id="cr-msg" role="status"></p>
+      <div class="tabs" role="group" aria-label="Which creators"><button data-tab="waiting" aria-pressed="true">Applications</button><button data-tab="accepted" aria-pressed="false">Creators</button><button data-tab="declined" aria-pressed="false">Declined</button></div>
+      <div class="fgrid" id="cr-list" style="grid-template-columns:repeat(auto-fill, minmax(340px, 1fr))"></div>
+      <div class="about"><b>About this page</b>Artists who applied in the app to sell or show their own art. Open one to read their application, open the documents they sent (they stay private and each link works for ten minutes), and decide. For each piece you can list it for sale, show it with the artist's name only, ask for more, or decline. What you agreed with the artist (credit only, shown not sold, withdrawn, a royalty) goes in the note: the artist reads it and it is kept with the piece. Every decision goes to Logs and the artist is told.</div>
+    </section>
+
     <!-- Album sales -->
     <section id="view-albumsales" hidden>
       <div class="pagehead"><div><h1>Album sales</h1><span class="muted" id="as-count"></span></div><button class="small" id="as-reload">Reload</button></div>
@@ -761,7 +770,7 @@
     <a href="#stores" data-view="stores">Stores <em class="side-stores"></em></a>
     <a href="#albumsales" data-view="albumsales">Album sales <em class="side-albums"></em></a>
     <a href="#logs" data-view="logs">Logs</a>
-    <div aria-disabled="true">Creators <em>Soon</em></div>
+    <a href="#creators" data-view="creators">Creators <em class="side-creators"></em></a>
   </div>
   <nav class="float" id="nav" aria-label="Sections">
     <a href="#overview" data-view="overview">Overview</a>
