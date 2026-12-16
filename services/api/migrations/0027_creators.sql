@@ -29,6 +29,9 @@ alter table artworks add column if not exists creator_note  text not null defaul
 alter table artworks add column if not exists creator_wants text;
 create index if not exists artworks_creator on artworks (creator_id) where creator_id is not null;
 
+-- Older databases never ran 0005, which makes this column; add it the same way (every existing picture is a print).
+alter table artworks add column if not exists kind text not null default 'print';
+
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'artworks_creator_stage_check') then
