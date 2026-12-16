@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncollos: Claim a piece and Royalties</title>
+<meta name="claude:search" content="A design drawing of phone and computer screens for an art shop app: a person claims a framed picture as their own by sending proof, staff check it, and the owner then earns a share of each sale and is paid out to a bank account. Also a greyed-out screen for selling your own art, a staff review queue, rules for disputes, and draft privacy wording. Dark and light looks. Also called ownership claim, creator royalties, artist revenue share.">
+<style>
+  :root { color-scheme:light; --bg:#F1F1EF; --card:#FFFFFF; --fg:#111111; --muted:#5F5F63; --line:#DADAD6; --tint:#E9E9E5; --text:"Work Sans","Segoe UI",Arial,sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme:dark; --bg:#0E0E0F; --card:#18181A; --fg:#F2F2F0; --muted:#A3A3A8; --line:#2E2E32; --tint:#222225; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:500 14px/1.55 var(--text); padding:28px 16px 56px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:30px; min-width:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; min-width:0; }
+  h1 { font-size:26px; font-weight:800; line-height:1.2; margin:0 0 6px; } h2 { font-size:19px; font-weight:800; margin:0; } h3 { font-size:14px; font-weight:800; margin:18px 0 6px; }
+  p, ul, ol { margin:4px 0; max-width:78ch; } ul, ol { padding-left:20px; } li { margin-bottom:5px; }
+  .lead { color:var(--muted); font-size:15px; }
+  .asks { background:var(--tint); border-radius:10px; padding:2px 18px 14px; margin-top:18px; }
+  .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; }
+  .seg button { font:700 12px var(--text); padding:7px 14px; border:0; background:transparent; color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  section { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scroller { overflow-x:auto; padding-bottom:10px; } .row { display:flex; gap:24px; width:max-content; padding:6px 2px; align-items:flex-start; }
+  .unit { display:flex; flex-direction:column; align-items:center; }
+  .label { font-weight:800; font-size:13px; margin-bottom:8px; }
+  .cap { font-size:11.5px; line-height:1.4; color:var(--muted); width:320px; text-align:center; margin-top:8px; }
+  table.t { border-collapse:collapse; width:100%; max-width:980px; font-size:13px; } table.t th, table.t td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; } table.t th { font-weight:800; }
+  .quote { border-left:4px solid #FFC107; background:var(--tint); padding:10px 14px; border-radius:0 10px 10px 0; max-width:86ch; font-size:13px; }
+
+  .phone { --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#9A9AA0; --a-glass:rgba(255,255,255,.72); --a-scrim:rgba(11,11,12,.62);
+    width:320px; height:640px; background:var(--a-bg); color:var(--a-ink); border:3px solid #0B0B0C; border-radius:40px; overflow:hidden; position:relative; font-size:12px; line-height:1.4; }
+  body[data-look="dark"] .phone { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; --a-off:#5A5A60; --a-glass:rgba(40,40,44,.72); border-color:#2B2B30; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; padding:26px 0 0; overflow:hidden; }
+  .px { padding:0 14px; }
+  .bar { display:flex; align-items:center; gap:10px; padding:0 14px; }
+  .round { width:34px; height:34px; border-radius:50%; background:var(--a-glass); border:1px solid var(--a-line); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex:none; }
+  .bar b { font-size:15px; font-weight:900; }
+  .title2 { padding:0 14px; font-size:21px; font-weight:900; letter-spacing:-.4px; line-height:1.15; } .m2 { padding:0 14px; color:var(--a-muted); font-size:11.5px; }
+  .grp { padding:0 14px; font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--a-muted); }
+  .card2 { background:var(--a-card); border-radius:16px; margin:0 14px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; border:1px solid var(--a-line); }
+  .kv2 { display:flex; justify-content:space-between; gap:10px; } .kv2 span { color:var(--a-muted); } .kv2 b { font-weight:800; text-align:right; }
+  .in { background:var(--a-soft); border-radius:12px; padding:9px 12px; color:var(--a-muted); font-weight:600; margin:0 14px; }
+  .in small { display:block; font-size:9.5px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; }
+  .in.fill { color:var(--a-ink); }
+  .pill2 { font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:999px; border:1px solid var(--a-line); background:var(--a-soft); white-space:nowrap; display:inline-block; }
+  .pill2.y { background:#FFC107; border-color:#FFC107; color:#0B0B0C; } .pill2.g { opacity:.55; }
+  .btn2 { margin:0 14px; text-align:center; padding:12px; border-radius:999px; background:var(--a-ink); color:var(--a-bg); font-weight:800; font-size:13px; } .btn2.y { background:#FFC107; color:#0B0B0C; } .btn2.off { background:var(--a-soft); color:var(--a-off); border:1px dashed var(--a-off); } .btn2.line { background:transparent; color:var(--a-ink); border:1.5px solid var(--a-line); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; padding:0 14px; }
+  .chips i { font-style:normal; font-weight:700; font-size:10.5px; padding:6px 11px; border-radius:999px; background:var(--a-soft); border:1px solid var(--a-line); white-space:nowrap; }
+  .chips i.on { background:#FFC107; border-color:#FFC107; color:#0B0B0C; }
+  .kpis { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; padding:0 14px; } .kpis div { background:var(--a-card); border:1px solid var(--a-line); border-radius:14px; padding:9px 8px; font-size:9.5px; color:var(--a-muted); font-weight:700; } .kpis b { display:block; font-size:15px; font-weight:900; color:var(--a-ink); }
+  .list { background:var(--a-card); border:1px solid var(--a-line); border-radius:16px; margin:0 14px; overflow:hidden; } .list > div { display:flex; align-items:center; gap:9px; padding:9px 12px; border-bottom:1px solid var(--a-line); } .list > div:last-child { border-bottom:0; }
+  .list .r { margin-left:auto; text-align:right; } .list small { display:block; color:var(--a-muted); font-size:10px; }
+  .thumb { width:34px; height:42px; border-radius:6px; background:var(--tone,#3B4A5A); border:3px solid #1A1A1C; flex:none; }
+  .hero { margin:0 14px; height:190px; border-radius:24px; background:var(--tone,#3B4A5A); position:relative; display:flex; align-items:center; justify-content:center; }
+  .hero i { width:92px; height:118px; background:var(--tone2,#8FA3B8); border:6px solid #1A1A1C; box-shadow:0 10px 18px rgba(0,0,0,.4); }
+  .tier { border:1.5px solid var(--a-line); border-radius:16px; margin:0 14px; padding:11px 13px; background:var(--a-card); display:flex; gap:12px; align-items:center; }
+  .tier.y { border-color:#FFC107; } .tier big { font-size:26px; font-weight:900; letter-spacing:-1px; min-width:62px; } .tier b { display:block; font-weight:800; } .tier span { color:var(--a-muted); font-size:10.5px; }
+  .up { margin:0 14px; border:1.5px dashed var(--a-off); border-radius:14px; padding:12px; text-align:center; color:var(--a-muted); font-weight:700; }
+  .file { margin:0 14px; display:flex; align-items:center; gap:8px; background:var(--a-soft); border-radius:12px; padding:8px 10px; } .file u { text-decoration:none; font-size:9px; font-weight:900; background:var(--a-ink); color:var(--a-bg); border-radius:6px; padding:3px 5px; } .file span { margin-left:auto; color:var(--a-muted); font-size:10px; }
+  .tick { display:flex; gap:8px; padding:0 14px; align-items:flex-start; font-size:11px; } .tick i { width:15px; height:15px; border-radius:5px; background:#FFC107; flex:none; margin-top:1px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:10px; font-weight:900; color:#0B0B0C; }
+  .steps { margin:0 14px; display:flex; flex-direction:column; gap:0; } .steps div { display:flex; gap:10px; padding:8px 0; align-items:flex-start; position:relative; } .steps div:not(:last-child):after { content:''; position:absolute; left:6px; top:24px; bottom:-8px; width:2px; background:var(--a-line); }
+  .steps i { width:14px; height:14px; border-radius:50%; background:var(--a-soft); border:2px solid var(--a-line); flex:none; margin-top:2px; } .steps .done i { background:#FFC107; border-color:#FFC107; } .steps .now i { border-color:#FFC107; } .steps small { display:block; color:var(--a-muted); font-size:10.5px; }
+  .note { border:1.5px dashed var(--a-off); border-radius:12px; padding:8px 10px; color:var(--a-muted); font-size:11px; margin:0 14px; }
+  .mark { position:absolute; right:8px; background:#FF5A4F; color:#fff; font-size:9px; font-weight:900; border-radius:999px; padding:2px 8px; z-index:3; }
+  .hl { outline:2px solid #FF5A4F; outline-offset:2px; }
+
+  .desk { width:900px; height:470px; border:3px solid #0B0B0C; border-radius:14px; background:var(--a-bg); color:var(--a-ink); display:flex; overflow:hidden; font-size:12px; --a-bg:#F7F7F5; --a-ink:#0B0B0C; --a-muted:#6B6B70; --a-line:#E1E1DD; --a-card:#FFFFFF; --a-soft:#EDEDEA; --a-off:#9A9AA0; }
+  body[data-look="dark"] .desk { --a-bg:#0B0B0C; --a-ink:#F5F5F5; --a-muted:#9B9BA1; --a-line:#2A2A2E; --a-card:#151517; --a-soft:#1D1D20; border-color:#2B2B30; }
+  .side { width:170px; border-right:1px solid var(--a-line); padding:14px 10px; display:flex; flex-direction:column; gap:3px; background:var(--a-card); } .side .g { font-size:9px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--a-muted); margin:10px 6px 3px; } .side u { text-decoration:none; padding:6px 8px; border-radius:8px; font-weight:700; } .side u.on { background:rgba(255,193,7,.55); }
+  .main { flex:1; padding:16px 18px; display:flex; flex-direction:column; gap:10px; min-width:0; overflow:hidden; }
+  .tbl { width:100%; font-size:11px; border-collapse:collapse; } .tbl th { text-align:left; font-size:9.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--a-muted); padding:5px 8px; border-bottom:1px solid var(--a-line); } .tbl td { padding:7px 8px; border-bottom:1px solid var(--a-line); vertical-align:middle; } .tbl tr.sel td { background:rgba(255,193,7,.18); }
+  .two { display:flex; gap:12px; } .two > div { flex:1; min-width:0; }
+  .docs { display:flex; gap:8px; } .docs i { width:70px; height:88px; border-radius:8px; background:var(--a-soft); border:1px solid var(--a-line); display:flex; align-items:flex-end; justify-content:center; font-style:normal; font-size:9px; color:var(--a-muted); padding:4px; text-align:center; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; } .acts .btn2 { margin:0; padding:7px 12px; font-size:11px; }
+</style>
+</head>
+<body data-look="dark">
+<div class="wrap">
+
+<div class="panel">
+  <div class="topbar"><div><h1>Claim a piece, and Royalties</h1><div class="lead">Drawing for your yes. [Brackets] are placeholders. Nothing here is built yet: no screen, no table, no money moves.</div></div>
+  <div class="seg" role="group" aria-label="Look"><button aria-pressed="true" data-look="dark">Dark</button><button aria-pressed="false" data-look="light">Light</button></div></div>
+
+  <h3>What this is, in your words</h3>
+  <p>Every picture we frame was found free online. If someone can prove a picture is truly theirs, they can <b>claim</b> it. Once we check the proof, they earn a share of every sale of that piece. Later the same share is how people <b>sell their own art</b> with us. We only frame and print; the claim gives the real owner a fair way in, and gives us a clear, honest answer when someone says a piece is theirs.</p>
+
+  <div class="asks"><h3>What changed after your last message</h3><ul>
+    <li><b>No percentages in the app.</b> The app and the policy never say how much a claimant earns. Claiming gets you a conversation, not a rate.</li>
+    <li><b>We contact the claimant.</b> Once we have looked at the proof, staff write to the claimant and talk. Whatever is agreed (a royalty, a name on the piece, or nothing) is written down and kept with the claim. Until then, nothing is owed.</li>
+    <li><b>Not every artist wants money.</b> Some want to be credited, some want the piece shown but not sold, some want it taken down, some want a royalty, some want a mix. Staff ask, and record whichever the artist picks. We never assume payment is the answer.</li>
+    <li><b>Accept the terms first.</b> Nobody can use the app until they accept the Terms and the Privacy notice (section 8). The server keeps the date and the version.</li>
+    <li><b>The blanks are filled in the Atelier,</b> under Website &gt; Privacy and Terms, not in code (section 8).</li>
+    <li><b>Contact us first.</b> The Terms and Privacy pages now ask anyone who thinks a picture is theirs to write to content@uncollos.site before any legal step, and say we will hide the piece while we look and settle it with them. The pages are written and ready (see section 6).</li></ul>
+  <h3>Questions (my answer first, tell me only if it is wrong)</h3><ol>
+    <li><b>The agreed outcome, where it lives.</b> My answer: staff pick the outcome per claim in the Atelier (Credit only, Show but do not sell, Withdraw, Royalty, or a mix) and type the agreed words and the date; a royalty can be a percentage or an amount. The server uses it to work out earnings. It can differ for each person. Only a super admin can set it.</li>
+    <li><b>Sales before agreement.</b> My answer: the share starts on the day terms are agreed in writing. Earlier sales do not count unless you agree otherwise in that talk.</li>
+    <li><b>When money is paid out.</b> My answer: it waits [14] days after the buyer gets the piece, the bank account name must match the claimant's name, and you approve the first payout by hand. Greyed Soon until Paystack payments are live.</li>
+    <li><b>Two people claim one piece.</b> My answer: both are held, nobody is paid, you decide.</li>
+    <li><b>Creators (section 3b).</b> My answer: build right after claims. Posts and videos are drawn greyed, for later. Who sets the price of a creator&#8217;s piece? My answer: Uncollos&#8217;s own price list, as for every piece; the creator&#8217;s share is agreed with them.</li>
+  </ol></div>
+</div>
+
+<section><h2>1. Where a person finds it</h2><p class="lead">A small row on every piece page, and a Royalties page under You. Nothing changes for a piece nobody has claimed.</p>
+<div class="scroller"><div class="row">
+  <div class="unit"><div class="label">Piece page: a row to claim</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Artwork</b></div>
+      <div class="hero" style="--tone:#2F4A5E;--tone2:#9DB7C8"><i></i></div>
+      <div class="title2">Quiet Harbour</div><div class="m2">Framed print &middot; [price from the server]</div>
+      <div class="card2"><b>About this piece</b><div class="kv2"><span>Artist</span><b>[name]</b></div><div class="kv2"><span>Found at</span><b>[source]</b></div></div>
+      <div class="list hl"><div><div><b>Is this yours?</b><small>Tell us. We will talk to you about it.</small></div><div class="r">&rsaquo;</div></div></div><div class="m2" style="text-align:center">Report this piece &middot; opens an email to Content@uncollos.site</div>
+      <div class="btn2 y">Add to cart</div>
+    </div></div><div class="cap">The row opens the claim. "Report this piece" is the contact-us-first route for anyone who objects, so it is on every piece.</div></div>
+
+  <div class="unit"><div class="label">Same piece, after a claim is checked</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Artwork</b></div>
+      <div class="hero" style="--tone:#2F4A5E;--tone2:#9DB7C8"><i></i></div>
+      <div class="title2">Quiet Harbour</div><div class="m2">Framed print &middot; [price from the server]</div>
+      <div class="card2"><b>About this piece</b><div class="kv2"><span>Artist</span><b>[name]</b></div><div class="kv2"><span>Owner</span><b><span class="pill2 y">Owner verified</span></b></div></div>
+      <div class="note">The badge never shows a name or a document. Only you see those, in the Atelier. The "Is this yours?" row is gone.</div>
+      <div class="btn2 y">Add to cart</div>
+    </div></div><div class="cap">A checked piece shows one small badge. Private details stay private.</div></div>
+
+  <div class="unit"><div class="label">You &gt; Royalties</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Royalties</b></div>
+      <div class="kpis"><div>Waiting<b>&#8358;[0]</b></div><div>Ready<b>&#8358;[0]</b></div><div>Paid out<b>&#8358;[0]</b></div></div>
+      <div class="grp">Your claims</div>
+      <div class="list">
+        <div><span class="thumb" style="--tone2:#9DB7C8"></span><div><b>Quiet Harbour</b><small>Sent 16 Dec</small></div><div class="r"><span class="pill2">In review</span></div></div>
+        <div><span class="thumb"></span><div><b>[Piece two]</b><small>Accepted. We are talking</small></div><div class="r"><span class="pill2 y">In talks</span></div></div>
+        <div><span class="thumb"></span><div><b>[Piece three]</b><small>Agreed: credit only</small></div><div class="r"><span class="pill2 y">Agreed</span></div></div>
+        <div><span class="thumb"></span><div><b>[Piece four]</b><small>We need one more document</small></div><div class="r"><span class="pill2">Needs more</span></div></div>
+      </div>
+      <div class="btn2 line">Get paid</div>
+      <div class="btn2 off">Sell your own art &middot; Soon</div>
+    </div></div><div class="cap">One place for claims, what each earns once terms are agreed, and the payout.</div></div>
+</div></div></section>
+
+<section><h2>2. Making a claim</h2><p class="lead">Three short screens. The server keeps the proof private and the app only sends it.</p>
+<div class="scroller"><div class="row">
+  <div class="unit"><div class="label">Claim this piece</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Claim this piece</b></div>
+      <div class="title2">If it is yours, it should pay you.</div>
+      <div class="m2">Send proof and we will get in touch. We look at every claim by hand.</div>
+      <div class="steps">
+        <div class="done"><i></i><b>1. You send proof<small>A certificate, original files or an agreement.</small></b></div>
+        <div class="now"><i></i><b>2. We look at it<small>By hand. We may ask for more.</small></b></div>
+        <div><i></i><b>3. We contact you<small>We ask what you want: credit, shown but not sold, taken down, a royalty, or a mix.</small></b></div>
+        <div><i></i><b>4. We agree it in writing<small>You may want no money at all. That is fine.</small></b></div>
+      </div>
+      <div class="note">The app does not say how much you would earn, and does not assume you want paying. That is agreed with you personally, after we talk. A claim does not stop us selling or hiding the piece while we look.</div>
+      <div class="btn2 y">Start my claim</div>
+    </div></div><div class="cap">Plain steps first. No rate is shown anywhere.</div></div>
+
+  <div class="unit"><div class="label">Your proof</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Your proof</b></div>
+      <div class="in fill"><small>Full legal name</small>[Your name]</div>
+      <div class="grp">What you are sending</div>
+      <div class="chips"><i class="on">Copyright certificate</i><i>Original files</i><i>Signed agreement</i><i>Earlier publication</i></div>
+      <div class="file"><u>PDF</u>certificate.pdf<span>1.2 MB</span></div>
+      <div class="file"><u>JPG</u>sketch-layers.jpg<span>3.4 MB</span></div>
+      <div class="up">+ Add a file (picture or PDF)</div>
+      <div class="tick"><i>&#10003;</i><span>I am the sole owner of this piece and I have the right to claim it.</span></div>
+      <div class="tick"><i>&#10003;</i><span>I understand a false claim is removed and any share paid out can be taken back.</span></div>
+      <div class="btn2 y">Send my claim</div>
+    </div></div><div class="cap">At least one document is needed. Files are stored privately and only staff can open them.</div></div>
+
+  <div class="unit"><div class="label">Claim sent</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Quiet Harbour</b></div>
+      <div class="title2">We have your claim.</div><div class="m2">We usually reply within [n] days. You get a notification either way.</div>
+      <div class="steps">
+        <div class="done"><i></i><b>Sent<small>16 Dec, 14:02</small></b></div>
+        <div class="now"><i></i><b>We are checking your proof<small>Staff open your documents. Nobody else can.</small></b></div>
+        <div><i></i><b>Decision<small>Accepted, we need more, or we cannot accept it.</small></b></div>
+        <div><i></i><b>We contact you<small>We talk, and write down what we agree.</small></b></div>
+      </div>
+      <div class="btn2 line">Back to Royalties</div>
+    </div></div><div class="cap">Honest steps. Nothing here promises money.</div></div>
+</div></div></section>
+
+<section><h2>3. Getting paid, and selling your own art</h2><p class="lead">Paying out and your own art are drawn now so the idea is settled; both stay greyed with Soon until they are built.</p>
+<div class="scroller"><div class="row">
+  <div class="unit"><div class="label">Get paid</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Get paid</b></div>
+      <div class="kpis"><div>Waiting<b>&#8358;[0]</b></div><div>Ready<b>&#8358;[0]</b></div><div>Paid out<b>&#8358;[0]</b></div></div>
+      <div class="m2">Money waits [14] days after the buyer gets the piece, in case it is returned. Then it moves to Ready.</div>
+      <div class="grp">Your bank account</div>
+      <div class="in"><small>Bank</small>[Choose a bank]</div><div class="in"><small>Account number</small>[0000000000]</div>
+      <div class="in"><small>Name on the account</small>[Comes from the bank]</div>
+      <div class="note">The name on the account must match the name on your claim, or we cannot pay it.</div>
+      <div class="btn2 off">Withdraw &middot; Soon</div>
+      <div class="grp">Recent sales of your pieces</div>
+      <div class="list"><div><div><b>Quiet Harbour</b><small>Order [number] &middot; 16 Dec</small></div><div class="r"><b>&#8358;[x]</b><small>Waiting</small></div></div></div>
+    </div></div><div class="cap">Paid through Paystack transfers once payments are live. The first payout is approved by hand.</div></div>
+
+  <div class="unit"><div class="label">Sell your own art</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Sell your own art</b></div>
+      <div class="title2">Your art, framed and sold by us.</div>
+      <div class="m2">Soon. You upload, we check it is yours, we print and frame it, and you earn the same share.</div>
+      <div class="steps">
+        <div><i></i><b>1. Upload the picture<small>A large file, so the print is sharp.</small></b></div>
+        <div><i></i><b>2. Send your proof<small>The same check as a claim.</small></b></div>
+        <div><i></i><b>3. We list it<small>Staff approve it first, then it joins the shop.</small></b></div>
+        <div><i></i><b>4. You earn on every sale<small>Paid out like any claim.</small></b></div>
+      </div>
+      <div class="btn2 off">Start &middot; Soon</div>
+    </div></div><div class="cap">This is the short version. The full creator screens are in 3b below.</div></div>
+</div></div></section>
+
+<section><h2>3b. Creators: artists who sell and show their art</h2><p class="lead">The same people as claimants, one door. An artist signs up as a creator, adds their own pieces, and gets a public artist page. Selling is now. Posting art and videos, a small social space for art, is for later and is drawn greyed so the idea is settled.</p>
+<div class="scroller"><div class="row">
+
+  <div class="unit"><div class="label">You: the Creator row is no longer Soon</div>
+    <div class="phone"><div class="screen">
+      <div class="title2">You</div>
+      <div class="list"><div><b>Orders</b><div class="r">&rsaquo;</div></div><div><b>Tickets</b><div class="r">&rsaquo;</div></div><div><b>Addresses</b><div class="r">&rsaquo;</div></div><div><b>Appearance</b><div class="r">&rsaquo;</div></div></div>
+      <div class="grp">For artists</div>
+      <div class="list hl"><div><div><b>Creator studio</b><small>Add your art, see what it earns</small></div><div class="r">&rsaquo;</div></div><div><div><b>Royalties</b><small>Your claims and payouts</small></div><div class="r">&rsaquo;</div></div></div>
+      <div class="list" style="opacity:.6"><div><div><b>Posts and videos</b><small>Share your work with followers</small></div><div class="r"><span class="pill2 g">Soon</span></div></div></div>
+    </div></div><div class="cap">One new row. The first time, it opens "Become a creator".</div></div>
+
+  <div class="unit"><div class="label">Become a creator</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Become a creator</b></div>
+      <div class="in fill"><small>Name shown on your pieces</small>[Your artist name]</div>
+      <div class="in"><small>About you (a few lines)</small>[Who you are and what you make]</div>
+      <div class="in"><small>A link to your work (optional)</small>[Instagram, website, portfolio]</div>
+      <div class="in"><small>Full legal name (staff only)</small>[Your name]</div>
+      <div class="m2">Your artist name, your lines and your pieces are public. Your legal name and documents are not.</div>
+      <div class="tick"><i>&#10003;</i><span>I have read the Creator terms and I accept them.</span></div>
+      <div class="btn2 y">Apply</div>
+      <div class="note">Staff look at every application by hand. You can add pieces once you are accepted.</div>
+    </div></div><div class="cap">Short form. The Creator terms are presented here, as the Terms promise.</div></div>
+
+  <div class="unit"><div class="label">Creator studio</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Studio</b><span class="pill2 y" style="margin-left:auto">Verified artist</span></div>
+      <div class="kpis"><div>Pieces<b>[0]</b></div><div>Sold<b>[0]</b></div><div>Earned<b>&#8358;[0]</b></div></div>
+      <div class="grp">Your pieces</div>
+      <div class="list">
+        <div><span class="thumb" style="--tone2:#9DB7C8"></span><div><b>Quiet Harbour</b><small>3 of [n] sold</small></div><div class="r"><span class="pill2 y">Live</span></div></div>
+        <div><span class="thumb"></span><div><b>[Piece two]</b><small>Shown, not for sale</small></div><div class="r"><span class="pill2">Showcase</span></div></div>
+        <div><span class="thumb"></span><div><b>[Piece three]</b><small>Sent 16 Dec</small></div><div class="r"><span class="pill2">In review</span></div></div>
+        <div><span class="thumb"></span><div><b>[Piece four]</b><small>We need one more document</small></div><div class="r"><span class="pill2">Needs more</span></div></div>
+      </div>
+      <div class="btn2 y">Add a piece</div>
+      <div class="btn2 line">See my public page</div>
+      <div class="btn2 off">Post a video &middot; Soon</div>
+    </div></div><div class="cap">Selling and showing sit side by side: a piece can be for sale, or only shown with your name on it.</div></div>
+
+  <div class="unit"><div class="label">Add a piece</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Add a piece</b></div>
+      <div class="up">+ Choose your picture<br><small>The largest file you have, so the print is sharp</small></div>
+      <div class="in fill"><small>Title</small>[Title of the piece]</div>
+      <div class="in"><small>Album</small>[Choose an album]</div>
+      <div class="grp">What do you want?</div>
+      <div class="chips"><i class="on">Sell it, framed</i><i>Show it, do not sell</i></div>
+      <div class="note">Prices come from Uncollos's price list for each size. What you earn is agreed with you in writing after we talk. It is not shown here.</div>
+      <div class="grp">Proof it is yours</div>
+      <div class="file"><u>PDF</u>certificate.pdf<span>1.2 MB</span></div>
+      <div class="up">+ Add proof (picture or PDF)</div>
+      <div class="tick"><i>&#10003;</i><span>I am the sole owner and have the right to offer this piece.</span></div>
+      <div class="btn2 y">Send for review</div>
+    </div></div><div class="cap">Same proof check as a claim. Choosing "Show it" means no price and no cart button.</div></div>
+
+  <div class="unit"><div class="label">What a buyer sees: the artist page</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Artist</b></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 20px;text-align:center">
+        <div style="width:64px;height:64px;border-radius:50%;background:var(--a-soft);border:2px solid #FFC107"></div>
+        <div class="title2" style="padding:0">[Artist name]</div>
+        <span class="pill2 y">Verified artist</span>
+        <div class="m2" style="padding:0">[A few lines the artist wrote about themselves.]</div>
+      </div>
+      <div class="chips" style="justify-content:center"><i class="on">Pieces</i><i>About</i><i style="opacity:.55">Posts &middot; Soon</i></div>
+      <div class="cols" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px">
+        <div style="height:128px;border-radius:16px;background:#2F4A5E;position:relative"><span class="pill2 y" style="position:absolute;left:8px;bottom:8px">&#8358;[price]</span></div>
+        <div style="height:128px;border-radius:16px;background:#5E3F2F;position:relative"><span class="pill2" style="position:absolute;left:8px;bottom:8px">Shown only</span></div>
+        <div style="height:128px;border-radius:16px;background:#3F5E3A"></div>
+        <div style="height:128px;border-radius:16px;background:#4A3A5E"></div>
+      </div>
+    </div></div><div class="cap">Recognition for every artist, whether or not they sell. A piece shown only has no price and no Add to cart. Follow is Soon.</div></div>
+
+  <div class="unit"><div class="label">Later: posts and videos</div>
+    <div class="phone"><div class="screen">
+      <div class="bar"><div class="round">&lsaquo;</div><b>Posts</b><span class="pill2 g" style="margin-left:auto">Soon</span></div>
+      <div class="note">A small space for art, for later. Artists post pictures and short videos about their work; people follow artists and like posts. Every post follows the same rules as a piece: it must be yours, and anyone can write to Content@uncollos.site about it.</div>
+      <div class="card2" style="opacity:.55"><b>[Artist name]</b><div class="m2" style="padding:0">[A short video of a piece being made]</div><div style="height:130px;border-radius:12px;background:var(--a-soft)"></div><div class="kv2"><span>&hearts; [0]</span><span>[0] comments</span></div></div>
+      <div class="btn2 off">Post &middot; Soon</div>
+    </div></div><div class="cap">Greyed. It needs moderation, video storage and reporting first, so it comes after selling works.</div></div>
+
+</div></div>
+<div class="panel"><h3 style="margin-top:0">Atelier &gt; Creators (staff)</h3>
+<div class="desk" style="width:860px;height:300px;margin-top:8px">
+  <div class="side"><div class="g">Shop</div><u>Library</u><u>Orders</u><u>Claims</u><u class="on">Creators</u><u>Prices</u></div>
+  <div class="main"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">Creators</b><div class="chips" style="padding:0"><i class="on">Applied (2)</i><i>Accepted</i><i>Pieces in review (3)</i><i>Declined</i></div></div>
+  <table class="tbl"><tr><th>Artist name</th><th>Legal name</th><th>Pieces</th><th>Applied</th><th>Status</th></tr>
+    <tr class="sel"><td>[Artist]</td><td>[Name]</td><td>0</td><td>16 Dec</td><td><span class="pill2">Applied</span></td></tr>
+    <tr><td>[Artist]</td><td>[Name]</td><td>2</td><td>12 Dec</td><td><span class="pill2 y">Accepted</span></td></tr></table>
+  <div class="acts"><div class="btn2 y">Accept</div><div class="btn2 line">Ask for more</div><div class="btn2 line">Decline</div><div class="btn2 line">Open their pieces and proof</div></div>
+  <div class="m2" style="padding:0">For each piece staff choose: list for sale (it joins the shop at the normal price list), show only, or decline. What was agreed with the artist is typed in beside it. Every decision goes to Logs.</div></div></div></div>
+</section>
+
+<section><h2>4. The Atelier: checking claims</h2><p class="lead">A new Claims page under the Orders group, with the same staff roles as today: admins review, only a super admin can record agreed terms or approve a payout.</p>
+<div class="scroller"><div class="row"><div class="unit"><div class="label">Atelier &gt; Claims</div>
+  <div class="desk">
+    <div class="side"><div class="g">Shop</div><u>Library</u><u>Orders</u><u class="on">Claims</u><u>Prices</u><div class="g">More</div><u>Users</u><u>Logs</u></div>
+    <div class="main">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">Claims</b><div class="chips" style="padding:0"><i class="on">In review (3)</i><i>Needs more</i><i>Checked</i><i>Declined</i><i>Disputed (1)</i></div></div>
+      <table class="tbl"><tr><th>Piece</th><th>Claimant</th><th>Proof</th><th>Sent</th><th>Status</th></tr>
+        <tr class="sel"><td>Quiet Harbour</td><td>[Name]</td><td>2 files</td><td>16 Dec</td><td><span class="pill2">In review</span></td></tr>
+        <tr><td>[Piece]</td><td>[Name]</td><td>1 file</td><td>15 Dec</td><td><span class="pill2">In review</span></td></tr>
+        <tr><td>[Piece]</td><td>[Name] and [Name]</td><td>3 files</td><td>14 Dec</td><td><span class="pill2 y">Disputed</span></td></tr></table>
+      <div class="two">
+        <div class="card2" style="margin:0"><b>Quiet Harbour &middot; [Name]</b><div class="kv2"><span>Name on the claim</span><b>[Full legal name]</b></div><div class="kv2"><span>Piece found at</span><b>[source link]</b></div><div class="kv2"><span>Bank name matches</span><b>Not yet set</b></div>
+          <div class="docs"><i>certificate.pdf</i><i>sketch-layers.jpg</i></div></div>
+        <div class="card2" style="margin:0"><b>Your decision</b><div class="m2" style="padding:0">Decisions are written to Logs with who made them.</div>
+          <div class="acts"><div class="btn2 y">Accept the claim</div><div class="btn2 line">Ask for more</div><div class="btn2 line">Decline</div><div class="btn2 line">Hide the piece</div></div>
+          <div class="chips" style="padding:0"><i class="on">Credit only</i><i>Show, not sell</i><i>Withdraw</i><i>Royalty</i></div><div class="in" style="margin:0"><small>What was agreed (super admin, after the talk)</small>[Typed by you: words, any share or amount, date]</div></div>
+      </div>
+    </div></div></div><div class="cap" style="width:600px">Documents open only here. Every decision, and the agreed terms, are written to Logs with who made them.</div></div></div></section>
+
+<section><h2>5. Rules, so nobody has to guess</h2>
+<div class="panel"><table class="t">
+  <tr><th>If this happens</th><th>Then</th></tr>
+  <tr><td>Two people claim one piece</td><td>Both are held. Nobody earns until you decide in the Atelier. Sales in the meantime are kept aside, not lost.</td></tr>
+  <tr><td>The real artist or a rights holder objects to a piece</td><td>They write to Content@uncollos.site (or tap Report this piece). We hide the piece while we look, reply (we aim for five working days), and talk to settle it: take it down, name them, or agree a royalty. We ask them for 30 days before any legal step, as a request, and say so on the Terms page.</td></tr>
+  <tr><td>A claim turns out to be false</td><td>It is revoked. Money not yet paid is cancelled. Money already paid can be taken back from later earnings, as the claimant agreed when sending the claim.</td></tr>
+  <tr><td>An order is returned or refunded</td><td>Its share is cancelled. That is why money waits [14] days.</td></tr>
+  <tr><td>An artist wants credit, or does not want the piece sold</td><td>That is a full answer. Staff record it: the piece shows the artist's name, or is shown without a price and without Add to cart, or is withdrawn. No payment is needed, and none is pushed. Paid orders already made are still delivered.</td></tr>
+  <tr><td>Terms are agreed with a claimant</td><td>They are typed against that claim with the date. Every sale remembers the terms it was made under, so old sales never change if new terms are agreed later.</td></tr>
+  <tr><td>Who sees what</td><td>Public: only an "Owner verified" badge. Staff: name, documents, bank name. Nobody else. Documents are stored privately, like the original pictures.</td></tr>
+  <tr><td>Where numbers come from</td><td>The server works out each share when a payment is confirmed, once, from the order. The app only shows it.</td></tr>
+</table></div></section>
+
+<section><h2>6. The privacy and terms pages: written, ready to go live</h2>
+<div class="panel"><p class="lead">The full Privacy and Terms pages are written in the project (services/api/app/legal, built into site/public) and need your yes before they are pushed. They are long on purpose.</p>
+<ul>
+<li><b>Where the pictures come from:</b> found online, free to download, framed and printed by us, not made by us unless a piece says so. What a buyer pays for is the print, the frame, the making and the delivery.</li>
+<li><b>Contact us first:</b> how to write, what to include, what we do (hide at once, reply, settle, take down or agree a royalty), and a request for 30 days before legal steps.</li>
+<li><b>Claims and royalties:</b> no amount is stated. A claim is a request. Outcomes can be credit, display without sale, withdrawal, a royalty, or a mix; nothing is owed until agreed in writing; false claims can be cancelled and paid money recovered.</li>
+<li><b>Written the way a lawyer would,</b> with defined terms and numbered clauses.</li>
+<li><b>Edition numbers</b> count Uncollos's own copies and do not mean the picture is rare. Pieces are decoration, not an investment.</li>
+<li><b>For a small business:</b> limits on our liability, "as is", events outside our control, the claimant or store pays for false claims, Nigerian law and a talk-first rule.</li>
+<li><b>Privacy:</b> the Nigeria Data Protection Act 2023, what we keep (and what we do not), reasons, who sees it, sending abroad, keeping and deleting, rights, complaints to the regulator, children, and claims documents.</li></ul>
+<div class="quote"><b>Honest limits.</b> A page cannot stop anyone from suing, and it cannot make us a neutral host: we print and sell these pictures, so we cannot rely on the "we only host" protections some websites have. What this does do is show good faith, give rights holders an easy, quick way to reach us first, and cut the harm if someone does object (hide first, settle fast). That lowers the chance and the cost of a fight; it does not remove them. Please have a lawyer read it when you can.</div>
+<p style="margin-top:10px"><b>The blanks</b> (business name and number, registered address, court city and state, days to report damage, the returns rule) are now boxes in the Atelier under Website &gt; Privacy and Terms. Until you fill them, the pages show them in [brackets]. They are for you to fill in; I cannot know them.</p></div></section>
+
+<section><h2>7. How it would be built, in order</h2>
+<div class="panel"><ol>
+  <li><b>Claims.</b> A claim and its private documents on the server, the three claim screens, You &gt; Royalties (claims list, no money yet), and the Atelier Claims page with the decision buttons, the outcome (credit only, show but not sell, withdraw, royalty) and a place to type what was agreed, a Hide button, and the "Owner verified" badge.</li>
+  <li><b>Earnings.</b> Each paid order line gets a share worked out once by the server for a claim that has agreed terms; Waiting, Ready and Paid out; the rules for returns and disputes.</li>
+  <li><b>Payout.</b> Bank account, Paystack transfers, first payout approved by hand. Needs live Paystack payments (UN-013) first.</li>
+  <li><b>The accept-the-terms screen</b> (section 8) can be built on its own and first: a screen, a small server table that keeps the date and version each person accepted, and Terms version number.</li>
+  <li><b>Creators.</b> Apply, Creator studio, add a piece (sell it, or show it only), the same proof check, staff approve, public artist page. Posts and videos come much later.</li>
+</ol>
+<p>Sending a document needs the phone's file chooser. That is the same piece the phone Atelier's Add pictures uses, and it is still being proved on a real phone (UN-068). If it needs a new native package, step 1 reaches phones only in the next build, and no new build is possible before 2027-01-01 (UN-064). If the chooser already in the app is enough, step 1 goes out as a normal update. Each step is built only after you say yes to it.</p></div></section>
+
+<section><h2>8. Accepting the terms, and the blanks in the Atelier</h2><p class="lead">Two small things that go with the pages. The first is a new screen, so it needs your yes.</p>
+<div class="scroller"><div class="row">
+  <div class="unit"><div class="label">Before you continue (first launch)</div>
+    <div class="phone"><div class="screen">
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 24px;text-align:center">
+        <div style="width:64px;height:64px;border-radius:50%;background:#FFC107;color:#0B0B0C;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px">shh</div>
+        <div class="title2" style="padding:0">Before you continue</div>
+        <div class="m2">Please read our Terms of Use and Sale and our Privacy notice. You must accept them to use Uncollos.</div>
+        <div class="list" style="width:100%;margin:0"><div><b>Terms of Use and Sale</b><div class="r">&rsaquo;</div></div><div><b>Privacy notice</b><div class="r">&rsaquo;</div></div></div>
+        <div class="tick" style="padding:0;text-align:left"><i>&#10003;</i><span>I am 18 or older, I have read the Terms of Use and Sale and the Privacy notice, and I accept them.</span></div>
+      </div>
+      <div class="btn2 y">Accept and continue</div>
+      <div class="m2" style="text-align:center;padding-bottom:22px">Not now: Uncollos cannot be used without accepting.</div>
+    </div></div><div class="cap">Both links open uncollos.site in the phone's browser. The button stays greyed until the box is ticked. Shown again if the Terms change.</div></div>
+
+  <div class="unit"><div class="label">Atelier &gt; Website &gt; Privacy and Terms</div>
+    <div class="desk" style="width:560px;height:520px">
+      <div class="main">
+        <b style="font-size:15px">Privacy and Terms: business details</b>
+        <div class="m2" style="padding:0">These words are filled into the Privacy and Terms pages. Until you fill a box, the page shows it in [brackets]. The site shows a change within a minute.</div>
+        <div class="in" style="margin:0"><small>Registered business name and registration number</small>[registered business name and registration number]</div>
+        <div class="in" style="margin:0"><small>Registered address</small>[registered address]</div>
+        <div class="in" style="margin:0"><small>City and state of the courts that hear disputes</small>[city and state]</div>
+        <div class="in" style="margin:0"><small>Days a buyer has to report a damaged or wrong piece</small>[number]</div>
+        <div class="in" style="margin:0"><small>Rule for returns, and for cancelling before it is made</small>[Terms on returns and cancellation: to be confirmed by the Company.]</div>
+        <div class="acts"><div class="btn2 y">Save</div></div>
+      </div></div><div class="cap" style="width:520px">Same editor as the rest of the website's fixed words. Built now.</div></div>
+</div></div></section>
+
+
+
+</div>
+<script>
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.body.setAttribute('data-look', b.dataset.look);
+      document.querySelectorAll('.seg button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    });
+  });
+</script>
+</body>
+</html>

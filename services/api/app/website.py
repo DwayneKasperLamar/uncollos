@@ -81,6 +81,12 @@ PAGE_TEXTS: list[TextField] = [
     _f("mail2Label", "Contact us", "Second email, what it is for", "Report a picture or listing"),
     _f("mail2Address", "Every page", "Second email address (also in the footer)", "content@uncollos.site"),
     _f("writeButton", "Every page", "Chat button", "Write to us"),
+    # The business details the Privacy and Terms pages need. They show in [brackets] until staff fill them in here.
+    _f("legalName", "Privacy and Terms", "Registered business name and registration number", "[registered business name and registration number]"),
+    _f("legalRegAddr", "Privacy and Terms", "Registered address", "[registered address]"),
+    _f("legalCourt", "Privacy and Terms", "City and state of the courts that hear disputes", "[city and state]"),
+    _f("legalDamageDays", "Privacy and Terms", "Days a buyer has to report a damaged or wrong piece (a number)", "[number]"),
+    _f("legalReturns", "Privacy and Terms", "Rule for returns when a buyer changes their mind, and for cancelling an order before it is made (a full sentence)", "[Terms on returns and cancellation: to be confirmed by the Company.]", True),
 ]
 TEXT_KEYS = {f.key: f for f in PAGE_TEXTS}
 
