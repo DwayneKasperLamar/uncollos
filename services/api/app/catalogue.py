@@ -64,6 +64,7 @@ class Artwork(Camel):
     art: dict | None = None
     creator_name: str
     creator_id: str | None = None  # set when a creator made it: the app links the artist's name to their page
+    owner_verified: bool = False  # a claim on it was accepted: its owner showed documents. Shown as a small mark
     ai_made: bool = False  # a sample picture made by AI, tagged so nobody thinks it is a real artist's work
     from_price: int  # the least it costs, already worked out by the server
     sizes: list[tuple[float, float]]  # inches, smallest first: only the sizes that have a price
@@ -126,6 +127,7 @@ class Config:
     colours: dict[str, str]  # frame colour key -> label
     has_kind: bool  # False until migration 0005 is run: then every picture counts as a print and there are no examples
     has_framed: bool = False  # False until migration 0007 is run: then every picture counts as unframed
+    has_owner: bool = False  # False until migration 0028 is run
     has_creator: bool = False  # False until migration 0027 is run: then no picture has a creator page to link to
     all_sizes: tuple[SizeOption, ...] = ()  # the one list every piece is sold in (0016); empty: the older list per shape
     custom: CustomRules | None = None  # None: buyers cannot type their own size
@@ -202,7 +204,7 @@ def _load_config() -> Config:
         categories=cats, sizes=sizes, prices=prices,
         styles={r["key"]: r["label"] for r in style_rows}, colours={r["key"]: r["label"] for r in colour_rows},
         has_kind=db.column_exists("artworks", "kind"), has_framed=db.column_exists("artworks", "is_framed"),
-        has_creator=db.column_exists("artworks", "creator_id"),
+        has_creator=db.column_exists("artworks", "creator_id"), has_owner=db.column_exists("artworks", "owner_verified"),
         all_sizes=tuple(all_sizes), custom=_custom_rules() if all_sizes else None,
         has_plain=bool(all_sizes) and db.column_exists("artworks", "plain_url"),
         has_editions=db.column_exists("artworks", "sold_out"),
@@ -296,7 +298,7 @@ def plain_from_price(row: dict, cfg: Config) -> int | None:
 
 
 def _columns(cfg: Config) -> str:
-    columns = ART_COLUMNS + (",is_framed" if cfg.has_framed else "") + (",creator_id" if cfg.has_creator else "") + (f",{EDITION_COLUMNS}" if cfg.has_editions else "")
+    columns = ART_COLUMNS + (",is_framed" if cfg.has_framed else "") + (",creator_id" if cfg.has_creator else "") + (",owner_verified" if cfg.has_owner else "") + (f",{EDITION_COLUMNS}" if cfg.has_editions else "")
     return f"{columns},{PLAIN_COLUMNS}" if cfg.has_plain else columns
 
 
@@ -327,7 +329,7 @@ def _to_artwork(row: dict, cfg: Config) -> Artwork | None:
     shape = art_shape(row)
     return Artwork(
         id=row["id"], title=row["title"], category=(row.get("categories") or {}).get("name", ""), tags=row["tags"] or [],
-        ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], thumb_url=cloudinary_store.sized(row["image_url"], THUMB_WIDTH), art=row["art"], creator_name=_artist(row["creator_name"]), creator_id=row.get("creator_id"), ai_made=bool(row.get("is_sample")),
+        ratio=(row["ratio_w"], row["ratio_h"]), image_url=row["image_url"], thumb_url=cloudinary_store.sized(row["image_url"], THUMB_WIDTH), art=row["art"], creator_name=_artist(row["creator_name"]), creator_id=row.get("creator_id"), owner_verified=bool(row.get("owner_verified")), ai_made=bool(row.get("is_sample")),
         from_price=cheapest, sizes=[s.inches for s in options], framed=bool(row.get("is_framed")), default_size=_default_at(options),
         trimmed_url=thumb(row) if row.get("is_framed") else None,
         plain_sizes=[s.inches for s in plain_options], plain_default_size=_default_at(plain_options), plain_from_price=plain_from_price(row, cfg),

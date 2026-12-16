@@ -16,6 +16,8 @@ export type Artwork = {
   creatorName: string;
   /** Set when a creator made it: the artist's name opens their page. */
   creatorId?: string | null;
+  /** A claim on it was accepted: its owner showed documents to Uncollos. */
+  ownerVerified?: boolean;
   /** A sample picture made by AI: shown with an AI generated tag. */
   aiMade?: boolean;
   /** How many copies will ever be sold (1: a single release) and how many are not yet sold. Absent: not a limited piece. */

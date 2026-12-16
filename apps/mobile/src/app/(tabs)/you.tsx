@@ -58,6 +58,7 @@ export default function You() {
         ) : null}
         <Group>
           <Row icon="plus" label={creator ? 'Creator studio' : 'Sell your art'} hint={creator ? (creator.status === 'accepted' ? 'Artist' : creator.status === 'waiting' ? 'Waiting' : 'Not accepted') : undefined} onPress={() => router.push('/creator' as Href)} />
+          <Row icon="ticket" label="Royalties" hint="Claims" onPress={() => router.push('/claims' as Href)} />
           <Row icon="help" label="Help" hint="Soon" dim />
           <Row icon="out" label="Log out" onPress={signOut} action />
           <Row icon="close" label="Delete my account" onPress={() => router.push('/delete-account' as Href)} last />

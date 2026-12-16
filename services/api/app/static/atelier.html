@@ -227,6 +227,7 @@
     <div class="side-group">Business</div>
     <a class="side-link" href="#orders" data-view="orders">Orders</a>
     <a class="side-link" href="#creators" data-view="creators">Creators <em class="side-creators"></em></a>
+    <a class="side-link" href="#claims" data-view="claims">Claims <em class="side-claims"></em></a>
     <div class="me"><span class="muted" id="who-side"></span><button id="theme-side" class="small theme-btn" type="button" aria-label="Colours: follows your computer. Press to change.">Theme: Auto</button><button id="signout-side" class="small">Sign out</button></div>
   </aside>
   <div>
@@ -614,6 +615,15 @@
       <div class="about"><b>About this page</b>Artists who applied in the app to sell or show their own art. Open one to read their application, open the documents they sent (they stay private and each link works for ten minutes), and decide. For each piece you can list it for sale, show it with the artist's name only, ask for more, or decline. What you agreed with the artist (credit only, shown not sold, withdrawn, a royalty) goes in the note: the artist reads it and it is kept with the piece. Every decision goes to Logs and the artist is told.</div>
     </section>
 
+    <!-- Claims -->
+    <section id="view-claims" hidden>
+      <div class="pagehead"><div><h1>Claims</h1><span class="muted" id="cl-count"></span></div><button class="small" id="cl-reload">Reload</button></div>
+      <p id="cl-msg" role="status"></p>
+      <div class="tabs" role="group" aria-label="Which claims"><button data-tab="review" aria-pressed="true">In review</button><button data-tab="accepted" aria-pressed="false">Accepted</button><button data-tab="disputed" aria-pressed="false">Disputed</button><button data-tab="declined" aria-pressed="false">Declined</button><button data-tab="reports" aria-pressed="false">Reports</button></div>
+      <div class="fgrid" id="cl-list" style="grid-template-columns:repeat(auto-fill, minmax(340px, 1fr))"></div>
+      <div class="about"><b>About this page</b>People who say a picture in the shop is theirs, and people who reported a piece. Open a claim to read what they wrote and open their documents (private; each link works for ten minutes). Accept marks the piece "Owner verified". Then you contact them (the rights address, content@uncollos.site) and agree what happens: credit only, shown not sold, withdrawn, a royalty or a mix. A super admin records that here, with the agreed words. Those words stay with the team; the person only sees the outcome in plain words and never an amount. Two claims on one piece show as Disputed: decline the wrong one before accepting the other. A report can hide the piece at once or be dismissed. To show a hidden piece again, set it live in the Library. Every decision goes to Logs and the person is told.</div>
+    </section>
+
     <!-- Album sales -->
     <section id="view-albumsales" hidden>
       <div class="pagehead"><div><h1>Album sales</h1><span class="muted" id="as-count"></span></div><button class="small" id="as-reload">Reload</button></div>
@@ -771,6 +781,7 @@
     <a href="#albumsales" data-view="albumsales">Album sales <em class="side-albums"></em></a>
     <a href="#logs" data-view="logs">Logs</a>
     <a href="#creators" data-view="creators">Creators <em class="side-creators"></em></a>
+    <a href="#claims" data-view="claims">Claims <em class="side-claims"></em></a>
   </div>
   <nav class="float" id="nav" aria-label="Sections">
     <a href="#overview" data-view="overview">Overview</a>

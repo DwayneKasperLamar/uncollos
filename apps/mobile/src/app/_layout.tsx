@@ -59,6 +59,9 @@ function Routes() {
           <Stack.Screen name="furniture/[id]" />
           <Stack.Screen name="atelier" />
           <Stack.Screen name="artist/[id]" />
+          <Stack.Screen name="claim/[id]" />
+          <Stack.Screen name="report/[id]" />
+          <Stack.Screen name="claims" />
         </Stack.Protected>
       </Stack>
     </>

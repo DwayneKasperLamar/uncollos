@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'creators', 'albumsales', 'logs'];
+  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'creators', 'claims', 'albumsales', 'logs'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -138,6 +138,7 @@
     if (v === 'orders') showOrders();
     if (v === 'stores') showStores();
     if (v === 'creators') showCreators();
+    if (v === 'claims') showClaims();
     if (v === 'albumsales') showAlbumSales();
     if (v === 'logs') showLogs();
     if (v === 'furniture') showFurniture();
@@ -2190,6 +2191,82 @@
   }
   tabsOf('creators', (t) => { creatorTab = t; renderCreators(); });
   $('cr-reload').addEventListener('click', showCreators);
+
+  // ================= claims and reports =================
+  let claimList = { ready: true, claims: [], reports: [] }, claimTab = 'review';
+  const claimWords = { review: 'In review', more: 'Needs more', accepted: 'Accepted', agreed: 'Agreed', declined: 'Declined', disputed: 'Disputed' };
+  const outcomeWords = { credit: 'Credit only', show: 'Shown, not sold', withdraw: 'Withdrawn', royalty: 'Royalty', mix: 'A mix' };
+  const reasonWords = { mine: 'Says it is theirs', rights: 'Rights complaint', nudity: 'Nudity', other: 'Something else' };
+  const claimTabs = { review: ['review', 'more'], accepted: ['accepted', 'agreed'], disputed: ['disputed'], declined: ['declined'] };
+  async function openClaimProof(p) {
+    try { window.open((await api(`/v1/atelier/claims/proofs/${p.id}/link`)).url, '_blank', 'noopener'); } catch (e) { complain('cl-msg')(e); }
+  }
+  async function renderClaimDetail(card, c) {
+    try {
+      const d = await api(`/v1/atelier/claims/${c.id}`);
+      const again = () => renderClaimDetail(card, c);
+      const note = el('input', { type: 'text', maxLength: 600, placeholder: 'A note for them (never an amount)', ariaLabel: `Note for ${d.legalName}`, value: d.note || '' });
+      const terms = el('textarea', { rows: 3, maxLength: 2000, placeholder: 'What was agreed, in words (only the team reads this)', ariaLabel: 'What was agreed', value: d.agreedTerms || '' });
+      const outcome = el('select', { ariaLabel: 'The outcome' }, ...Object.entries(outcomeWords).map(([v, t]) => el('option', { value: v, textContent: t, selected: v === d.outcome })));
+      const run = async (path, body, ask) => {
+        if (ask && !window.confirm(ask)) return;
+        try { await api(`/v1/atelier/claims/${c.id}/${path}`, json('POST', body)); say('cl-msg', `${d.pieceTitle}: done.`, 'good'); await showClaims(); }
+        catch (e) { complain('cl-msg')(e); }
+      };
+      const settled = d.status === 'declined' || d.status === 'agreed';
+      card.replaceChildren(
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: d.pieceTitle }), el('span', { className: `badge${d.status === 'accepted' || d.status === 'agreed' ? ' live' : ''}`, textContent: claimWords[d.status] || d.status })),
+        d.imageUrl ? el('img', { src: d.imageUrl, alt: d.pieceTitle, style: 'width:120px;border-radius:8px' }) : el('span'),
+        ...[`Claimant: ${d.legalName}${d.creditName ? ` (credit as ${d.creditName})` : ''}`, d.email && `Email: ${d.email}`, d.phone && `Phone: ${d.phone}`, `Shown now as: ${d.creatorName || 'unknown'}${d.ownerVerified ? ' · Owner verified' : ''}`,
+          d.others ? `${plural(d.others, 'other claim', 'other claims')} on this piece.` : '', d.statement].filter(Boolean).map((t) => el('span', { textContent: t })),
+        el('div', { className: 'row' }, ...(d.proofs.length ? d.proofs.map((p) => act(`Open ${p.fileName || 'document'}`, () => openClaimProof(p))) : [el('span', { className: 'bad', textContent: 'No documents.' })])),
+        note,
+        ...(settled ? [] : [el('div', { className: 'row' },
+          act('Accept', () => run('decision', { decision: 'accept', note: note.value }, `Accept this claim? ${d.pieceTitle} is marked Owner verified.`)),
+          act('Ask for more', () => run('decision', { decision: 'more', note: note.value })),
+          act('Decline', () => run('decision', { decision: 'decline', note: note.value })))]),
+        el('div', { className: 'row' }, act('Hide the piece', () => run('hide', {}, `Hide ${d.pieceTitle} from the app?`))),
+        ...(d.status === 'accepted' || d.status === 'agreed' ? [
+          el('b', { textContent: d.status === 'agreed' ? 'Agreed' : 'Record what was agreed (super admin)' }), outcome, terms,
+          ...(d.status === 'accepted' ? [act('Record the agreement', () => run('agree', { outcome: outcome.value, terms: terms.value, note: note.value }, 'Record this agreement? The person is told the outcome in plain words.'))] : [])] : []),
+        act('Close', again));
+    } catch (e) { complain('cl-msg')(e); }
+  }
+  function renderClaims() {
+    const live = claimList.claims, open = claimList.reports.filter((r) => r.status === 'open');
+    const waiting = live.filter((c) => c.status === 'review' || c.status === 'more' || c.status === 'disputed').length;
+    $('cl-count').textContent = `${waiting} to look at, ${plural(open.length, 'report', 'reports')} open.`;
+    count('.side-claims', waiting + open.length);
+    const list = claimTab === 'reports' ? [] : live.filter((c) => claimTabs[claimTab].includes(c.status));
+    const nothing = !claimList.ready ? 'Claims are not set up yet. The server sets them up when it starts.' : claimTab === 'reports' ? 'No reports.' : 'Nothing here.';
+    if (claimTab === 'reports') {
+      $('cl-list').replaceChildren(...(open.length ? open.map((r) => {
+        const done = async (action) => {
+          try { await api(`/v1/atelier/reports/${r.id}`, json('POST', { action })); say('cl-msg', `${r.pieceTitle}: done.`, 'good'); await showClaims(); } catch (e) { complain('cl-msg')(e); }
+        };
+        return el('div', { className: 'card', style: 'display:grid;gap:6px;align-content:start' },
+          el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: r.pieceTitle }), el('span', { className: 'badge', textContent: reasonWords[r.reason] || r.reason })),
+          r.imageUrl ? el('img', { src: r.imageUrl, alt: r.pieceTitle, style: 'width:120px;border-radius:8px' }) : el('span'),
+          el('span', { className: 'muted', textContent: `${plural(r.reportsOnPiece, 'open report', 'open reports')}${r.pieceStatus === 'draft' ? ' · already hidden' : ''}` }),
+          ...(r.details ? [el('span', { textContent: r.details })] : []),
+          el('div', { className: 'row' }, act('Hide the piece', () => done('hide')), act('Dismiss', () => done('dismiss'))));
+      }) : [el('p', { className: 'empty', textContent: nothing })]));
+      return;
+    }
+    $('cl-list').replaceChildren(...(list.length ? list.map((c) => {
+      const card = el('div', { className: 'card', style: 'display:grid;gap:6px;align-content:start' },
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: c.pieceTitle }), el('span', { className: 'muted', textContent: `${claimWords[c.status] || c.status}${c.outcome ? ` · ${outcomeWords[c.outcome]}` : ''}` })),
+        el('span', { textContent: c.legalName }), act('Open', () => renderClaimDetail(card, c)));
+      return card;
+    }) : [el('p', { className: 'empty', textContent: nothing })]));
+  }
+  async function showClaims() {
+    say('cl-msg', '');
+    try { claimList = await api('/v1/atelier/claims'); renderClaims(); }
+    catch (e) { $('cl-list').replaceChildren(); $('cl-count').textContent = ''; complain('cl-msg')(e); }
+  }
+  tabsOf('claims', (t) => { claimTab = t; renderClaims(); });
+  $('cl-reload').addEventListener('click', showClaims);
 
   // ================= album sales =================
   let albumSales = [], albumTab = 'requested';

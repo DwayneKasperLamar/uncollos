@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import goyar, migrate, paystack, server_log
 from app.config import settings
 from app.deps.auth import CurrentUser, require_user
-from app.routers import atelier, atelier_ai, atelier_creators, atelier_delivery, atelier_events, atelier_frames, atelier_furniture, atelier_home, atelier_media, atelier_orders, atelier_page, atelier_prices, atelier_stores, atelier_team, atelier_users, auth_public, catalogue, creators, me as my_things, orders, pages, stores, webchat, website
+from app.routers import atelier, atelier_ai, atelier_claims, atelier_creators, atelier_delivery, atelier_events, atelier_frames, atelier_furniture, atelier_home, atelier_media, atelier_orders, atelier_page, atelier_prices, atelier_stores, atelier_team, atelier_users, auth_public, catalogue, claims, creators, me as my_things, orders, pages, stores, webchat, website
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -55,7 +55,9 @@ app.include_router(atelier_stores.router)
 app.include_router(atelier_page.router)
 app.include_router(atelier_delivery.router)
 app.include_router(atelier_creators.router)
+app.include_router(atelier_claims.router)
 app.include_router(creators.router)
+app.include_router(claims.router)
 app.include_router(my_things.router)
 app.include_router(pages.router)
 app.include_router(website.router)

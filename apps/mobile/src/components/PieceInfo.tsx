@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Button, Text, money, tap } from './ui';
+import { BASE_URL } from '@/lib/http';
 import { imComing } from '@/lib/stores';
 import { real } from '@/lib/text';
 import { useTheme } from '@/lib/theme';
@@ -34,6 +35,19 @@ export function AboutPiece({ art }: { art: Artwork }) {
       {art.editionSize ? <Line k="Edition" v={art.editionSize === 1 ? 'Single release' : `${art.sold ?? 0} of ${art.editionSize} sold`} /> : null}
       {art.editionSize && art.editionSize > 1 ? <Line k="Left" v={`${art.left ?? 0} ${art.left === 1 ? 'copy' : 'copies'}`} /> : null}
       <Line k="Album" v={art.category || '–'} />
+      {art.ownerVerified ? <Line k="Owner" v="Verified" /> : null}
+      {BASE_URL ? (
+        <View style={{ flexDirection: 'row', gap: 18, paddingTop: 4 }}>
+          {!art.creatorId && !art.ownerVerified ? (
+            <Pressable accessibilityRole="link" accessibilityLabel="Is this yours? Claim this piece" hitSlop={8} onPress={() => { tap(); router.push(`/claim/${art.id}` as Href); }}>
+              <Text weight={800} size={12} style={{ textDecorationLine: 'underline' }}>Is this yours?</Text>
+            </Pressable>
+          ) : null}
+          <Pressable accessibilityRole="link" accessibilityLabel="Report this piece" hitSlop={8} onPress={() => { tap(); router.push(`/report/${art.id}` as Href); }}>
+            <Text color="muted" weight={800} size={12} style={{ textDecorationLine: 'underline' }}>Report this piece</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
