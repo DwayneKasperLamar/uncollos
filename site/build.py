@@ -67,7 +67,7 @@ SHELL = """<!DOCTYPE html>
   <a class="dock-home" href="index.html" aria-label="Home"><img src="logo.png" alt=""></a>
   {dock}
   <button type="button" class="dock-chat" data-chat>Chat</button>
-  <span class="dock-app">Android &amp; iPhone <span class="soon">Soon</span></span>
+  <a class="dock-app live" href="https://play.google.com/store/apps/details?id=com.blaxksheep.uncollos" target="_blank" rel="noopener">Google Play</a>
 </nav>
 
 <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">

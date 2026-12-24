@@ -65,7 +65,7 @@ window.SITE = {
   "shopsTitle": "See it in a shop near you",
   "shopsText": "Partner shops hold real copies. The app shows you the ones close by, and you can tell a shop you are on your way. Have a shop? Apply to be a partner from the app.",
   "eventsTitle": "What's on",
-  "endTitle": "Shh. It's almost here.",
+  "endTitle": "Shh. It's here.",
   "sentence": [
    {
     "title": "Pick it,",
@@ -100,7 +100,7 @@ window.SITE = {
   "faq": [
    {
     "question": "How do I buy?",
-    "answer": "In the Uncollos app. It is coming soon to Android and iPhone."
+    "answer": "In the Uncollos app. It is on Google Play for Android now. The iPhone app is coming soon."
    },
    {
     "question": "What does numbered mean?",

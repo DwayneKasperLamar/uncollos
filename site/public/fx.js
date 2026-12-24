@@ -67,7 +67,7 @@
     text.appendChild(tp); s.appendChild(text); loop.insertBefore(s, loop.firstChild);
     var unit = 0, offset = 0, seen = false, length = 0;
     var fill = function () {
-      var words = ((U.data.words.endTitle || '') + '  ✦  reachus@uncollos.site  ✦  Android & iPhone soon  ✦  ');
+      var words = ((U.data.words.endTitle || '') + '  ✦  reachus@uncollos.site  ✦  On Google Play  ✦  iPhone soon  ✦  ');
       tp.textContent = words;
       unit = text.getComputedTextLength();
       length = s.querySelector('path').getTotalLength();

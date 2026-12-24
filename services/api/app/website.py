@@ -49,7 +49,7 @@ def _f(key: str, page: str, label: str, default: str, long: bool = False) -> Tex
 # The words written into the pages themselves (site/pages/*.html). Each key is on one element as data-text="key";
 # tests/test_website.py checks that the page says exactly the default here, so the two cannot drift apart.
 PAGE_TEXTS: list[TextField] = [
-    _f("homeApp", "Home", "Top button (the Soon tag stays beside it)", "Get the app"),
+    _f("homeApp", "Home", "Top button (opens the app on Google Play)", "Get it on Google Play"),
     _f("homeAlbums", "Home", "Second top button", "See the albums"),
     _f("homeHint", "Home", "Hint above the shelves", "Tap a frame to put it up."),
     _f("ringTitle", "Home", "Heading of the turning ring", "Walk round an album"),
@@ -63,7 +63,7 @@ PAGE_TEXTS: list[TextField] = [
     _f("tile2Go", "Home", "Blue card link", "How it works →"),
     _f("doesTitle", "Home", "Heading above the moving labels", "What we do"),
     _f("eventsAll", "Home", "Link to all events", "All events"),
-    _f("endApp", "Home", "Last button (the Soon tag stays beside it)", "Android and iPhone app"),
+    _f("endApp", "Home", "Last button (opens the app on Google Play)", "Get it on Google Play"),
     _f("albumsTitle", "Albums", "Big word at the top", "Albums"),
     _f("ribbonHint", "Albums", "Hint under the ribbon", "Drag to pull the ribbon. Tap a piece to hold it."),
     _f("howTitle", "How it works", "Page heading", "How it works"),
@@ -121,7 +121,7 @@ class WebsiteSettings(Camel):
     shops_title: str = Field(default="See it in a shop near you", max_length=80)
     shops_text: str = Field(default="Partner shops hold real copies. The app shows you the ones close by, and you can tell a shop you are on your way. Have a shop? Apply to be a partner from the app.", max_length=400)
     events_title: str = Field(default="What's on", max_length=80)
-    end_title: str = Field(default="Shh. It's almost here.", max_length=80)
+    end_title: str = Field(default="Shh. It's here.", max_length=80)
     sentence: list[Step] = Field(default=[  # the big line that slides past: each part has a few words under it
         Step(title="Pick it,", text="Look through the albums and turn a piece round in 3D."),
         Step(title="frame it,", text="Choose a piece already framed, or choose the frame for a print."),
@@ -135,7 +135,7 @@ class WebsiteSettings(Camel):
     how_intro: str = Field(default="Uncollos makes numbered, framed art. Each piece has only so many copies. Pick one, choose how it looks, and a rider brings it to your wall. Scan it any time to see it is real.", max_length=400)
     chat_hello: str = Field(default="Hello. Tap a question, or write to us.", max_length=160)
     faq: list[Answer] = Field(default=[
-        Answer(question="How do I buy?", answer="In the Uncollos app. It is coming soon to Android and iPhone."),
+        Answer(question="How do I buy?", answer="In the Uncollos app. It is on Google Play for Android now. The iPhone app is coming soon."),
         Answer(question="What does numbered mean?", answer="Each piece is made in a limited number of copies. When every copy is sold, it is not sold again."),
         Answer(question="Can I choose the frame?", answer="Many pieces come already framed. A print sold without a frame can take any style and colour."),
         Answer(question="How do I pay?", answer="By card or bank transfer through Paystack. The total you see before paying includes delivery."),
