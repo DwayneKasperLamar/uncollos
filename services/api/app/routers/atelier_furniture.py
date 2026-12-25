@@ -3,7 +3,7 @@
 import re
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import Field
 
 from app import cloudinary_store, db, furniture, photos
@@ -33,6 +33,7 @@ class StaffPiece(Camel):
     made_to_order: bool
     stock: int
     published: bool
+    make_time: str = ""
     pictures: list[StaffPicture]
 
 
@@ -44,7 +45,7 @@ class Page(Camel):
 class Details(Camel):
     name: str = Field(max_length=80)
     category: str = Field("Other", max_length=40)
-    price: int = Field(gt=0, le=100_000_000)
+    price: int = Field(0, ge=0, le=100_000_000)  # 0: "Asking price", agreed in a chat
     width_in: float = Field(gt=0, le=1000)
     depth_in: float = Field(gt=0, le=1000)
     height_in: float = Field(gt=0, le=1000)
@@ -52,6 +53,7 @@ class Details(Camel):
     about: str = Field("", max_length=600)
     made_to_order: bool = False
     stock: int = Field(0, ge=0, le=100_000)
+    make_time: str = Field("", max_length=60)
 
 
 def _need() -> None:
@@ -76,6 +78,7 @@ def _clean(body: Details) -> dict:
     out["name"] = " ".join(body.name.split())
     out["category"] = " ".join(body.category.split()) or "Other"
     out["about"] = " ".join(body.about.split())
+    out["make_time"] = " ".join(body.make_time.split())
     if not out["name"]:
         raise HTTPException(status_code=422, detail="Give the piece a name.")
     colours = []
@@ -97,7 +100,7 @@ def list_furniture() -> Page:
     rows = db.select("furniture", {"select": furniture.COLUMNS, "order": "created_at.desc,id", "limit": "500"})
     pictures = furniture.pictures_for([r["id"] for r in rows])
     return Page(ready=True, items=[
-        StaffPiece(**{k: r[k] for k in StaffPiece.model_fields if k != "pictures"},
+        StaffPiece(**{k: r.get(k, "") for k in StaffPiece.model_fields if k != "pictures"},
                    pictures=[StaffPicture(id=p["id"], image_url=p["image_url"]) for p in pictures.get(r["id"], [])])
         for r in rows])
 
@@ -167,6 +170,39 @@ def add_picture(furniture_id: str, file: UploadFile = File(...)) -> Page:
         cloudinary_store.destroy(shown["public_id"])
         raise
     return list_furniture()
+
+
+class FromPhotos(Camel):
+    added: int
+    failed: list[str]
+    page: Page
+
+
+@router.post("/furniture/from-photos", status_code=201)
+def add_from_photos(files: list[UploadFile] = File(...), category: str = Form("Other")) -> FromPhotos:
+    """Many photos at once: each becomes one piece, switched off, with a [placeholder] name, no price ("Asking price") and a size
+    of 1 in to be filled in. Staff open each one, write the real details and switch it on."""
+    _need()
+    if len(files) > 20:
+        raise HTTPException(status_code=422, detail="Twenty photos at a time, at most.")
+    kind = " ".join(category.split())[:40] or "Other"
+    already = len(db.select("furniture", {"select": "id", "category": f"eq.{kind}", "limit": "1000"}))
+    added, failed = 0, []
+    for file in files:
+        try:
+            done = photos.process(file.file.read(photos.MAX_UPLOAD_BYTES + 1), [])
+        except photos.PhotoError as exc:
+            failed.append(f"{file.filename}: {exc}")
+            continue
+        number = already + added + 1
+        row = db.insert("furniture", {"name": f"[{kind} {number}]", "category": kind, "price": 0, "width_in": 1, "depth_in": 1, "height_in": 1,
+                                      "colours": [], "about": "[Add the size, the wood and the finish]", "made_to_order": True, "stock": 0,
+                                      "published": False, "make_time": ""}, explain=True)
+        shown = cloudinary_store.upload(KIND, f"{row['id']}-{uuid.uuid4().hex[:8]}", done.display, "image/jpeg")
+        db.insert("furniture_pictures", {"furniture_id": row["id"], "position": 0, "image_url": shown["url"], "public_id": shown["public_id"],
+                                         "width_px": done.width_px, "height_px": done.height_px}, explain=True)
+        added += 1
+    return FromPhotos(added=added, failed=failed, page=list_furniture())
 
 
 @router.delete("/furniture/{furniture_id}/pictures/{picture_id}")

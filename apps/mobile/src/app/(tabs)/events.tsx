@@ -4,14 +4,14 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { EventCard } from '@/components/Events';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/Screen';
-import { SubHeader } from '@/components/Settings';
 import { Button, Text } from '@/components/ui';
 import { listEvents } from '@/lib/api';
+import { navScroll } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 import type { AppEvent } from '@/lib/types';
 
-/** Every event the Atelier has switched on, soonest first. Opening one shows its tickets, to buy. */
+/** The Events tab (in the floating menu since 2026-12-25): every event the Atelier has switched on, soonest first. Opening one shows its tickets, to buy. */
 export default function Events() {
   const router = useRouter();
   const { c } = useTheme();
@@ -24,8 +24,11 @@ export default function Events() {
   useFocusEffect(load);
 
   return (
-    <Screen>
-      <SubHeader title="Events and tickets" />
+    <Screen bottom={false}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, gap: 2 }}>
+        <Text weight={800} size={24} accessibilityRole="header">Events</Text>
+        <Text color="muted" size={12}>Tickets are sold here in the app.</Text>
+      </View>
       {offline && !events ? (
         <View style={{ flex: 1, alignItems: 'center', paddingTop: 100, gap: 10, paddingHorizontal: 40 }}>
           <Icon name="wifiOff" size={40} color="muted" />
@@ -41,7 +44,7 @@ export default function Events() {
           <Text color="muted" size={12} weight={500} align="center">When we host one, it shows here with its tickets.</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 130, gap: 12 }} showsVerticalScrollIndicator={false} onScroll={navScroll} scrollEventThrottle={16}>
           {events.map((e) => <EventCard key={e.id} event={e} onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })} />)}
         </ScrollView>
       )}

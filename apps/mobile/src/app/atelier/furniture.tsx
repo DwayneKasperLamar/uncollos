@@ -44,7 +44,7 @@ function Item({ p, open, setOpen, busy, run }: { p: StaffFurniture; open: boolea
         {p.pictures[0] ? <Image source={{ uri: p.pictures[0].imageUrl }} style={{ width: 54, height: 54, borderRadius: 12 }} /> : <View style={{ width: 54, height: 54, borderRadius: 12 }} />}
         <View style={{ flex: 1 }}>
           <Text weight={800} size={14} lines={1}>{p.name}</Text>
-          <Text color="muted" size={11} weight={600} lines={1}>{`${money(p.price)} · ${p.madeToOrder ? 'Made to order' : `${p.stock} in stock`}`}</Text>
+          <Text color="muted" size={11} weight={600} lines={1}>{`${p.price > 0 ? money(p.price) : 'Asking price'} · ${p.madeToOrder ? 'Made to order' : `${p.stock} in stock`}`}</Text>
         </View>
         <Pill label={p.published ? 'On' : 'Off'} on={p.published} />
       </View>

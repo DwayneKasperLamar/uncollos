@@ -14,7 +14,9 @@ never sent. We only ever create or remove files inside our own root folder, beca
 
 import hashlib
 import logging
+import queue
 import re
+import threading
 import time
 import uuid
 from urllib.parse import urlencode
@@ -31,6 +33,9 @@ ORIGINALS = "originals"
 HOME = "home"  # photos staff put on the app's Home
 EVENTS = "events"  # an event's cover picture
 PROOFS = "proofs"  # the documents a creator sends to show a piece is theirs (private: only staff open them)
+MEMES = "memes"  # the clean meme files (private: handed out only to people who bought them)
+MEME_PREVIEWS = "meme-previews"  # the small copies with "uncollos" written faintly across (public)
+MARKETING = "marketing"  # pictures, videos and voice notes staff give the AI on the Marketing page
 
 _client = httpx.Client(timeout=90)
 
@@ -46,6 +51,69 @@ def sized(url: str | None, width: int, trim: bool = False) -> str | None:
         cut = "e_trim:12/" if trim else ""  # takes away a plain border of one colour (the white around a framed mock-up)
         return url.replace("/upload/", f"/upload/{cut}w_{width},c_limit,q_auto,f_auto/", 1)
     return None
+
+
+# ---- Framed photos with their studio backdrop removed.
+# A framed piece is a photo of the frame on a light, shaded backdrop. e_trim only cuts a border of ONE flat colour, so the shaded part stayed
+# and showed as a grey box behind the frame on a dark screen. Cloudinary's background removal keeps the frame and its shadow and makes the
+# rest see-through. It is slow the first time (Cloudinary answers 423 "still working") and costs credits once per derived picture, so:
+# the server asks for each clean copy once, in the background, and hands it out only once Cloudinary has it ready. Until then, and for
+# any photo it fails on, the old trimmed copy is used. Nobody ever sees a blank picture.
+_clean_state: dict[str, bool] = {}  # clean address -> True ready, False failed (use the trimmed copy)
+_clean_queue: "queue.Queue[str]" = queue.Queue()
+_clean_worker: threading.Thread | None = None
+_clean_lock = threading.Lock()
+CLEAN_TRIES, CLEAN_WAIT = 15, 4.0  # about a minute of "still working" before giving up on a photo
+
+
+def clean_address(url: str, width: int) -> str:
+    return url.replace("/upload/", f"/upload/e_background_removal/e_trim/w_{width},c_limit,q_auto,f_auto/", 1)
+
+
+def _ask_cloudinary(clean: str) -> bool:
+    for _ in range(CLEAN_TRIES):
+        try:
+            res = _client.get(clean, headers={"Accept": "image/webp,image/*"})
+        except httpx.HTTPError:
+            return False
+        if res.status_code == 200:
+            return True
+        if res.status_code != 423:  # 423: Cloudinary is still working on it
+            log.warning("background removal refused (%s %s) for %s", res.status_code, res.headers.get("x-cld-error", ""), clean)
+            return False
+        time.sleep(CLEAN_WAIT)
+    return False
+
+
+def _clean_loop() -> None:
+    while True:
+        clean = _clean_queue.get()
+        _clean_state[clean] = _ask_cloudinary(clean)
+
+
+def _start_cleaning(clean: str) -> None:
+    global _clean_worker
+    with _clean_lock:
+        if clean in _clean_state:
+            return
+        _clean_state[clean] = False  # until Cloudinary says it is ready, the trimmed copy is used
+        _clean_queue.put(clean)
+        if _clean_worker is None or not _clean_worker.is_alive():
+            _clean_worker = threading.Thread(target=_clean_loop, name="clean-frames", daemon=True)
+            _clean_worker.start()
+
+
+def framed_thumb(url: str | None, width: int) -> str | None:
+    """A framed photo for a card: the clean copy (backdrop removed) once Cloudinary has made it, the trimmed copy until then."""
+    trimmed = sized(url, width, trim=True)
+    if not trimmed or not url or not settings.clean_framed_photos:
+        return trimmed
+    clean = clean_address(url, width)
+    if _clean_state.get(clean):
+        return clean
+    if clean not in _clean_state:
+        _start_cleaning(clean)
+    return trimmed
 
 
 def folder(kind: str) -> str:
@@ -85,6 +153,26 @@ def upload(kind: str, name: str, data: bytes, content_type: str, private: bool =
         what = "the private original" if private else "the copy the app shows"
         hint = " Cloudinary says this API key is not allowed to do that: open Cloudinary > Settings > API Keys, check what this key may do (it must be allowed to upload), or use a key that can." if "permission" in why.lower() else ""
         raise _unavailable(f"The photo store refused {what}: {why}.{hint}")
+    return {"url": body["secure_url"], "public_id": body["public_id"]}
+
+
+def upload_media(kind: str, name: str, data: bytes, content_type: str) -> dict:
+    """Save a picture, video or sound (Cloudinary keeps sound as "video"). Returns {"url": ..., "public_id": ...}."""
+    if not configured():
+        raise _unavailable("Photo storage is not set up yet. Add the Cloudinary settings in Railway.")
+    resource = "image" if content_type.startswith("image/") else "video"
+    signed = {"folder": folder(kind), "overwrite": "false", "public_id": name, "timestamp": int(time.time())}
+    form = {**signed, "api_key": settings.cloudinary_api_key, "signature": signature(signed, settings.cloudinary_api_secret)}
+    try:
+        resp = _client.post(f"https://api.cloudinary.com/v1_1/{settings.cloudinary_cloud_name}/{resource}/upload", data=form,
+                            files={"file": (name, data, content_type)}, timeout=180)
+    except httpx.HTTPError as exc:
+        log.error("cloudinary unreachable: %s", exc)
+        raise _unavailable("Could not reach the photo store. Try again.")
+    body = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+    if resp.status_code != 200:
+        why = (body.get("error") or {}).get("message") or f"status {resp.status_code}"
+        raise _unavailable(f"The photo store refused that file: {why}.")
     return {"url": body["secure_url"], "public_id": body["public_id"]}
 
 

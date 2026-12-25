@@ -151,7 +151,10 @@ export type Order = {
 export type StartedOrder = { order: Order; payUrl: string };
 
 export type Furniture = {
+  /** price 0: no price yet; the app says "Asking price" and the price is agreed in a chat. */
   id: string; name: string; category: string; price: number;
+  /** How long making takes, e.g. "3 to 4 weeks". Every piece is made once ordered. */
+  makeTime?: string;
   /** Width, depth, height in inches. */
   sizeIn: [number, number, number];
   colours: { name: string; hex: string }[];
@@ -166,7 +169,12 @@ export type Furniture = {
 export type Album = { name: string; count: number; covers: string[]; isNew: boolean };
 
 /** The app's Home: what is new. The server picks and orders everything in it. */
+/** Which Home template to show. `eachOpen`: pick one of these each time the app opens. */
+export type HomeTemplate = 'classic' | 'cards' | 'mosaic' | 'spotlight';
+export type HomeLook = { template: HomeTemplate; eachOpen: HomeTemplate[] };
+
 export type Feed = {
+  look?: HomeLook;
   albums: Album[]; art: Artwork[]; furniture: Furniture[]; events: AppEvent[]; film?: Film | null;
   /** The blocks staff arranged for Home, top first. Empty: the app builds Home from the lists above. */
   blocks?: HomeBlock[];

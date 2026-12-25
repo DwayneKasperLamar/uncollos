@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { AiTag, ArtPicture } from './Shaped';
 import { Icon } from './icons';
-import { GlassFill, Text, money, tap } from './ui';
+import { GlassFill, Text, furniturePrice, money, tap } from './ui';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
@@ -206,10 +206,10 @@ export function ArtCard({ art, width, height = 190, plain, onPress }: { art: Art
 export function FurnitureCard({ piece, width = 160, onPress }: { piece: Furniture; width?: DimensionValue; onPress: () => void }) {
   const first = piece.pictures[0];
   return (
-    <Press label={`${piece.name}, ${money(piece.price)}`} width={width} onPress={onPress}>
+    <Press label={`${piece.name}, ${furniturePrice(piece.price)}`} width={width} onPress={onPress}>
       <Whole uri={first?.thumbUrl ?? first?.imageUrl} height={130} />
       <Text weight={700} size={12} lines={1} style={{ marginTop: 6 }}>{piece.name}</Text>
-      <Text weight={500} size={11} color="muted">{money(piece.price)}{!piece.madeToOrder && piece.stock === 0 ? ' · Sold out' : ''}</Text>
+      <Text weight={500} size={11} color="muted">{furniturePrice(piece.price)} · Made to order</Text>
     </Press>
   );
 }

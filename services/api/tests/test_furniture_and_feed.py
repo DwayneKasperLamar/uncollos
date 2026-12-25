@@ -93,7 +93,7 @@ def test_a_piece_needs_a_picture_before_it_can_be_switched_on(world):
     assert client.get(f"/v1/furniture/{piece_id}").status_code == 200
 
 
-@pytest.mark.parametrize("over", [{"price": 0}, {"name": "  "}, {"widthIn": 0}, {"colours": [{"name": "Oak", "hex": "brown"}]}])
+@pytest.mark.parametrize("over", [{"price": -1}, {"name": "  "}, {"widthIn": 0}, {"colours": [{"name": "Oak", "hex": "brown"}]}])
 def test_bad_details_are_refused(over):
     assert client.post("/v1/atelier/furniture", json={**CHAIR, **over}, headers=STAFF).status_code == 422
 
@@ -128,3 +128,20 @@ def test_a_cart_line_is_art_or_furniture_never_both():
     body = {"items": [{"artworkId": "a", "furnitureId": "b", "qty": 1}]}
     assert client.post("/v1/checkout/quote", json=body).status_code == 422
     assert client.post("/v1/checkout/quote", json={"items": [{"qty": 1}]}).status_code == 422
+
+
+def test_pieces_from_photos_start_switched_off_with_asking_price(world, monkeypatch):
+    from app import cloudinary_store, photos
+
+    class Done:
+        display, width_px, height_px = b"jpg", 800, 600
+
+    monkeypatch.setattr(photos, "process", lambda data, crops: Done())
+    monkeypatch.setattr(cloudinary_store, "upload", lambda kind, name, data, ctype, private=False: {"url": f"https://res.cloudinary.com/x/image/upload/{name}.jpg", "public_id": name})
+    files = [("files", (f"lamp{i}.jpg", b"x", "image/jpeg")) for i in range(2)]
+    res = client.post("/v1/atelier/furniture/from-photos", files=files, data={"category": "Lamps"}, headers=STAFF)
+    assert res.status_code == 201, res.text
+    made = [p for p in res.json()["page"]["items"]]
+    assert res.json()["added"] == 2 and sorted(p["name"] for p in made) == ["[Lamps 1]", "[Lamps 2]"]
+    assert all(p["price"] == 0 and not p["published"] and p["madeToOrder"] for p in made)
+    assert client.get("/v1/furniture").json() == []  # nothing shows until staff fill one in and switch it on

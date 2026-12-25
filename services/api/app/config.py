@@ -48,8 +48,12 @@ class Settings(BaseSettings):
 
     # The web address printed inside each copy's QR code is this plus /c/<code>. A printed sticker cannot be changed, so decide it before printing.
     certificate_base_url: str = "https://c.uncollos.site"
-    # The app's page on Play Store, once it has one: the certificate page then offers it. Empty shows "Soon".
-    play_store_url: str = ""
+    # The app's page on Play Store: the certificate page offers it. Empty shows "Soon".
+    play_store_url: str = "https://play.google.com/store/apps/details?id=com.blaxksheep.uncollos"
+    # Framed photos in the app with their studio backdrop removed by Cloudinary (costs Cloudinary credits once per piece). False: trimmed only.
+    clean_framed_photos: bool = True
+    # The JSON key of the Google Cloud service account that checks Google Play payments (memes). Empty: meme payments are off.
+    google_play_service_account: str = ""
     # SHA-256 fingerprints of the keys the Android app is signed with (public, comma-separated). The first is the key on Dwayne's PC;
     # add Play's own key here when the app is on Play Store (Play Console > App integrity).
     android_cert_fingerprints: str = "72:FB:64:DB:3A:F9:84:01:57:7A:B1:7B:2B:CA:CA:E0:E1:92:96:D3:68:41:65:87:67:89:37:81:95:24:CF:55"

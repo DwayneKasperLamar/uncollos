@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
-from app import blocks, cloudinary_store, db, feed, photos
+from app import blocks, cloudinary_store, db, feed, home_look, photos
 from app.blocks import ALL, BlockSettings
 from app.catalogue import Camel
 from app.deps.auth import require_staff, require_super
@@ -153,3 +153,29 @@ def add_photo(block_id: str, file: UploadFile = File(...)) -> HomeOut:
     if mine.get("image_public_id"):
         cloudinary_store.destroy(mine["image_public_id"])
     return _out()
+
+
+# The look has its own address: under /home it would be read as a block id.
+look_router = APIRouter(prefix="/v1/atelier/home-look", tags=["atelier"], dependencies=[Depends(require_staff)], include_in_schema=False)
+
+
+class LookPage(Camel):
+    look: home_look.HomeLook
+    templates: dict[str, str]
+    showing_now: str
+
+
+def _look_page(look: home_look.HomeLook) -> LookPage:
+    return LookPage(look=look, templates=home_look.TEMPLATES, showing_now=home_look.for_app().template)
+
+
+@look_router.get("")
+def get_look() -> LookPage:
+    return _look_page(home_look.load())
+
+
+@look_router.put("", dependencies=[Depends(require_super)])
+def set_look(body: home_look.HomeLook) -> LookPage:
+    kept = home_look.save(body)
+    feed.clear_cache()
+    return _look_page(kept)

@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from app import catalogue, cloudinary_store, db, media
 from app.catalogue import Camel
 
-COLUMNS = "id,name,category,price,width_in,depth_in,height_in,colours,about,made_to_order,stock,published,created_at"
+COLUMNS = "id,name,category,price,width_in,depth_in,height_in,colours,about,made_to_order,stock,published,created_at,make_time"
 
 
 class Colour(Camel):
@@ -25,13 +25,15 @@ class FurnitureOut(Camel):
     id: str
     name: str
     category: str
-    price: int
+    price: int  # 0: no price yet, the app says "Asking price" and the price is agreed in a chat
     size_in: tuple[float, float, float]  # width, depth, height
     colours: list[Colour]
     about: str
     made_to_order: bool
     stock: int | None  # None when made to order
     pictures: list[Picture]  # never empty: a piece with no picture is not shown
+    make_time: str = ""  # how long making takes, e.g. "3 to 4 weeks"; every piece is made once ordered
+    order_by_chat: bool = True  # furniture is ordered in a chat with staff, not put in the bag
 
 
 def available() -> bool:
@@ -57,6 +59,7 @@ def _out(row: dict, pictures: list[dict]) -> FurnitureOut | None:
         colours=[Colour(**c) for c in row["colours"] or []], about=row["about"], made_to_order=row["made_to_order"],
         stock=None if row["made_to_order"] else row["stock"],
         pictures=[Picture(image_url=p["image_url"], thumb_url=cloudinary_store.sized(p["image_url"], catalogue.THUMB_WIDTH), ratio=media.shape(p.get("width_px"), p.get("height_px"))) for p in pictures],
+        make_time=row.get("make_time") or "",
     )
 
 
@@ -84,6 +87,8 @@ def price_line(furniture_id: str, colour: str, qty: int, wanted_in_all: int) -> 
     piece = get_public(furniture_id)
     if not piece:
         raise HTTPException(status_code=422, detail="Something in your cart is no longer available.")
+    if piece.price <= 0:
+        raise HTTPException(status_code=422, detail=f"{piece.name} is priced in a chat with us. Open it and tap Start a chat.")
     if piece.colours and colour not in [c.name for c in piece.colours]:
         raise HTTPException(status_code=422, detail=f"That colour of {piece.name} is not available.")
     if piece.stock is not None and wanted_in_all > piece.stock:

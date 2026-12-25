@@ -213,10 +213,12 @@
     <a class="side-link" href="#shipping" data-view="shipping">Shipping</a>
     <div class="side-group">Shop window</div>
     <a class="side-link" href="#events" data-view="events">Events</a>
+    <a class="side-link" href="#memes" data-view="memes">Memes</a>
     <a class="side-link" href="#videos" data-view="videos">Videos</a>
     <div class="side-group">Marketing</div>
     <a class="side-link" href="#messages" data-view="messages">Messages <em class="side-messages"></em></a>
     <a class="side-link" href="#email" data-view="email">Email</a>
+    <a class="side-link" href="#studio" data-view="studio">AI studio</a>
     <a class="side-link" href="#notifications" data-view="notifications">Notifications</a>
     <div class="side-group">Stores</div>
     <a class="side-link" href="#stores" data-view="stores">Stores <em class="side-stores"></em></a>
@@ -282,6 +284,17 @@
     <section id="view-homepage" hidden>
       <div class="pagehead"><div><h1>Home page</h1><span class="muted">Top of the list is the top of the app's Home. A new block starts switched off.</span></div></div>
       <p id="hm-banner" class="bad" role="alert" hidden></p>
+      <div class="card" style="margin-bottom:14px;display:grid;gap:10px">
+        <div class="row" style="justify-content:space-between"><b>Look</b><span class="muted" id="lk-now"></span></div>
+        <div class="row" style="gap:14px;flex-wrap:wrap">
+          <label><input type="radio" name="lk-mode" value="fixed"> Always one look</label>
+          <label><input type="radio" name="lk-mode" value="daily"> Take turns, a new one each day</label>
+          <label><input type="radio" name="lk-mode" value="each_open"> Take turns, a different one each time the app opens</label>
+        </div>
+        <div id="lk-list" style="display:grid;gap:6px"></div>
+        <div class="row"><button class="small primary" id="lk-save">Save look</button><span id="lk-msg" class="muted" role="status"></span></div>
+        <span class="muted">The look changes how the top of Home is laid out. Classic shows your blocks below, or builds itself when none is switched on. Cards, Mosaic and Spotlight show their own top part from what is new, then your blocks. Only a super admin can change it.</span>
+      </div>
       <div id="hm-body" hidden>
         <div class="card" style="margin-bottom:14px">
           <div class="row" id="hm-add"><span class="muted">Add a block:</span><button class="small" data-kind="banner">+ Banner</button><button class="small" data-kind="film">+ Film</button><button class="small" data-kind="products">+ Products</button><button class="small" data-kind="albums">+ Albums</button><button class="small" data-kind="events">+ Events</button><button class="small" data-kind="words">+ Words</button></div>
@@ -624,6 +637,29 @@
       <div class="about"><b>About this page</b>People who say a picture in the shop is theirs, and people who reported a piece. Open a claim to read what they wrote and open their documents (private; each link works for ten minutes). Accept marks the piece "Owner verified". Then you contact them (the rights address, content@uncollos.site) and agree what happens: credit only, shown not sold, withdrawn, a royalty or a mix. A super admin records that here, with the agreed words. Those words stay with the team; the person only sees the outcome in plain words and never an amount. Two claims on one piece show as Disputed: decline the wrong one before accepting the other. A report can hide the piece at once or be dismissed. To show a hidden piece again, set it live in the Library. Every decision goes to Logs and the person is told.</div>
     </section>
 
+    <!-- Memes -->
+    <section id="view-memes" hidden>
+      <div class="pagehead"><div><h1>Memes</h1><span class="muted" id="mm-count"></span></div><button class="small" id="mm-reload">Reload</button></div>
+      <p id="mm-msg" role="status"></p>
+      <div class="card" style="display:grid;gap:10px">
+        <b>Add memes</b>
+        <div class="row" style="flex-wrap:wrap;gap:10px">
+          <label>Category <input type="text" id="mm-cat" maxlength="60" placeholder="For example Funny"></label>
+          <label>Price <select id="mm-price"><option value="100">₦100</option><option value="200" selected>₦200</option><option value="300">₦300</option><option value="500">₦500</option><option value="1000">₦1,000</option></select></label>
+          <label class="muted">Pictures (JPEG, PNG, WebP or GIF, up to 15 MB each)<input type="file" id="mm-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label>
+        </div>
+        <span class="muted">Each picture becomes one meme, named from its file name. The clean file is kept private; the shop shows a small copy with "uncollos" written faintly across it.</span>
+      </div>
+      <div class="tabs" role="group" aria-label="Memes or packs"><button data-tab="memes" aria-pressed="true">Memes</button><button data-tab="packs" aria-pressed="false">Packs</button></div>
+      <div class="row" id="mm-packbar" hidden style="flex-wrap:wrap;gap:10px;margin:8px 0">
+        <input type="text" id="mm-pack-title" maxlength="80" placeholder="Pack name" aria-label="Pack name">
+        <select id="mm-pack-price" aria-label="Pack price"><option value="100">₦100</option><option value="200">₦200</option><option value="300">₦300</option><option value="500">₦500</option><option value="1000" selected>₦1,000</option></select>
+        <button class="small" id="mm-pack-save">Make a pack of the ticked memes</button><span class="muted" id="mm-ticked"></span>
+      </div>
+      <div class="fgrid" id="mm-list" style="grid-template-columns:repeat(auto-fill, minmax(200px, 1fr))"></div>
+      <div class="about"><b>About this page</b>Memes are sold in the app one by one or in packs, for one of five prices. They are paid with Google Play's own payment (Google's rule for anything digital bought in an app), and Google keeps 15%. Each price is a product in Play Console, named meme_100, meme_200, meme_300, meme_500 and meme_1000. The server checks every payment with Google before anyone gets the clean file. A pack gives the memes in it on the day it is bought. Hide takes a meme out of the shop; people who bought it keep it. Only a super admin can use this page, because it sets prices.</div>
+    </section>
+
     <!-- Album sales -->
     <section id="view-albumsales" hidden>
       <div class="pagehead"><div><h1>Album sales</h1><span class="muted" id="as-count"></span></div><button class="small" id="as-reload">Reload</button></div>
@@ -659,12 +695,21 @@
       <div class="pagehead"><div><h1>Furniture</h1><span class="muted" id="fu-count"></span></div><button class="small" id="fu-new">New piece</button></div>
       <p id="fu-banner" class="bad" role="alert" hidden></p>
       <p id="fu-msg" class="muted" role="status" style="min-height:18px;margin:0 2px 10px"></p>
+      <div class="card" style="margin-bottom:14px;display:grid;gap:8px">
+        <b>Add pieces from photos</b>
+        <div class="row" style="flex-wrap:wrap;gap:10px">
+          <label>Kind <input type="text" id="fu-bulk-kind" maxlength="40" placeholder="e.g. Lamps"></label>
+          <label class="muted">Photos (each one becomes a piece)<input type="file" id="fu-bulk-files" accept="image/jpeg,image/png,image/webp" multiple></label>
+        </div>
+        <span class="muted">Each photo becomes one piece, switched off, named like [Lamps 4], with no price (the app says "Asking price") and a size to fill in. Open each one, write the real name, size, wood and time to make, then switch it on.</span>
+      </div>
       <div id="fu-body" class="two">
         <div class="card"><h2 id="fu-form-title">Add a piece</h2>
           <div style="display:grid;gap:10px">
             <div><label for="fu-name">Name</label><input type="text" id="fu-name" maxlength="80" placeholder="e.g. Oak lounge chair"></div>
             <div class="cols"><div><label for="fu-category">Kind</label><input type="text" id="fu-category" maxlength="40" list="fu-kinds" placeholder="e.g. Chairs"><datalist id="fu-kinds"></datalist></div>
-              <div><label for="fu-price">Price (naira)</label><input type="number" id="fu-price" min="1" step="500"></div></div>
+              <div><label for="fu-price">Price (naira, empty: Asking price)</label><input type="number" id="fu-price" min="0" step="500" placeholder="Asking price"></div></div>
+            <div><label for="fu-make">Time to make</label><input type="text" id="fu-make" maxlength="60" placeholder="e.g. 3 to 4 weeks"></div>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
               <div><label for="fu-w">Width (in)</label><input type="number" id="fu-w" min="1" step="0.5"></div>
               <div><label for="fu-d">Depth (in)</label><input type="number" id="fu-d" min="1" step="0.5"></div>
@@ -728,17 +773,61 @@
 
     <!-- Email -->
     <section id="view-email" hidden>
-      <div class="pagehead"><div><h1>Email</h1><span class="muted">Write to the people who have an account with Uncollos.</span></div><button disabled>Send · Soon</button></div>
+      <div class="pagehead"><div><h1>Email</h1><span class="muted" id="em-state">Drafts and templates for emails to customers.</span></div><button class="small" id="em-new">New draft</button></div>
+      <p id="em-msg" role="status"></p>
+      <div class="two even">
+        <div class="card" style="display:grid;gap:8px;align-content:start">
+          <div class="tabs" role="group" aria-label="Drafts or templates"><button data-tab="draft" aria-pressed="true">Drafts</button><button data-tab="template" aria-pressed="false">Templates</button></div>
+          <div id="em-list" style="display:grid;gap:6px"></div>
+        </div>
+        <div class="card"><div style="display:grid;gap:10px">
+          <div class="row" style="gap:10px;flex-wrap:wrap">
+            <label style="flex:1">Name (only staff see it)<input type="text" id="em-name" maxlength="120" placeholder="e.g. New album, December"></label>
+            <label>Kind <select id="em-kind"><option value="draft">Draft</option><option value="template">Template</option></select></label>
+          </div>
+          <div><label for="em-subject">Subject</label><input type="text" id="em-subject" maxlength="200" placeholder="e.g. New art on the walls"></div>
+          <div><label for="em-body">Message</label><textarea id="em-body" rows="12" placeholder="Write here, or press Talk and say it."></textarea></div>
+          <div class="row" style="flex-wrap:wrap">
+            <button class="small primary" id="em-save">Save</button>
+            <button class="small" id="em-talk" data-target="em-body">Talk</button>
+            <button class="small" id="em-copy">Use as a new draft</button>
+            <button class="small" id="em-test">Send a test to me</button>
+            <button class="small" id="em-delete">Delete</button>
+            <button class="small" disabled>Send to customers · Soon</button>
+          </div>
+        </div></div>
+      </div>
+      <div class="about"><b>About this page</b>Write emails here and keep them as drafts, or as templates to start new ones from. A test goes to your own address. Sending to customers stays Soon: it needs a list of people who said yes to hearing from us (the law asks for that yes first). Talk records your voice and turns it into words in the message (it uses the AI key, FAL_KEY).</div>
+    </section>
+
+    <!-- AI studio -->
+    <section id="view-studio" hidden>
+      <div class="pagehead"><div><h1>AI studio</h1><span class="muted" id="st-state">Pictures and videos for adverts, made with AI.</span></div><button class="small" id="st-reload">Check for finished ones</button></div>
+      <p id="st-msg" role="status"></p>
       <div class="two even">
         <div class="card"><div style="display:grid;gap:10px">
-          <div><label for="em-to">To</label><select id="em-to"><option>Everyone</option><option>People who saved a picture</option><option>People who bought</option><option>Event ticket holders</option></select></div>
-          <div><label for="em-subject">Subject</label><input type="text" id="em-subject" maxlength="120" placeholder="e.g. New art on the walls"></div>
-          <div><label for="em-body">Message</label><textarea id="em-body" rows="8" placeholder="Write here."></textarea></div>
-          <div class="row"><button disabled>Send a test to me · Soon</button><button disabled>Send · Soon</button></div>
+          <label>Make <select id="st-kind">
+            <option value="text-to-video">A video from words</option>
+            <option value="image-to-video">A video from a picture</option>
+            <option value="video-to-video">A new video from a video</option>
+            <option value="image-to-image">A new picture from a picture</option>
+            <option value="text-to-image">A picture from words</option>
+          </select></label>
+          <label id="st-file-wrap" hidden><span id="st-file-label">Start from</span><input type="file" id="st-file"></label>
+          <div><label for="st-prompt">Describe it</label><textarea id="st-prompt" rows="6" maxlength="4000" placeholder="e.g. A slow camera move across a framed print on a warm living-room wall, evening light, the yellow Uncollos face on the corner."></textarea></div>
+          <div class="row"><button class="small primary" id="st-make">Make it</button><button class="small" id="st-talk" data-target="st-prompt">Talk</button></div>
+          <span class="muted">Each one costs money on fal.ai (videos cost the most). It takes from a few seconds (pictures) to a few minutes (videos); leave the page and come back.</span>
         </div></div>
-        <div class="card"><h2>Sent</h2><p class="muted" style="margin:0">Nothing sent yet.</p></div>
+        <div class="card" style="display:grid;gap:8px;align-content:start">
+          <b>Models</b>
+          <span class="muted">The fal.ai model used for each. Copy a name from fal.ai/models to try another (for example a Higgsfield or Kling model).</span>
+          <div id="st-models" style="display:grid;gap:6px"></div>
+          <div class="row"><button class="small" id="st-models-save">Save models</button></div>
+        </div>
       </div>
-      <div class="about"><b>About this page</b>Email can only go to people who have signed up and agreed to hear from us. You can write and choose who it is for now; sending stays greyed out as Soon until real sign-in and an email service are connected.</div>
+      <h2 style="margin-top:18px">Made</h2>
+      <div class="fgrid" id="st-list" style="grid-template-columns:repeat(auto-fill, minmax(240px, 1fr))"></div>
+      <div class="about"><b>About this page</b>Make advert pictures and videos with AI models on fal.ai: from words, from a picture, or from a video. Press Talk to say what you want instead of typing. Finished files stay on fal.ai's servers for a limited time, so download the ones you keep. Only a super admin can use this page, because it spends money.</div>
     </section>
 
     <!-- Notifications -->
@@ -772,8 +861,10 @@
     <a href="#frames" data-view="frames">Frames</a>
     <a href="#shipping" data-view="shipping">Shipping</a>
     <a href="#events" data-view="events">Events</a>
+    <a href="#memes" data-view="memes">Memes</a>
     <a href="#videos" data-view="videos">Videos</a>
     <a href="#email" data-view="email">Email</a>
+    <a href="#studio" data-view="studio">AI studio</a>
     <a href="#notifications" data-view="notifications">Notifications</a>
     <a href="#users" data-view="users">Users</a>
     <a href="#orders" data-view="orders">Orders</a>

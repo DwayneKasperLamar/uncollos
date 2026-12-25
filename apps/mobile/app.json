@@ -2,7 +2,7 @@
   "expo": {
     "name": "Uncollos",
     "slug": "uncollos",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "uncollos",
@@ -25,11 +25,29 @@
         {
           "action": "VIEW",
           "autoVerify": true,
-          "data": [{ "scheme": "https", "host": "c.uncollos.site", "pathPrefix": "/c" }],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "data": [
+            {
+              "scheme": "https",
+              "host": "c.uncollos.site",
+              "pathPrefix": "/c"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
-      "package": "com.blaxksheep.uncollos"
+      "package": "com.blaxksheep.uncollos",
+      "versionCode": 2,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.ACCESS_MEDIA_LOCATION"
+      ]
     },
     "web": {
       "output": "single",
@@ -59,13 +77,22 @@
           "color": "#FFC107",
           "defaultChannel": "default"
         }
+      ],
+      "expo-iap",
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Uncollos saves the memes you bought to your photos.",
+          "photosPermission": "Uncollos saves the memes you bought to your photos.",
+          "granularPermissions": []
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "runtimeVersion": "5",
+    "runtimeVersion": "6",
     "updates": {
       "url": "https://u.expo.dev/e71bd343-83c9-4290-9266-40efd4436646"
     },

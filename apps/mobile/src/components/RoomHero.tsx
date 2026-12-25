@@ -1,5 +1,5 @@
 // The top of Home: real walls with framed art, swiped one at a time. These are pictures of rooms, not art for sale.
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Image, type ImageSource } from 'expo-image';
 import { Text, tap } from './ui';
@@ -13,18 +13,38 @@ const ROOMS = [
   { src: require('../../assets/images/home/room4.jpg'), line: 'Pick it. We frame it.' },
 ] as const;
 
-export type Slide = { key: string; source: ImageSource | number | { uri: string }; label?: string; sub?: string; onPress?: () => void };
+const AUTO_SLIDE_MS = 5000;
+
+export type Slide ={ key: string; source: ImageSource | number | { uri: string }; label?: string; sub?: string; onPress?: () => void };
 
 /** Big rounded photos, swiped one at a time, with dots. A slide can carry words and lead somewhere. */
 export function Slides({ slides }: { slides: Slide[] }) {
   const { c } = useTheme();
   const { width } = useWindowDimensions();
   const [slide, setSlide] = useState(0);
+  const [held, setHeld] = useState(false);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const h = Math.round((width - 32) * 1.12);
-  if (slides.length === 0) return null;
+  const count = slides.length;
+
+  // Slides on by itself every few seconds, back to the first after the last. Waits while a finger is on it.
+  useEffect(() => {
+    if (count < 2 || held) return;
+    const timer = setTimeout(() => {
+      const next = (slide + 1) % count;
+      scroller.current?.scrollTo({ x: next * width, animated: true });
+      setSlide(next);
+    }, AUTO_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [count, held, slide, width]);
+
+  if (count === 0) return null;
   return (
     <View style={{ gap: 8 }}>
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}>
+      <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+        onScrollBeginDrag={() => setHeld(true)}
+        onScrollEndDrag={() => setHeld(false)}
+        onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}>
         {slides.map((r) => (
           <View key={r.key} style={{ width, paddingHorizontal: 16 }}>
             <Pressable accessibilityRole={r.onPress ? 'button' : undefined} accessibilityLabel={r.label ?? 'Framed art on a wall'} disabled={!r.onPress} onPress={() => { tap(); r.onPress?.(); }}

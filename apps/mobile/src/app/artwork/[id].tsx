@@ -355,6 +355,16 @@ export default function ArtworkPage() {
           )}
           <Note>Every piece is made to order. The price shown is for the size{framed || noFrame ? '' : ' and frame'} you chose, and it is checked again when you pay.</Note>
 
+          <Pressable accessibilityRole="button" accessibilityLabel="Ask us about this piece" onPress={() => { tap(); router.push(`/chat/new?kind=art&subject=${encodeURIComponent(art.id)}&title=${encodeURIComponent(art.title)}` as Href); }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="chat" size={19} color="artInk" /></View>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text weight={800} size={14}>Ask us about this piece</Text>
+              <Text color="muted" size={11}>Frames, colours, sizes, delivery. A person answers.</Text>
+            </View>
+            <Icon name="next" size={18} color="muted" />
+          </Pressable>
+
           <View style={{ gap: 12 }}>
             <Text weight={800} size={16}>More like this</Text>
             <Masonry items={similar} saved={saved} onOpen={(a) => router.push({ pathname: '/artwork/[id]', params: { id: a.id } })} onToggleSave={(a) => toggleSaved(a.id)} />

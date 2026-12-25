@@ -4,7 +4,9 @@ export type ColorName =
   | 'bg' | 'ink' | 'muted' | 'line' | 'card' | 'soft' | 'hero'
   | 'primary' | 'onPrimary' | 'accent' | 'good' | 'bad' | 'off'
   | 'nav' | 'navInk' | 'over' | 'overInk' | 'artInk' | 'shadow'
-  | 'glass' | 'glassLine' | 'glassAccent' | 'glassAccentLine' | 'paper' | 'scrim' | 'scrimInk';
+  | 'glass' | 'glassLine' | 'glassAccent' | 'glassAccentLine' | 'paper' | 'scrim' | 'scrimInk'
+  | 'navGlass' | 'navGlassLine'
+  | 'popYellow' | 'popBlue' | 'popOrange' | 'popLilac' | 'popGreen' | 'popCoral' | 'popCream' | 'popInk' | 'gridLine';
 
 export const darkColors: Record<ColorName, string> = {
   bg: '#0B0B0C', ink: '#F5F5F5', muted: '#9B9BA1', line: '#2A2A2E', card: '#151517', soft: '#1D1D20', hero: '#151517',
@@ -14,6 +16,11 @@ export const darkColors: Record<ColorName, string> = {
   glass: 'rgba(255,255,255,0.14)', glassLine: 'rgba(255,255,255,0.26)', glassAccent: 'rgba(255,193,7,0.34)', glassAccentLine: 'rgba(255,193,7,0.75)',
   paper: '#FFFFFF', // the paper a print is made on: white in both themes
   scrim: 'rgba(11,11,12,0.62)', scrimInk: '#FFFFFF', // a dark label written on a picture: reads on any art, in both themes
+  // The floating menu: frosted glass the art shows through (drawing 2026-12-25).
+  navGlass: 'rgba(30,30,34,0.42)', navGlassLine: 'rgba(255,255,255,0.20)',
+  // Flat colour folders and cards (Memes packs, Home's Cards and Mosaic looks; drawing 2026-12-25). Dark ink on all of them.
+  popYellow: '#FFC83D', popBlue: '#3D8BF2', popOrange: '#FF9F1C', popLilac: '#CDB8EC', popGreen: '#4CCB8A', popCoral: '#F2645A', popCream: '#F6EBC8', popInk: '#111113',
+  gridLine: 'rgba(255,255,255,0.05)', // the faint squared paper behind the meme folders
 };
 
 export const lightColors: Record<ColorName, string> = {
@@ -23,6 +30,10 @@ export const lightColors: Record<ColorName, string> = {
   glass: 'rgba(0,0,0,0.07)', glassLine: 'rgba(0,0,0,0.16)', glassAccent: 'rgba(255,193,7,0.38)', glassAccentLine: 'rgba(214,152,0,0.85)',
   paper: '#FFFFFF',
   scrim: 'rgba(11,11,12,0.62)', scrimInk: '#FFFFFF',
+  navGlass: 'rgba(255,255,255,0.55)', navGlassLine: 'rgba(0,0,0,0.10)',
+  // Flat colour folders and cards (Memes packs, Home's Cards and Mosaic looks; drawing 2026-12-25). Dark ink on all of them.
+  popYellow: '#FFC83D', popBlue: '#3D8BF2', popOrange: '#FF9F1C', popLilac: '#CDB8EC', popGreen: '#4CCB8A', popCoral: '#F2645A', popCream: '#F6EBC8', popInk: '#111113',
+  gridLine: 'rgba(0,0,0,0.05)', // the faint squared paper behind the meme folders
 };
 
 export const radius = { card: 14, field: 16, pill: 999, sheet: 26 } as const;

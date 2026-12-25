@@ -16,3 +16,6 @@ __pycache__/
 
 # Personal files dropped in the folder, never published
 WhatsApp Image*
+
+# Furniture photos: uploaded to Cloudinary through the Atelier, never shipped from here
+apps/mobile/assets/funiture Products/

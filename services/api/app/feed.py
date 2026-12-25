@@ -7,7 +7,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from app import blocks, catalogue, events, furniture, media
+from app import blocks, catalogue, events, furniture, home_look, media
 from app.blocks import Album, Block
 from app.catalogue import Artwork, Camel
 
@@ -23,6 +23,7 @@ class Feed(Camel):
     film: media.VideoOut | None = None
     blocks: list[Block] = []  # staff's own arrangement; empty: the app builds Home from the lists above
     endless: bool = True  # all the art follows, in two columns
+    look: home_look.LookForApp = home_look.LookForApp()  # which Home template to show
 
 
 _lock = threading.Lock()
@@ -77,4 +78,11 @@ def home() -> Feed:
     films = media.list_videos(1)
     arranged, endless = blocks.home(on_sale)
     return Feed(albums=list(on_sale.albums.values()), art=newest, furniture=furniture.list_public(8), events=events.list_public(),
-                film=films[0] if films else None, blocks=arranged, endless=endless)
+                film=films[0] if films else None, blocks=arranged, endless=endless, look=_look())
+
+
+def _look() -> home_look.LookForApp:
+    try:
+        return home_look.for_app()
+    except Exception:  # the look is never a reason for Home not to open
+        return home_look.LookForApp()

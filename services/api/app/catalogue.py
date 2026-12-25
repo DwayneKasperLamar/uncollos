@@ -303,9 +303,11 @@ def _columns(cfg: Config) -> str:
 
 
 def thumb(row: dict, width: int = THUMB_WIDTH) -> str | None:
-    """A small copy for cards: a framed photo has its blank white surround cut away."""
+    """A small copy for cards: a framed photo has its studio backdrop removed (see cloudinary_store.framed_thumb)."""
     url = row.get("image_url")
-    return cloudinary_store.sized(url, width, trim=bool(row.get("is_framed")))
+    if row.get("is_framed"):
+        return cloudinary_store.framed_thumb(url, width)
+    return cloudinary_store.sized(url, width)
 
 
 def _default_at(options: list[SizeOption]) -> int:

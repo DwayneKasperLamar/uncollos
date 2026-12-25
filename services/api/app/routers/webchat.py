@@ -5,7 +5,7 @@ from pydantic import Field, ValidationError
 
 from app import webchat
 from app.catalogue import Camel
-from app.deps.auth import require_staff
+from app.deps.auth import CurrentUser, require_staff, require_user
 
 router = APIRouter(include_in_schema=False)
 # The site sends plain text, which a browser posts from another origin without asking permission first. So the server's
@@ -72,9 +72,11 @@ def chat(chat_id: str) -> webchat.ChatDetail:
 
 @router.post("/v1/atelier/chats/{chat_id}/reply", dependencies=[Depends(require_staff)])
 def answer(chat_id: str, body: Answer, later: BackgroundTasks) -> webchat.ChatDetail:
-    detail, email = webchat.reply(chat_id, body.body)
+    detail, email, user_id = webchat.reply(chat_id, body.body)
     if email:
         later.add_task(webchat.email_reply, email, body.body.strip())
+    if user_id:
+        later.add_task(webchat.tell_person, user_id, chat_id, body.body.strip())
     return detail
 
 
@@ -82,3 +84,26 @@ def answer(chat_id: str, body: Answer, later: BackgroundTasks) -> webchat.ChatDe
 def remove(chat_id: str) -> dict:
     webchat.remove(chat_id)
     return {"ok": True}
+
+
+# ----- in the app: a signed-in person's chats with staff -----
+@router.get("/v1/me/chats")
+def my_chats(user: CurrentUser = Depends(require_user)) -> list[webchat.MyChat]:
+    return webchat.my_chats(user.user_id)
+
+
+@router.get("/v1/me/chats/about/{kind}")
+def my_chat_about(kind: str, subject_id: str = "", user: CurrentUser = Depends(require_user)) -> webchat.MyThread | None:
+    return webchat.find_mine(user.user_id, kind, subject_id)
+
+
+@router.get("/v1/me/chats/{chat_id}")
+def my_chat(chat_id: str, user: CurrentUser = Depends(require_user)) -> webchat.MyThread:
+    return webchat.my_thread(user.user_id, chat_id)
+
+
+@router.post("/v1/me/chats")
+def my_message(body: webchat.AppSend, later: BackgroundTasks, user: CurrentUser = Depends(require_user)) -> webchat.MyThread:
+    thread, arrived = webchat.app_send(user.user_id, user.email, user.name, body)
+    later.add_task(webchat.tell_app_team, arrived)
+    return thread

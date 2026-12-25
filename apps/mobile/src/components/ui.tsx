@@ -111,3 +111,5 @@ export function Note({ children }: { children: ReactNode }) {
 }
 
 export const money = (n: number) => '₦' + n.toLocaleString('en-US');
+/** A furniture price: 0 means none yet, agreed in a chat. */
+export const furniturePrice = (n: number) => (n > 0 ? money(n) : 'Asking price');

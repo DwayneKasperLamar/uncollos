@@ -44,6 +44,8 @@ export default function You() {
         <Group>
           <Row icon="bag" label="Orders" hint={orders ? String(orders) : undefined} onPress={() => router.push('/orders' as Href)} />
           <Row icon="ticket" label="My tickets" onPress={() => router.push('/my-tickets' as Href)} />
+          <Row icon="smile" label="My memes" onPress={() => router.push('/my-memes' as Href)} />
+          <Row icon="chat" label="Messages" onPress={() => router.push('/chats' as Href)} />
           <Row icon="pin" label="Delivery addresses" hint={address?.city || undefined} onPress={() => router.push('/address' as Href)} />
           <Row icon="bell" label="Notifications" onPress={() => router.push('/notification-settings')} />
           <Row icon="moon" label="Appearance" hint={appearance === 'system' ? 'Follows your phone' : appearance === 'dark' ? 'Dark' : 'Light'} onPress={() => router.push('/appearance')} last />

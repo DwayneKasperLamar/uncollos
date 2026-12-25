@@ -53,10 +53,14 @@ function Routes() {
           <Stack.Screen name="address" />
           <Stack.Screen name="inbox" />
           <Stack.Screen name="my-tickets" />
+          <Stack.Screen name="my-memes" />
+          <Stack.Screen name="meme/[id]" />
+          <Stack.Screen name="meme-pack/[id]" />
           <Stack.Screen name="delete-account" />
-          <Stack.Screen name="events" />
           <Stack.Screen name="categories" />
           <Stack.Screen name="furniture/[id]" />
+          <Stack.Screen name="chat/[id]" />
+          <Stack.Screen name="chats" />
           <Stack.Screen name="atelier" />
           <Stack.Screen name="artist/[id]" />
           <Stack.Screen name="claim/[id]" />

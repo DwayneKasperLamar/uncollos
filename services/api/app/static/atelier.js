@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'creators', 'claims', 'albumsales', 'logs'];
+  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'creators', 'claims', 'memes', 'albumsales', 'logs', 'studio'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -139,6 +139,9 @@
     if (v === 'stores') showStores();
     if (v === 'creators') showCreators();
     if (v === 'claims') showClaims();
+    if (v === 'memes') showMemes();
+    if (v === 'email') showEmail();
+    if (v === 'studio') showStudio();
     if (v === 'albumsales') showAlbumSales();
     if (v === 'logs') showLogs();
     if (v === 'furniture') showFurniture();
@@ -1498,7 +1501,22 @@
   });
 
   // ================= furniture =================
-  let furn = { ready: true, items: [] }, editing = null;  // editing: the id of the piece in the form, or null for a new one
+  let furn = { ready: true, items: [] }, editing = null;
+  $('fu-bulk-files').addEventListener('change', async (e) => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (!files.length) return;
+    const kind = $('fu-bulk-kind').value.trim() || 'Other';
+    let added = 0; const failed = [];
+    for (let i = 0; i < files.length; i += 20) {  // twenty at a time, so one slow batch never times out
+      say('fu-msg', `Adding pieces from photos… ${Math.min(i + 20, files.length)} of ${files.length}`);
+      const form = new FormData();
+      files.slice(i, i + 20).forEach((f) => form.append('files', f));
+      form.append('category', kind);
+      try { const r = await api('/v1/atelier/furniture/from-photos', { method: 'POST', body: form }); added += r.added; failed.push(...r.failed); furn = r.page; renderFurniture(); }
+      catch (err) { failed.push(`${files.slice(i, i + 20).length} photos: ${err.message}`); }
+    }
+    say('fu-msg', `${plural(added, 'piece', 'pieces')} added, switched off.${failed.length ? ` Not added: ${failed.join('; ')}` : ' Fill in each one, then switch it on.'}`, failed.length ? 'bad' : 'good');
+  });  // editing: the id of the piece in the form, or null for a new one
   const fuPiece = () => furn.items.find((x) => x.id === editing);
   const colourRow = (c = { name: '', hex: '#8a6544' }) => {
     const name = el('input', { type: 'text', value: c.name, maxLength: 30, placeholder: 'e.g. Oak', ariaLabel: 'Colour name' });
@@ -1525,7 +1543,8 @@
     $('fu-form-title').textContent = piece ? `Edit ${piece.name}` : 'Add a piece';
     $('fu-name').value = piece ? piece.name : '';
     $('fu-category').value = piece ? piece.category : '';
-    $('fu-price').value = piece ? piece.price : '';
+    $('fu-price').value = piece && piece.price ? piece.price : '';
+    $('fu-make').value = piece ? piece.makeTime || '' : '';
     $('fu-w').value = piece ? piece.widthIn : '';
     $('fu-d').value = piece ? piece.depthIn : '';
     $('fu-h').value = piece ? piece.heightIn : '';
@@ -1557,7 +1576,7 @@
         first ? el('img', { src: first.imageUrl, alt: p.name, style: 'width:96px;height:96px;object-fit:contain;background:var(--soft);border-radius:10px' }) : el('div', { className: 'muted', textContent: 'No picture', style: 'width:96px;height:96px;background:var(--soft);border-radius:10px;display:grid;place-items:center' }),
         el('div', { style: 'display:grid;gap:6px' },
           el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: p.name }), el('label', { className: 'switch' }, on, el('span', { textContent: p.published ? 'In the app' : 'Off' }))),
-          el('span', { className: 'muted', textContent: `${p.category} · ${naira(p.price)} · ${p.widthIn} × ${p.depthIn} × ${p.heightIn} in` }),
+          el('span', { className: 'muted', textContent: `${p.category} · ${p.price ? naira(p.price) : 'Asking price'}${p.makeTime ? ` · ${p.makeTime} to make` : ''} · ${p.widthIn} × ${p.depthIn} × ${p.heightIn} in` }),
           el('div', { className: 'row' }, el('span', { className: 'badge', textContent: stock }), edit, del))));
   }
   function renderFurniture() {
@@ -1579,7 +1598,7 @@
   $('fu-save').addEventListener('click', async () => {
     const number = (id) => Number($(id).value);
     const body = {
-      name: $('fu-name').value.trim(), category: $('fu-category').value.trim() || 'Other', price: Math.round(number('fu-price')),
+      name: $('fu-name').value.trim(), category: $('fu-category').value.trim() || 'Other', price: Math.round(number('fu-price')) || 0, makeTime: $('fu-make').value,
       widthIn: number('fu-w'), depthIn: number('fu-d'), heightIn: number('fu-h'), madeToOrder: $('fu-made').checked, stock: Math.round(number('fu-stock')) || 0, about: $('fu-about').value,
       colours: [...$('fu-colours').children].map((row) => ({ name: row.querySelector('input[type=text]').value.trim(), hex: row.querySelector('input[type=color]').value })),
     };
@@ -1754,6 +1773,7 @@
       $('msg-list').replaceChildren(...(list.length ? list.map((c) => {
         const open = el('button', { type: 'button', style: 'display:block;width:100%;text-align:left;margin-bottom:6px' },
           el('b', { textContent: c.name || c.email || 'A visitor' }), ' ', c.unread ? el('span', { className: 'badge new', textContent: 'New' }) : '', el('span', { className: 'muted', textContent: ` ${chatTime(c.lastAt)}` }),
+          c.inApp ? el('div', { className: 'badge', textContent: c.about ? `In the app · ${c.about}` : 'In the app' }) : '',
           el('div', { className: 'muted', textContent: c.preview }));
         open.addEventListener('click', () => openMessage(c.id));
         return open;
@@ -1763,7 +1783,7 @@
   function drawThread(c) {
     msgOpen = c.id;
     $('msg-open').hidden = false;
-    $('msg-who').textContent = [c.name || 'A visitor', c.email].filter(Boolean).join(' · ');
+    $('msg-who').textContent = [c.name || 'A visitor', c.email, c.inApp ? (c.about ? `in the app, about ${c.about}` : 'in the app') : ''].filter(Boolean).join(' · ');
     $('msg-thread').replaceChildren(...c.messages.map((m) => el('div', { style: `margin:6px 0;text-align:${m.fromStaff ? 'right' : 'left'}` },
       el('div', { className: 'badge', textContent: `${m.fromStaff ? 'Uncollos' : c.name || 'Visitor'} · ${chatTime(m.at)}` }),
       el('div', { textContent: m.body, style: 'white-space:pre-wrap;margin-top:2px' }))));
@@ -2012,7 +2032,31 @@
     $('hm-state').textContent = on ? "The app's Home is your switched-on blocks, top to bottom." : 'No block is showing yet, so the app builds Home by itself.';
     $('hm-list').replaceChildren(...hm.blocks.map((b, i) => hmRow(b, i, b.kind === 'all' ? 0 : movable)));
   }
+  // ---- the look: which Home template the app shows ----
+  let look = null;
+  function renderLook() {
+    if (!look) return;
+    const mode = look.look.mode;
+    document.querySelectorAll('input[name="lk-mode"]').forEach((r) => { r.checked = r.value === mode; });
+    $('lk-now').textContent = `Showing today: ${look.templates[look.showingNow].split(':')[0]}`;
+    $('lk-list').replaceChildren(...Object.entries(look.templates).map(([key, words]) => {
+      const pick = mode === 'fixed'
+        ? el('input', { type: 'radio', name: 'lk-one', value: key, checked: look.look.template === key })
+        : el('input', { type: 'checkbox', value: key, checked: look.look.turns.includes(key) });
+      pick.addEventListener('change', () => {
+        if (mode === 'fixed') look.look.template = key;
+        else look.look.turns = pick.checked ? [...look.look.turns, key] : look.look.turns.filter((t) => t !== key);
+      });
+      return el('label', { className: 'row' }, pick, el('span', { textContent: words }));
+    }));
+  }
+  document.querySelectorAll('input[name="lk-mode"]').forEach((r) => r.addEventListener('change', () => { if (look) { look.look.mode = r.value; renderLook(); } }));
+  $('lk-save').addEventListener('click', async () => {
+    try { look = await api('/v1/atelier/home-look', json('PUT', look.look)); renderLook(); say('lk-msg', 'Saved. Phones get it the next time they open Home.', 'good'); }
+    catch (e) { say('lk-msg', e.message, 'bad'); }
+  });
   async function showHome() {
+    api('/v1/atelier/home-look').then((l) => { look = l; renderLook(); }).catch((e) => say('lk-msg', e.message, 'bad'));
     try {
       if (!items.length) await loadItems();
       const [home, videos, pieces, evs] = await Promise.all([api('/v1/atelier/home'), api('/v1/atelier/videos').catch(() => []), api('/v1/atelier/furniture').catch(() => ({ items: [] })), api('/v1/atelier/events').catch(() => [])]);
@@ -2267,6 +2311,207 @@
   }
   tabsOf('claims', (t) => { claimTab = t; renderClaims(); });
   $('cl-reload').addEventListener('click', showClaims);
+
+  // ================= memes =================
+  let memeList = { ready: true, buying: false, memes: [], packs: [] }, memeTab = 'memes';
+  const ticked = new Set();
+  const priceSelect = (value, label) => el('select', { ariaLabel: label }, ...[100, 200, 300, 500, 1000].map((p) => el('option', { value: String(p), textContent: naira(p), selected: p === value })));
+  function renderMemes() {
+    const live = memeList.memes.filter((m) => m.live).length;
+    $('mm-count').textContent = memeList.ready ? `${plural(live, 'meme', 'memes')} in the shop, ${plural(memeList.packs.length, 'pack', 'packs')}.${memeList.buying ? '' : ' Buying is off until Google Play payments are switched on (GOOGLE_PLAY_SERVICE_ACCOUNT in Railway).'}` : '';
+    $('mm-packbar').hidden = memeTab !== 'memes';
+    $('mm-ticked').textContent = ticked.size ? `${ticked.size} ticked` : 'Tick two or more memes below.';
+    const nothing = !memeList.ready ? 'Memes are not set up yet. The server adds them when it starts.' : memeTab === 'packs' ? 'No packs yet. Tick memes on the Memes tab to make one.' : 'No memes yet. Choose pictures above.';
+    const run = async (call, done) => { try { await call; say('mm-msg', done, 'good'); await showMemes(); } catch (e) { complain('mm-msg')(e); } };
+    if (memeTab === 'packs') {
+      const titles = Object.fromEntries(memeList.memes.map((m) => [m.id, m.title]));
+      $('mm-list').replaceChildren(...(memeList.packs.length ? memeList.packs.map((p) => {
+        const price = priceSelect(p.price, `Price of ${p.title}`);
+        const save = (body) => run(api(`/v1/atelier/meme-packs/${p.id}`, json('PUT', Object.assign({ title: p.title, price: p.price, memeIds: p.memeIds, live: p.live }, body))), `${p.title}: saved.`);
+        price.addEventListener('change', () => save({ price: Number(price.value) }));
+        return el('div', { className: 'card', style: 'display:grid;gap:6px;align-content:start' },
+          el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: p.title }), el('span', { className: `badge${p.live ? ' live' : ''}`, textContent: p.live ? 'In the shop' : 'Hidden' })),
+          el('span', { className: 'muted', textContent: `${plural(p.memeIds.length, 'meme', 'memes')} · ${plural(p.sold, 'sale', 'sales')}` }),
+          el('span', { textContent: p.memeIds.map((i) => titles[i] || '(removed)').join(', ') }),
+          price, act(p.live ? 'Hide' : 'Show in the shop', () => save({ live: !p.live })));
+      }) : [el('p', { className: 'empty', textContent: nothing })]));
+      return;
+    }
+    $('mm-list').replaceChildren(...(memeList.memes.length ? memeList.memes.map((m) => {
+      const title = el('input', { type: 'text', value: m.title, maxLength: 80, ariaLabel: 'Title' });
+      const cat = el('input', { type: 'text', value: m.category, maxLength: 60, placeholder: 'Category', ariaLabel: `Category of ${m.title}` });
+      const price = priceSelect(m.price, `Price of ${m.title}`);
+      const tick = el('input', { type: 'checkbox', checked: ticked.has(m.id), ariaLabel: `Tick ${m.title} for a pack` });
+      tick.addEventListener('change', () => { if (tick.checked) ticked.add(m.id); else ticked.delete(m.id); $('mm-ticked').textContent = ticked.size ? `${ticked.size} ticked` : 'Tick two or more memes below.'; });
+      const patch = (body) => run(api(`/v1/atelier/memes/${m.id}`, json('PATCH', body)), `${m.title}: saved.`);
+      title.addEventListener('change', () => patch({ title: title.value }));
+      cat.addEventListener('change', () => patch({ category: cat.value }));
+      price.addEventListener('change', () => patch({ price: Number(price.value) }));
+      return el('div', { className: 'card', style: 'display:grid;gap:6px;align-content:start' },
+        el('img', { src: m.previewUrl, alt: m.title, loading: 'lazy', style: 'width:100%;border-radius:8px' }),
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('label', { className: 'row' }, tick, el('span', { textContent: 'Pack' })), el('span', { className: `badge${m.live ? ' live' : ''}`, textContent: m.live ? 'In the shop' : 'Hidden' })),
+        title, cat, price,
+        el('span', { className: 'muted', textContent: `${plural(m.sold, 'sale', 'sales')}${m.inPacks ? ` · in ${plural(m.inPacks, 'pack', 'packs')}` : ''}` }),
+        act(m.live ? 'Hide' : 'Show in the shop', () => patch({ live: !m.live })));
+    }) : [el('p', { className: 'empty', textContent: nothing })]));
+  }
+  async function showMemes() {
+    say('mm-msg', '');
+    try { memeList = await api('/v1/atelier/memes'); renderMemes(); }
+    catch (e) { $('mm-list').replaceChildren(); $('mm-count').textContent = ''; complain('mm-msg')(e); }
+  }
+  tabsOf('memes', (t) => { memeTab = t; renderMemes(); });
+  $('mm-reload').addEventListener('click', showMemes);
+  $('mm-files').addEventListener('change', async (e) => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (!files.length) return;
+    say('mm-msg', `Adding ${plural(files.length, 'meme', 'memes')}…`);
+    const added = [], failed = [];
+    for (let i = 0; i < files.length; i += 10) {  // ten at a time, so one slow batch never times out
+      const form = new FormData();
+      files.slice(i, i + 10).forEach((f) => form.append('files', f));
+      form.append('category', $('mm-cat').value); form.append('price', $('mm-price').value);
+      try { const r = await api('/v1/atelier/memes', { method: 'POST', body: form }); added.push(...r.added); failed.push(...r.failed); }
+      catch (err) { failed.push(...files.slice(i, i + 10).map((f) => ({ name: f.name, why: err.message }))); }
+    }
+    await showMemes();
+    say('mm-msg', `${plural(added.length, 'meme', 'memes')} added.${failed.length ? ` Not added: ${failed.map((f) => `${f.name} (${f.why})`).join('; ')}` : ''}`, failed.length ? 'bad' : 'good');
+  });
+  $('mm-pack-save').addEventListener('click', async () => {
+    try {
+      await api('/v1/atelier/meme-packs', json('POST', { title: $('mm-pack-title').value, price: Number($('mm-pack-price').value), memeIds: [...ticked] }));
+      ticked.clear(); $('mm-pack-title').value = '';
+      await showMemes(); say('mm-msg', 'Pack made.', 'good');
+    } catch (e) { complain('mm-msg')(e); }
+  });
+
+  // ================= marketing: email drafts, the AI studio, talking instead of typing =================
+  let mk = { emailReady: false, aiReady: false, emails: [], models: {}, jobs: [] }, emTab = 'draft', emOpen = null;
+  async function loadMarketing() { mk = await api('/v1/atelier/marketing'); }
+  function emailFields(e) {
+    $('em-name').value = e ? e.name : ''; $('em-kind').value = e ? e.kind : emTab;
+    $('em-subject').value = e ? e.subject : ''; $('em-body').value = e ? e.body : '';
+    ['em-copy', 'em-test', 'em-delete'].forEach((id) => { $(id).disabled = !e; });
+  }
+  function renderEmail() {
+    $('em-state').textContent = mk.emailReady ? 'Drafts and templates for emails to customers.' : 'Drafts and templates. Tests cannot be sent until RESEND_API_KEY is set in Railway.';
+    const mine = mk.emails.filter((e) => e.kind === emTab);
+    $('em-list').replaceChildren(...(mine.length ? mine.map((e) => {
+      const b = el('button', { className: 'small', style: `text-align:left;justify-content:flex-start${emOpen && emOpen.id === e.id ? ';outline:2px solid var(--accent, #FFC107)' : ''}` },
+        el('b', { textContent: e.name || '[Untitled]' }), el('span', { className: 'muted', textContent: ` · ${e.subject || 'no subject'}` }));
+      b.addEventListener('click', () => { emOpen = e; emailFields(e); renderEmail(); });
+      return b;
+    }) : [el('p', { className: 'empty', textContent: emTab === 'draft' ? 'No drafts yet. Write one on the right.' : 'No templates yet. Save an email with Kind: Template.' })]));
+  }
+  async function showEmail() {
+    say('em-msg', '');
+    try { await loadMarketing(); if (emOpen) emOpen = mk.emails.find((e) => e.id === emOpen.id) || null; emailFields(emOpen); renderEmail(); }
+    catch (e) { complain('em-msg')(e); }
+  }
+  tabsOf('email', (t) => { emTab = t; renderEmail(); });
+  $('em-new').addEventListener('click', () => { emOpen = null; emailFields(null); renderEmail(); $('em-name').focus(); });
+  const emailBody = () => ({ kind: $('em-kind').value, name: $('em-name').value, subject: $('em-subject').value, body: $('em-body').value });
+  $('em-save').addEventListener('click', async () => {
+    try {
+      emOpen = emOpen ? await api(`/v1/atelier/marketing/emails/${emOpen.id}`, json('PUT', emailBody())) : await api('/v1/atelier/marketing/emails', json('POST', emailBody()));
+      emTab = emOpen.kind; await showEmail(); say('em-msg', 'Saved.', 'good');
+    } catch (e) { complain('em-msg')(e); }
+  });
+  $('em-copy').addEventListener('click', async () => {
+    try { emOpen = await api('/v1/atelier/marketing/emails', json('POST', { ...emailBody(), kind: 'draft', name: `${$('em-name').value} (copy)` })); emTab = 'draft'; await showEmail(); say('em-msg', 'A new draft, ready to change.', 'good'); }
+    catch (e) { complain('em-msg')(e); }
+  });
+  $('em-test').addEventListener('click', async () => {
+    if (!emOpen) return;
+    try { const r = await api(`/v1/atelier/marketing/emails/${emOpen.id}/test`, { method: 'POST' }); say('em-msg', `Test sent to ${r.sentTo}. Save first if you changed it.`, 'good'); }
+    catch (e) { complain('em-msg')(e); }
+  });
+  $('em-delete').addEventListener('click', async () => {
+    if (!emOpen || !window.confirm(`Delete “${emOpen.name}”?`)) return;
+    try { await api(`/v1/atelier/marketing/emails/${emOpen.id}`, { method: 'DELETE' }); emOpen = null; await showEmail(); say('em-msg', 'Deleted.', 'good'); }
+    catch (e) { complain('em-msg')(e); }
+  });
+
+  const MODEL_LABELS = { textToVideo: 'Video from words', imageToVideo: 'Video from a picture', videoToVideo: 'Video from a video', imageToImage: 'Picture from a picture', textToImage: 'Picture from words', transcribe: 'Voice to words' };
+  const STATUS_WORDS = { waiting: 'Waiting', working: 'Being made…', done: 'Ready', failed: 'Did not work' };
+  function studioFile() {
+    const kind = $('st-kind').value, need = kind.startsWith('image-to') ? 'image' : kind.startsWith('video-to') ? 'video' : '';
+    $('st-file-wrap').hidden = !need;
+    $('st-file').accept = need === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/quicktime,video/webm';
+    $('st-file-label').textContent = need === 'image' ? 'Start from this picture (up to 15 MB)' : 'Start from this video (up to 90 MB)';
+  }
+  function renderStudio() {
+    $('st-state').textContent = mk.aiReady ? 'Pictures and videos for adverts, made with AI.' : 'The AI is not set up yet: add FAL_KEY in Railway.';
+    $('st-make').disabled = !mk.aiReady;
+    $('st-models').replaceChildren(...Object.keys(MODEL_LABELS).map((k) => el('label', {}, el('span', { className: 'muted', textContent: MODEL_LABELS[k] }),
+      el('input', { type: 'text', value: mk.models[k] || '', name: k, maxLength: 120, ariaLabel: MODEL_LABELS[k] }))));
+    $('st-list').replaceChildren(...(mk.jobs.length ? mk.jobs.map((j) => {
+      const shown = j.status !== 'done' ? el('div', { className: 'empty', style: 'aspect-ratio:1;display:grid;place-items:center', textContent: STATUS_WORDS[j.status] || j.status })
+        : j.isVideo ? el('video', { src: j.outputUrl, controls: true, loop: true, muted: true, playsInline: true, style: 'width:100%;border-radius:8px' })
+          : el('img', { src: j.outputUrl, alt: j.prompt || 'Made picture', loading: 'lazy', style: 'width:100%;border-radius:8px' });
+      const card = el('div', { className: 'card', style: 'display:grid;gap:6px;align-content:start' }, shown,
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: MODEL_LABELS[j.kind.replace(/-(\w)/g, (_, c) => c.toUpperCase())] || j.kind }),
+          el('span', { className: `badge${j.status === 'done' ? ' live' : ''}`, textContent: STATUS_WORDS[j.status] || j.status })),
+        el('span', { className: 'muted', textContent: j.prompt || '(no description)' }));
+      if (j.error) card.append(el('span', { className: 'bad', textContent: j.error }));
+      const row = el('div', { className: 'row' });
+      if (j.status === 'done') row.append(el('a', { href: j.outputUrl, target: '_blank', rel: 'noopener', textContent: 'Open / download' }));
+      row.append(act('Remove', async () => { try { await api(`/v1/atelier/marketing/jobs/${j.id}`, { method: 'DELETE' }); await showStudio(); } catch (e) { complain('st-msg')(e); } }));
+      card.append(row);
+      return card;
+    }) : [el('p', { className: 'empty', textContent: 'Nothing made yet.' })]));
+  }
+  let studioTimer = null;
+  async function showStudio() {
+    try { await loadMarketing(); renderStudio(); } catch (e) { complain('st-msg')(e); }
+    clearTimeout(studioTimer);
+    // Videos take minutes: look again every 20 seconds while one is being made and this page is open.
+    if (mk.jobs.some((j) => j.status === 'working' || j.status === 'waiting')) studioTimer = setTimeout(() => { if (currentView() === 'studio') showStudio(); }, 20000);
+  }
+  $('st-kind').addEventListener('change', studioFile);
+  studioFile();
+  $('st-reload').addEventListener('click', showStudio);
+  $('st-make').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('kind', $('st-kind').value); form.append('prompt', $('st-prompt').value);
+    const file = $('st-file').files[0];
+    if (file && !$('st-file-wrap').hidden) form.append('file', file);
+    $('st-make').disabled = true; say('st-msg', file ? 'Sending the file and asking the AI…' : 'Asking the AI…');
+    try { await api('/v1/atelier/marketing/jobs', { method: 'POST', body: form }); say('st-msg', 'Started. It shows below when it is ready.', 'good'); await showStudio(); }
+    catch (e) { complain('st-msg')(e); }
+    $('st-make').disabled = !mk.aiReady;
+  });
+  $('st-models-save').addEventListener('click', async () => {
+    const body = {}; document.querySelectorAll('#st-models input').forEach((i) => { body[i.name] = i.value; });
+    try { mk.models = await api('/v1/atelier/marketing/models', json('PUT', body)); renderStudio(); say('st-msg', 'Models saved.', 'good'); }
+    catch (e) { complain('st-msg')(e); }
+  });
+
+  // Talk: record from the microphone, then the server turns the voice note into words and they are added to the box.
+  document.querySelectorAll('#em-talk, #st-talk').forEach((btn) => {
+    let rec = null, parts = [];
+    const msg = btn.id === 'em-talk' ? 'em-msg' : 'st-msg';
+    btn.addEventListener('click', async () => {
+      if (rec) { rec.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { say(msg, 'This browser cannot record. Try Chrome.', 'bad'); return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { say(msg, 'The microphone was not allowed. Allow it in the browser and try again.', 'bad'); return; }
+      parts = []; rec = new MediaRecorder(stream);
+      rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const type = rec.mimeType || 'audio/webm'; rec = null; btn.textContent = 'Talk';
+        const form = new FormData(); form.append('file', new Blob(parts, { type }), 'voice.webm');
+        say(msg, 'Turning your voice into words…');
+        try {
+          const r = await api('/v1/atelier/marketing/transcribe', { method: 'POST', body: form });
+          const box = $(btn.dataset.target); box.value = (box.value ? `${box.value.trimEnd()} ` : '') + r.text; box.focus();
+          say(msg, r.text ? 'Added what you said.' : 'No words were heard. Try again, a little closer.', r.text ? 'good' : 'bad');
+        } catch (e) { complain(msg)(e); }
+      };
+      rec.start(); btn.textContent = 'Stop and add words'; say(msg, 'Listening… press Stop when you are done.');
+    });
+  });
 
   // ================= album sales =================
   let albumSales = [], albumTab = 'requested';

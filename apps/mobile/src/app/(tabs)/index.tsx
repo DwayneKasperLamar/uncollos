@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { FilmBanner } from '@/components/FilmBanner';
 import { Events, HomeBlocks, useGo } from '@/components/HomeBlocks';
+import { CardsLook, MosaicLook, SpotlightLook, useLook } from '@/components/HomeLooks';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
@@ -18,7 +19,8 @@ import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
 import type { Artwork, Feed } from '@/lib/types';
 
-/** Home. Staff arrange it from blocks in the Atelier; with none switched on it builds itself from what is new.
+/** Home. Staff pick its look (Classic, Cards, Mosaic or Spotlight) and arrange blocks in the Atelier; with no block switched on,
+ *  Classic builds itself from what is new and the other looks show only their own top part.
  *  After that comes all the art in two columns, which keeps loading, unless staff switched that off. */
 export default function Home() {
   const { c } = useTheme();
@@ -30,6 +32,7 @@ export default function Home() {
   const [unread, setUnread] = useState(0); // the dot on the bell
   const [more, setMore] = useState<{ items: Artwork[]; next: number | null; loading: boolean }>({ items: [], next: null, loading: false });
   const asking = useRef(false);
+  const look = useLook(feed); // the template staff chose in the Atelier
 
   const load = useCallback(() =>
     Promise.all([getFeed(), listArtworks().catch(() => null)])
@@ -116,7 +119,8 @@ export default function Home() {
           header={
             <View style={{ gap: 18 }}>
               {search}
-              {feed.blocks?.length ? <HomeBlocks blocks={feed.blocks} /> : <Automatic feed={feed} />}
+              {look === 'cards' ? <CardsLook feed={feed} /> : look === 'mosaic' ? <MosaicLook feed={feed} /> : look === 'spotlight' ? <SpotlightLook feed={feed} /> : null}
+              {feed.blocks?.length ? <HomeBlocks blocks={feed.blocks} /> : look === 'classic' ? <Automatic feed={feed} /> : null}
               {endless && more.items.length > 0 ? <SectionHead title="Keep looking" onSeeAll={to.allArt} /> : null}
             </View>
           }

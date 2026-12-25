@@ -150,7 +150,7 @@ def test_the_certificate_page_is_plain_escaped_and_private(world):
     page = client.get(f"/c/{CODE}")
     assert page.status_code == 200 and "No. 3 of 5" in page.text and "Private collector" in page.text
     assert "Bauhaus &lt;b&gt;" in page.text and "Bauhaus <b>" not in page.text and "amaka" not in page.text.lower()
-    assert "Play Store · Soon" in page.text
+    assert "Get the Uncollos app" in page.text and "play.google.com/store/apps/details?id=com.blaxksheep.uncollos" in page.text
     unknown = client.get("/c/" + "f" * 32)
     assert unknown.status_code == 404 and "We do not know this code" in unknown.text
 

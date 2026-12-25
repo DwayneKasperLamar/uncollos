@@ -8,6 +8,8 @@ os.environ.setdefault("SUPABASE_SERVICE_KEY", "test-service-key")
 # Tests must not depend on a developer's local .env, which may enable the docs page.
 os.environ.setdefault("ENABLE_DOCS", "false")
 os.environ.setdefault("CORS_ORIGINS", "https://staff.test")
+# Never ask Cloudinary to remove backgrounds from a test (test_clean_frames.py turns it on with a stand-in).
+os.environ.setdefault("CLEAN_FRAMED_PHOTOS", "false")
 
 # The one staff account the Atelier tests sign in as.
 os.environ.setdefault("STAFF_EMAILS", "boss@uncollos.test, Second@Uncollos.test")
