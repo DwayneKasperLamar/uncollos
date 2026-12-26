@@ -40,6 +40,7 @@ def _out() -> HomeOut:
     out = []
     for row in blocks.saved():
         problem = None if row["kind"] == ALL or blocks.resolve(row, on_sale) else blocks.why_hidden(row)
+        problem = problem or blocks.out_of_dates(row) or None
         out.append(BlockRow(id=row["id"], kind=row["kind"], published=row["published"], settings=blocks.settings_of(row), image_url=row.get("image_url"), problem=problem))
     return HomeOut(ready=True, blocks=out)
 
@@ -59,6 +60,13 @@ def _one(block_id: str) -> dict:
 def _clean(settings: BlockSettings) -> dict:
     for name in ("heading", "line", "button"):
         setattr(settings, name, " ".join(getattr(settings, name).split()))
+    for name in ("shows_from", "shows_until"):
+        value = getattr(settings, name).strip()
+        if value and not blocks.real_date(value):
+            raise HTTPException(status_code=422, detail="Write a date as year-month-day, like 2026-12-01.")
+        setattr(settings, name, value)
+    if settings.shows_from and settings.shows_until and settings.shows_until < settings.shows_from:
+        raise HTTPException(status_code=422, detail="The last day comes before the first day.")
     return settings.model_dump()
 
 
@@ -72,6 +80,7 @@ def get_home() -> HomeOut:
 class NewBlock(Camel):
     kind: Literal["banner", "film", "products", "albums", "events", "words"]
     settings: BlockSettings = BlockSettings()
+    slide: bool = False  # a banner that is a slide: a photo behind it
 
 
 @router.post("", status_code=201)
@@ -80,6 +89,8 @@ def add_block(body: NewBlock) -> HomeOut:
     others = [r for r in blocks.saved() if r["kind"] != ALL]
     if len(others) >= MAX_BLOCKS:
         raise HTTPException(status_code=409, detail=f"Home holds {MAX_BLOCKS} blocks at most. Delete one first.")
+    if body.slide and body.kind == "banner":
+        body.settings.background = "photo"
     db.insert("home_blocks", {"kind": body.kind, "position": max((r["position"] for r in others), default=-1) + 1, "published": False,
                               "settings": _clean(body.settings)}, explain=True)
     return _out()

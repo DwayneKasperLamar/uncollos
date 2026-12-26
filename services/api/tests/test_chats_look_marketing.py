@@ -97,7 +97,7 @@ def test_only_the_owner_changes_the_look(shop, monkeypatch):  # noqa: F811
     monkeypatch.setattr(db, "table_exists", lambda table: False)  # before the settings table: the Classic look
     assert client.get("/v1/atelier/home-look").status_code == 404
     page = client.get("/v1/atelier/home-look", headers=STAFF).json()
-    assert set(page["templates"]) == {"classic", "cards", "mosaic", "spotlight"}
+    assert set(page["templates"]) == {"classic", "cards", "mosaic", "spotlight", "gallery", "ribbon", "magazine", "night", "festive", "bento"}
 
 
 def test_fal_answers_are_read_for_the_made_file():

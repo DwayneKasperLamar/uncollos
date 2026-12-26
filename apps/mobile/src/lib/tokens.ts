@@ -6,7 +6,8 @@ export type ColorName =
   | 'nav' | 'navInk' | 'over' | 'overInk' | 'artInk' | 'shadow'
   | 'glass' | 'glassLine' | 'glassAccent' | 'glassAccentLine' | 'paper' | 'scrim' | 'scrimInk'
   | 'navGlass' | 'navGlassLine'
-  | 'popYellow' | 'popBlue' | 'popOrange' | 'popLilac' | 'popGreen' | 'popCoral' | 'popCream' | 'popInk' | 'gridLine';
+  | 'popYellow' | 'popBlue' | 'popOrange' | 'popLilac' | 'popGreen' | 'popCoral' | 'popCream' | 'popInk' | 'gridLine'
+  | 'wallGreen' | 'nightRoom' | 'festiveRed';
 
 export const darkColors: Record<ColorName, string> = {
   bg: '#0B0B0C', ink: '#F5F5F5', muted: '#9B9BA1', line: '#2A2A2E', card: '#151517', soft: '#1D1D20', hero: '#151517',
@@ -21,6 +22,8 @@ export const darkColors: Record<ColorName, string> = {
   // Flat colour folders and cards (Memes packs, Home's Cards and Mosaic looks; drawing 2026-12-25). Dark ink on all of them.
   popYellow: '#FFC83D', popBlue: '#3D8BF2', popOrange: '#FF9F1C', popLilac: '#CDB8EC', popGreen: '#4CCB8A', popCoral: '#F2645A', popCream: '#F6EBC8', popInk: '#111113',
   gridLine: 'rgba(255,255,255,0.05)', // the faint squared paper behind the meme folders
+  // Home looks from the drawing of 2026-12-26: the painted gallery wall, the dark room at night, December red. Same in both themes.
+  wallGreen: '#2F5D50', nightRoom: '#0C0C0E', festiveRed: '#B3261E',
 };
 
 export const lightColors: Record<ColorName, string> = {
@@ -34,6 +37,8 @@ export const lightColors: Record<ColorName, string> = {
   // Flat colour folders and cards (Memes packs, Home's Cards and Mosaic looks; drawing 2026-12-25). Dark ink on all of them.
   popYellow: '#FFC83D', popBlue: '#3D8BF2', popOrange: '#FF9F1C', popLilac: '#CDB8EC', popGreen: '#4CCB8A', popCoral: '#F2645A', popCream: '#F6EBC8', popInk: '#111113',
   gridLine: 'rgba(0,0,0,0.05)', // the faint squared paper behind the meme folders
+  // Home looks from the drawing of 2026-12-26: the painted gallery wall, the dark room at night, December red. Same in both themes.
+  wallGreen: '#2F5D50', nightRoom: '#0C0C0E', festiveRed: '#B3261E',
 };
 
 export const radius = { card: 14, field: 16, pill: 999, sheet: 26 } as const;

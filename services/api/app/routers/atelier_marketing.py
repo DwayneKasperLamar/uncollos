@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
-from app import audit, cloudinary_store, email_layouts, mailer, marketing, photos
+from app import audit, cloudinary_store, email_layouts, email_starters, mailer, marketing, photos
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_super
 
@@ -58,6 +58,34 @@ def email_picture(file: UploadFile = File(...)) -> dict:
     except photos.PhotoError as exc:
         raise HTTPException(422, str(exc))
     return {"url": cloudinary_store.upload(cloudinary_store.MARKETING, f"email-{uuid.uuid4().hex[:12]}", done.display, "image/jpeg")["url"]}
+
+
+@router.get("/emails/starters")
+def starters() -> list[email_starters.Starter]:
+    """Ready-made emails to start from: outreach to businesses and notes to customers."""
+    return email_starters.STARTERS
+
+
+class SendBody(Camel):
+    to: str  # one address a line, with a name if you like: "Ada Events <ada@example.com>"
+    again: bool = False  # also to people this email was already sent to
+
+
+@router.post("/emails/{email_id}/send")
+def send_email(email_id: str, body: SendBody, user: CurrentUser = Depends(require_super)) -> marketing.SendResult:
+    result = marketing.send_to_list(email_id, body.to, user.email or "", body.again)
+    audit.record(user, "marketing.email.send", "marketing_email", email_id, {"sent": len(result.sent), "failed": len(result.failed)})
+    return result
+
+
+@router.get("/emails/sends")
+def all_sends() -> list[marketing.SendRow]:
+    return marketing.sends()
+
+
+@router.get("/emails/{email_id}/sends")
+def email_sends(email_id: str) -> list[marketing.SendRow]:
+    return marketing.sends(email_id)
 
 
 @router.post("/emails/{email_id}/test")

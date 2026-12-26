@@ -280,6 +280,23 @@
 
   /* ===== Home looks: small phone pictures of each look ===== */
   .looks { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px; }
+  .sitelooks { grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); }
+  .site { aspect-ratio:16 / 10; border-radius:12px; border:3px solid var(--line); overflow:hidden; position:relative; display:block; }
+  .site i, .site b { display:block; position:absolute; border-radius:3px; }
+  .sched { display:grid; gap:12px; padding:12px; border-radius:14px; background:var(--bg); border:1px solid var(--line); }
+  .sched table { width:100%; border-collapse:collapse; font-size:13px; } .sched td, .sched th { padding:5px 6px; text-align:left; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .sched input[type=text], .sched input[type=number], .sched select { padding:6px 8px; font-size:13px; min-width:0; }
+  .sched select { width:auto; } .sched .tw { width:64px; } .sched .dw { width:76px; }
+  .daybar { display:flex; height:22px; border-radius:8px; overflow:hidden; border:1px solid var(--line); font-size:10px; font-weight:800; }
+  .daybar span { display:flex; align-items:center; justify-content:center; overflow:hidden; white-space:nowrap; color:#111; }
+  .slidestrip { display:flex; gap:10px; overflow-x:auto; padding:10px 2px 4px; }
+  .slidestrip .sl { flex:none; width:120px; display:grid; gap:4px; font-size:12px; cursor:pointer; background:none; border:0; padding:0; text-align:left; color:var(--ink); }
+  .slidestrip .sl span.pic { height:132px; border-radius:14px; background:var(--soft) center / cover no-repeat; border:2px solid var(--line); display:block; }
+  .slidestrip .sl.off span.pic { opacity:.45; }
+  .starters { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; margin:10px 0 6px; }
+  .starters button { display:grid; gap:4px; text-align:left; padding:12px 14px; border-radius:16px; background:var(--card); border:1px solid var(--line); color:var(--ink); cursor:pointer; }
+  .starters button:hover { border-color:var(--muted); } .starters button b { font-size:14px; } .starters button span { font-size:12px; color:var(--muted); line-height:1.35; }
+  .starters button em { font-style:normal; font-size:11px; font-weight:800; color:var(--accent); }
   .look { display:grid; gap:8px; padding:10px; border-radius:18px; background:var(--bg); border:2px solid var(--line); cursor:pointer; text-align:left; backdrop-filter:none; -webkit-backdrop-filter:none; color:var(--ink); }
   .look:hover { border-color:var(--muted); } .look[aria-pressed=true] { border-color:var(--accent); background:var(--glass-accent); }
   .look small { font-weight:500; color:var(--muted); font-size:11.5px; line-height:1.35; }
@@ -381,16 +398,20 @@
           <label><input type="radio" name="lk-mode" value="fixed"> Always one look</label>
           <label><input type="radio" name="lk-mode" value="daily"> Take turns, a new one each day</label>
           <label><input type="radio" name="lk-mode" value="each_open"> Take turns, a different one each time the app opens</label>
+          <label><input type="radio" name="lk-mode" value="schedule"> Follow the clock and the calendar</label>
         </div>
+        <div id="lk-sched" class="sched" hidden></div>
         <div id="lk-list" style="display:grid;gap:6px"></div>
         <div class="row"><button class="small primary" id="lk-save">Save look</button><span id="lk-msg" class="muted" role="status"></span></div>
-        <span class="muted">The look changes how the top of Home is laid out. Classic shows your blocks below, or builds itself when none is switched on. Cards, Mosaic and Spotlight show their own top part from what is new, then your blocks. Only a super admin can change it.</span>
+        <span class="muted">The look changes how the top of Home is laid out. Classic shows your blocks below, or builds itself when none is switched on. The other nine show their own top part from what is new, then your blocks. With the clock and the calendar, a season wins over the weekend, the weekend over the hour, and the phone you click is the look for any time no rule covers. Times are Lagos time. Only a super admin can change it.</span>
       </div>
       <div id="hm-body" hidden>
         <div class="card" style="margin-bottom:14px">
-          <div class="row" id="hm-add"><span class="muted">Add a block:</span><button class="small" data-kind="banner">+ Banner</button><button class="small" data-kind="film">+ Film</button><button class="small" data-kind="products">+ Products</button><button class="small" data-kind="albums">+ Albums</button><button class="small" data-kind="events">+ Events</button><button class="small" data-kind="words">+ Words</button></div>
+          <div class="row" id="hm-add"><span class="muted">Add a block:</span><button class="small primary" data-kind="banner" data-slide="1">+ Slide</button><button class="small" data-kind="banner">+ Banner</button><button class="small" data-kind="film">+ Film</button><button class="small" data-kind="products">+ Products</button><button class="small" data-kind="albums">+ Albums</button><button class="small" data-kind="events">+ Events</button><button class="small" data-kind="words">+ Words</button></div>
           <p class="muted" id="hm-state" style="margin:8px 0 0"></p>
         </div>
+        <div class="card" style="margin-bottom:14px" id="hm-slides-card"><div class="row" style="justify-content:space-between"><div><b style="font-size:16px">Home slides</b><div class="muted">Photo banners next to each other become one slider that never ends. Each picks how it arrives, and can show only between two dates.</div></div><span class="badge" id="hm-slides-count"></span></div>
+          <div class="slidestrip" id="hm-slides"></div></div>
         <p id="hm-msg" class="muted" role="status" style="min-height:18px;margin:0 2px 10px"></p>
         <div id="hm-list"></div>
       </div>
@@ -689,6 +710,8 @@
         <a href="https://uncollos.site" target="_blank" rel="noopener">Open the website</a></div>
       <p id="web-banner" class="bad" role="alert" hidden></p>
       <div id="web-body">
+        <div class="card" style="margin-bottom:14px"><h2>Template</h2><p class="muted" style="margin:0 0 10px">The look of the whole site. The words, pieces, albums and events below stay the same in every one. Click one, then Save.</p>
+          <div class="looks sitelooks" id="web-templates" role="group" aria-label="Website template"></div></div>
         <div class="card" style="margin-bottom:14px"><h2>Albums on the website</h2><p class="muted" style="margin:0 0 10px">The first one opens by itself. People can tap the others.</p>
           <div id="web-albums"></div>
           <div class="row" style="margin-top:10px"><select id="web-album-pick" aria-label="Album to add"></select><button id="web-album-add">Add album</button></div>
@@ -947,7 +970,10 @@
     <section id="view-email" hidden>
       <div class="pagehead"><div><h1>Email</h1><span class="muted" id="em-state">Drafts and templates for emails to customers.</span></div><button class="small" id="em-new">New draft</button></div>
       <p id="em-msg" role="status"></p>
-      <div class="step"><i>1</i><b>Pick a look</b><span class="muted">Five templates. Picking one on an empty email fills in a starting text.</span></div>
+      <div class="step"><i>1</i><b>Start from a ready-made email</b><span class="muted">Click one to fill in the look, subject, words and button. Change anything in [brackets] before sending.</span></div>
+      <div class="tabs" role="group" aria-label="Ready-made emails for" id="em-start-tabs"><button data-stgroup="Businesses" aria-pressed="true">For businesses</button><button data-stgroup="Customers" aria-pressed="false">For customers</button></div>
+      <div class="starters" id="em-starters"></div>
+      <div class="step"><i>2</i><b>Pick a look</b><span class="muted">Five looks. Picking one on an empty email fills in a starting text.</span></div>
       <div class="kinds" id="em-layouts" role="group" aria-label="Look of the email">
         <button type="button" data-emlayout="letter" aria-pressed="true"><span class="em-mini l-letter"><i></i><i></i><i></i></span><b>Letter</b><span>Words, like a note</span></button>
         <button type="button" data-emlayout="announce" aria-pressed="false"><span class="em-mini l-announce"><i></i><i></i><i></i></span><b>Announcement</b><span>Big picture, headline, button</span></button>
@@ -955,7 +981,7 @@
         <button type="button" data-emlayout="offer" aria-pressed="false"><span class="em-mini l-offer"><i></i><i></i><i></i></span><b>Offer</b><span>A yellow price block</span></button>
         <button type="button" data-emlayout="event" aria-pressed="false"><span class="em-mini l-event"><i></i><i></i><i></i></span><b>Event</b><span>A ticket-style box</span></button>
       </div>
-      <div class="step"><i>2</i><b>Write it</b><span class="muted">The preview on the right is exactly what people get.</span></div>
+      <div class="step"><i>3</i><b>Write it</b><span class="muted">The preview on the right is exactly what people get. {name} becomes each person's name.</span></div>
       <div class="em-grid">
         <div class="card" style="display:grid;gap:8px;align-content:start">
           <div class="tabs" role="group" aria-label="Drafts or templates"><button data-tab="draft" aria-pressed="true">Drafts</button><button data-tab="template" aria-pressed="false">Templates</button></div>
@@ -977,12 +1003,23 @@
             <button class="small" id="em-copy">Use as a new draft</button>
             <button class="small" id="em-test">Send a test to me</button>
             <button class="small" id="em-delete">Delete</button>
-            <button class="small" disabled>Send to customers · Soon</button>
+            <button class="small" disabled>Send to all customers · Soon</button>
           </div>
         </div></div>
         <div class="card em-preview-card"><h2>Preview</h2><div id="em-preview" class="em-preview"></div></div>
       </div>
-      <div class="about"><b>About this page</b>Write emails here and keep them as drafts, or as templates to start new ones from. Each email takes one of five looks (Letter, Announcement, New art, Offer, Event), with one picture and one button if you like; the server draws it, so the preview is what is sent. A test goes to your own address. Sending to customers stays Soon: it needs a list of people who said yes to hearing from us (the law asks for that yes first). Talk records your voice and turns it into words in the message (it uses the AI key, FAL_KEY).</div>
+      <div class="step"><i>4</i><b>Send it to people</b><span class="muted">Save first. Businesses you are writing to, or people who said yes to hearing from us.</span></div>
+      <div class="two even">
+        <div class="card" style="display:grid;gap:10px;align-content:start">
+          <label for="em-to">Who it goes to: one a line, with a name if you like</label>
+          <textarea id="em-to" rows="6" placeholder="Ada Events &lt;hello@adaevents.ng&gt;&#10;sales@oakhome.ng, Oak Home&#10;info@lagosvenue.com"></textarea>
+          <label class="row muted"><input type="checkbox" id="em-again"> Also to people this email already went to</label>
+          <div class="row"><button class="small primary" id="em-send" disabled>Send</button><span class="muted" id="em-to-count"></span></div>
+          <p id="em-send-msg" role="status" style="margin:0"></p>
+        </div>
+        <div class="card" style="display:grid;gap:8px;align-content:start"><h2>Already sent</h2><div id="em-sends" class="muted">Open a saved email to see who it went to.</div></div>
+      </div>
+      <div class="about"><b>About this page</b>Write emails here and keep them as drafts, or as templates to start new ones from. Each email takes one of five looks (Letter, Announcement, New art, Offer, Event), with one picture and one button if you like; the server draws it, so the preview is what is sent. A test goes to your own address. Send it to people by pasting their addresses, up to 50 at a time: each person gets their own copy (nobody sees the others), with their name in place of {name}, and an email still holding [brackets] is not sent. Each email remembers who it went to and skips them next time. Use this for businesses you are introducing us to (the ready-made business emails end with "reply STOP", and we stop when they do) and for people who said yes. Sending to every customer stays Soon: it needs that yes from each of them first (the law asks for it). Talk records your voice and turns it into words in the message (it uses the AI key, FAL_KEY).</div>
     </section>
 
     <!-- AI studio -->
@@ -1036,6 +1073,11 @@
         <button type="button" data-ntkind="newart" aria-pressed="false"><span class="k-ico" data-icon="frame"></span><b>New art</b><span>New pieces on the walls</span></button>
         <button type="button" data-ntkind="offer" aria-pressed="false"><span class="k-ico" data-icon="tag"></span><b>Offer</b><span>A sale or a price drop</span></button>
         <button type="button" data-ntkind="event" aria-pressed="false"><span class="k-ico" data-icon="window"></span><b>Event</b><span>Tickets and dates</span></button>
+        <button type="button" data-ntkind="lowstock" aria-pressed="false"><span class="k-ico" data-icon="tag"></span><b>Few copies left</b><span>A piece is nearly gone</span></button>
+        <button type="button" data-ntkind="furniture" aria-pressed="false"><span class="k-ico" data-icon="chair"></span><b>Furniture</b><span>A new piece, made to order</span></button>
+        <button type="button" data-ntkind="memes" aria-pressed="false"><span class="k-ico" data-icon="smile"></span><b>Memes</b><span>A new pack</span></button>
+        <button type="button" data-ntkind="season" aria-pressed="false"><span class="k-ico" data-icon="spark"></span><b>A season</b><span>December, Valentine's, 1 October</span></button>
+        <button type="button" data-ntkind="comeback" aria-pressed="false"><span class="k-ico" data-icon="megaphone"></span><b>Come back</b><span>For people who have not opened the app</span></button>
         <button type="button" data-ntkind="voice" aria-pressed="false" disabled title="Soon"><span class="k-ico" data-icon="megaphone"></span><b>Voice note · Soon</b><span>Tap the alert, hear us speak</span></button>
       </div>
       <div class="step"><i>2</i><b>Write it, and see it on a phone</b></div>

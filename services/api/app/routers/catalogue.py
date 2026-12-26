@@ -106,9 +106,9 @@ def similar(artwork_id: str) -> list[Artwork]:
 
 
 @router.get("/feed")
-def home_feed() -> feed.Feed:
-    """The app's Home: new albums, new art, furniture, events and a film."""
-    return feed.home()
+def home_feed(looks: int = 4) -> feed.Feed:
+    """The app's Home: new albums, new art, furniture, events and a film. `looks`: how many Home looks the phone knows."""
+    return feed.home(knows_all=looks >= 10)
 
 
 @router.get("/albums")

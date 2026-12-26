@@ -3,8 +3,10 @@
 The server picks the pieces and their prices. A block with nothing real to show is left out of the app (the Atelier says why),
 and with no block switched on the app builds Home by itself."""
 
+import re
 import uuid
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from pydantic import Field
@@ -18,6 +20,9 @@ KINDS = ("banner", "film", "products", "albums", "events", "words")
 ALL = "all"  # "All art, never ends": always there, always last, only switched on or off
 COLUMNS = "id,kind,position,published,settings,image_url,image_width_px,image_height_px,created_at"
 LIMIT = {"row": 12, "two": 8, "big": 1}
+LAGOS = timezone(timedelta(hours=1))
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+Animation = Literal["slide", "fade", "zoom", "toss", "reveal", "mixed"]
 
 
 class Album(Camel):
@@ -49,6 +54,10 @@ class BlockSettings(Camel):
     ids: list[str] = Field(default=[], max_length=24)  # pieces (products, picked) or categories (albums)
     layout: Literal["row", "two", "big"] = "row"
     show: Literal["framed", "plain"] = "framed"
+    # A photo banner is a slide of the Home slider: how it arrives, and the days it shows (Lagos dates, both kept; "" for always).
+    animation: Animation = "mixed"
+    shows_from: str = Field("", max_length=10)
+    shows_until: str = Field("", max_length=10)
 
 
 class Block(Camel):
@@ -69,6 +78,7 @@ class Block(Camel):
     source: str = ""
     album: str = ""  # the album "See all" opens
     opens: Opens | None = None
+    animation: str = "mixed"  # a slide's way in: slide, fade, zoom, toss, reveal, or mixed (the app takes turns)
     art: list[Artwork] = []
     furniture: list[FurnitureOut] = []
     albums: list[Album] = []
@@ -168,7 +178,7 @@ def resolve(row: dict, shelves: Shelves) -> Block | None:
     if kind == "banner":
         if not s.heading and not (s.background == "photo" and row.get("image_url")):
             return None  # words are needed, unless the banner is a photo on its own
-        block.background, block.opens = s.background, _opens(s, shelves)
+        block.background, block.opens, block.animation = s.background, _opens(s, shelves), s.animation
         block.button = s.button if block.opens.kind != "none" else ""
         if s.background == "photo":
             if not row.get("image_url"):
@@ -212,11 +222,33 @@ def why_hidden(row: dict) -> str:
     return "No pieces for sale here yet."
 
 
+def real_date(value: str) -> bool:
+    try:
+        return bool(DATE.match(value)) and bool(date.fromisoformat(value))
+    except ValueError:
+        return False
+
+
+def today() -> str:
+    return datetime.now(LAGOS).date().isoformat()
+
+
+def out_of_dates(row: dict, day: str | None = None) -> str:
+    """Why a dated block is not showing today, or "" when it is (or has no dates)."""
+    s, day = settings_of(row), day or today()
+    if s.shows_from and day < s.shows_from:
+        return f"Waiting: it shows from {s.shows_from}."
+    if s.shows_until and day > s.shows_until:
+        return f"Its dates are over (until {s.shows_until})."
+    return ""
+
+
 def home(shelves: Shelves) -> tuple[list[Block], bool]:
     """The switched-on blocks that have something to show, and whether all the art follows them."""
     if not available():
         return [], True
     rows = saved()
     endless = next((r["published"] for r in rows if r["kind"] == ALL), True)
-    found = [resolve(r, shelves) for r in rows if r["published"] and r["kind"] != ALL]
+    day = today()
+    found = [resolve(r, shelves) for r in rows if r["published"] and r["kind"] != ALL and not out_of_dates(r, day)]
     return [b for b in found if b], endless

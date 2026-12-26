@@ -10,6 +10,7 @@ import re
 import threading
 import time
 from datetime import datetime, timezone
+from typing import Literal
 from uuid import UUID
 
 from pydantic import Field
@@ -91,7 +92,19 @@ PAGE_TEXTS: list[TextField] = [
 TEXT_KEYS = {f.key: f for f in PAGE_TEXTS}
 
 
+SiteTemplate = Literal["classic", "night", "loud", "desktop", "editorial", "bento"]
+SITE_TEMPLATES: dict[str, str] = {  # the five from the drawing of 2026-12-26, plus the site as it was
+    "classic": "Classic: the site as it is, 3D frames, ribbon and stickers",
+    "night": "Gallery night: dark and quiet, the art lit like a show",
+    "loud": "Loud studio: huge type, colour blocks, stickers",
+    "desktop": "Desktop: albums, events and the app open as windows",
+    "editorial": "Editorial: white and serif, like a magazine",
+    "bento": "Bento: everything in rounded tiles of different sizes",
+}
+
+
 class WebsiteSettings(Camel):
+    template: SiteTemplate = "classic"  # the whole site's look; the words and pieces below stay the same in every one
     hero_art: str = "31f37a87-71d8-4da0-a3a2-c1b2339c8398"
     hero_moulding: bool = True  # lift the art out of the frame in its picture and put it in a 3D moulding
     hero_style: str = Field(default="classic", max_length=40)

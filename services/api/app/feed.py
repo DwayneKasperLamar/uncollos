@@ -73,16 +73,17 @@ def shelves() -> blocks.Shelves:
     return _shelves()[0]
 
 
-def home() -> Feed:
+def home(knows_all: bool = False) -> Feed:
+    """`knows_all`: the phone knows the ten looks (it asked with ?looks=10); older phones get the nearest of their four."""
     on_sale, newest = _shelves()
     films = media.list_videos(1)
     arranged, endless = blocks.home(on_sale)
     return Feed(albums=list(on_sale.albums.values()), art=newest, furniture=furniture.list_public(8), events=events.list_public(),
-                film=films[0] if films else None, blocks=arranged, endless=endless, look=_look())
+                film=films[0] if films else None, blocks=arranged, endless=endless, look=_look(knows_all))
 
 
-def _look() -> home_look.LookForApp:
+def _look(knows_all: bool) -> home_look.LookForApp:
     try:
-        return home_look.for_app()
+        return home_look.for_app(knows_all=knows_all)
     except Exception:  # the look is never a reason for Home not to open
         return home_look.LookForApp()

@@ -170,8 +170,11 @@ export type Album = { name: string; count: number; covers: string[]; isNew: bool
 
 /** The app's Home: what is new. The server picks and orders everything in it. */
 /** Which Home template to show. `eachOpen`: pick one of these each time the app opens. */
-export type HomeTemplate = 'classic' | 'cards' | 'mosaic' | 'spotlight';
-export type HomeLook = { template: HomeTemplate; eachOpen: HomeTemplate[] };
+export type HomeTemplate = 'classic' | 'cards' | 'mosaic' | 'spotlight' | 'gallery' | 'ribbon' | 'magazine' | 'night' | 'festive' | 'bento';
+/** `words` and `tone`: a season's headline and colour, for the Festive look. */
+export type HomeLook = { template: HomeTemplate; eachOpen: HomeTemplate[]; words?: string; tone?: 'red' | 'coral' | 'green' | 'yellow' | 'blue' };
+/** How a slide of the Home slider arrives. Mixed: the slider takes turns. */
+export type SlideAnimation = 'slide' | 'fade' | 'zoom' | 'toss' | 'reveal' | 'mixed';
 
 export type Feed = {
   look?: HomeLook;
@@ -195,5 +198,7 @@ export type HomeBlock = {
   /** The album "See all" opens. */
   album: string;
   opens?: { kind: 'none' | 'album' | 'piece' | 'furniture' | 'event'; target: string } | null;
+  /** A photo banner is a slide: how it arrives. */
+  animation?: SlideAnimation;
   art: Artwork[]; furniture: Furniture[]; albums: Album[]; events: AppEvent[];
 };

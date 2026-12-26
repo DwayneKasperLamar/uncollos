@@ -4,6 +4,7 @@ import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native
 import { FilmBanner } from '@/components/FilmBanner';
 import { Events, HomeBlocks, useGo } from '@/components/HomeBlocks';
 import { CardsLook, MosaicLook, SpotlightLook, useLook } from '@/components/HomeLooks';
+import { BentoLook, FestiveLook, GalleryWallLook, MagazineLook, NightLook, RibbonLook } from '@/components/MoreLooks';
 import { Icon } from '@/components/icons';
 import { Masonry } from '@/components/Masonry';
 import { Screen } from '@/components/Screen';
@@ -17,9 +18,9 @@ import { useStore } from '@/lib/store';
 import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { useTheme } from '@/lib/theme';
 import { radius } from '@/lib/tokens';
-import type { Artwork, Feed } from '@/lib/types';
+import type { Artwork, Feed, HomeTemplate } from '@/lib/types';
 
-/** Home. Staff pick its look (Classic, Cards, Mosaic or Spotlight) and arrange blocks in the Atelier; with no block switched on,
+/** Home. Staff pick its look (one of ten, or by the clock and the calendar) and arrange blocks in the Atelier; with no block switched on,
  *  Classic builds itself from what is new and the other looks show only their own top part.
  *  After that comes all the art in two columns, which keeps loading, unless staff switched that off. */
 export default function Home() {
@@ -119,7 +120,7 @@ export default function Home() {
           header={
             <View style={{ gap: 18 }}>
               {search}
-              {look === 'cards' ? <CardsLook feed={feed} /> : look === 'mosaic' ? <MosaicLook feed={feed} /> : look === 'spotlight' ? <SpotlightLook feed={feed} /> : null}
+              <LookTop look={look} feed={feed} />
               {feed.blocks?.length ? <HomeBlocks blocks={feed.blocks} /> : look === 'classic' ? <Automatic feed={feed} /> : null}
               {endless && more.items.length > 0 ? <SectionHead title="Keep looking" onSeeAll={to.allArt} /> : null}
             </View>
@@ -128,6 +129,14 @@ export default function Home() {
       )}
     </Screen>
   );
+}
+
+const LOOKS = { cards: CardsLook, mosaic: MosaicLook, spotlight: SpotlightLook, gallery: GalleryWallLook, ribbon: RibbonLook, magazine: MagazineLook, night: NightLook, festive: FestiveLook, bento: BentoLook } as const;
+
+/** The top part a look draws itself. Classic has none: it is staff's blocks, or the automatic Home. */
+function LookTop({ look, feed }: { look: HomeTemplate; feed: Feed }) {
+  const Top = look === 'classic' ? null : LOOKS[look];
+  return Top ? <Top feed={feed} /> : null;
 }
 
 /** Home when staff have not arranged it: pictures of real walls as a swipeable hero, events and tickets in a flat yellow card, a row of new art, then all the art. */

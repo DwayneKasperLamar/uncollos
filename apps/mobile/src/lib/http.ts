@@ -144,7 +144,8 @@ export async function checkoutQuote(lines: CartLine[], state: string): Promise<C
   return (await res.json()) as CheckoutQuote;
 }
 
-export const getFeed = () => getJson<Feed>('/v1/feed');
+// looks=10: this app draws all ten Home looks (older apps are sent the nearest of the first four).
+export const getFeed = () => getJson<Feed>('/v1/feed?looks=10');
 export const listAlbums = () => getJson<Album[]>('/v1/albums');
 export const listFurniture = () => getJson<Furniture[]>('/v1/furniture');
 

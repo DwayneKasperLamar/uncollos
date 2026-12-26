@@ -1429,6 +1429,11 @@
     newart: { title: 'New on the walls', text: '[Ten] new [Abstract] prints are in. Open Uncollos to see them framed.', pic: true },
     offer: { title: '[20%] off [Nature] prints', text: 'Until [Sunday]. Framed and delivered to your door.', pic: true },
     event: { title: '[Event name], [date]', text: 'Tickets are open in the app. [Place], [time].', pic: true },
+    lowstock: { title: 'Only [3] copies left', text: '[Piece name] is nearly gone. When every copy is sold, it is not made again.', pic: true },
+    furniture: { title: 'New: [the piece]', text: 'Made to order in [two weeks]. Ask about it in the chat.', pic: true },
+    memes: { title: 'New memes: [the pack]', text: '[Twelve] new memes, from ₦100. Open Memes in the app.', pic: true },
+    season: { title: 'Detty December picks', text: 'Framed art for full houses. [15%] off until [31 December].', pic: true },
+    comeback: { title: 'A lot is new on the walls', text: '[Number] new pieces since you last looked. Come and see.', pic: false },
   };
   let ntKind = 'plain', ntImage = '';
   const ntPreview = () => {
@@ -1854,14 +1859,41 @@
     $('web-faq-add').disabled = web.s.faq.length >= 12;
   }
   $('web-faq-add').addEventListener('click', () => { if (web.s.faq.length < 12) { web.s.faq.push({ question: '', answer: '' }); webFaq(); } });
+  // The whole site's look: a small drawing of each, from the drawing of 2026-12-26.
+  function siteMini(key) {
+    const b = (style, text) => el('b', { style, textContent: text || '' });
+    const i = (style) => el('i', { style });
+    const frame = (l, t, w, h, extra = '') => i(`left:${l}%;top:${t}%;width:${w}%;height:${h}%;${extra}`);
+    const kids = {
+      classic: ['#F7F7F5', [b('left:5%;top:6%;font-size:9px;color:#111', 'uncollos'), frame(8, 22, 34, 50, 'background:#ccc;transform:perspective(80px) rotateY(14deg)'), frame(50, 24, 12, 16, 'background:#ddd'), frame(65, 24, 12, 16, 'background:#ddd'), frame(80, 24, 12, 16, 'background:#ddd'), i('left:0;right:0;top:80%;height:9%;background:#FFC107')]],
+      night: ['#0e0e10', [b('left:5%;top:6%;font:400 13px Georgia,serif;color:#eee', 'uncollos'), frame(8, 32, 36, 52, 'background:#222;border:3px solid #f2f2f2;box-shadow:0 0 14px rgba(255,200,61,.4)'), frame(50, 42, 18, 30, 'background:#222;border:3px solid #f2f2f2'), frame(73, 38, 20, 36, 'background:#222;border:3px solid #f2f2f2')]],
+      loud: ['#FFC83D', [b('left:5%;top:30%;font-size:21px;line-height:.9;font-weight:900;color:#111', 'ART THAT\nSHUSHES'), frame(64, 14, 28, 36, 'background:#F2645A;border:3px solid #111;transform:rotate(8deg)'), frame(58, 56, 30, 30, 'background:#3D8BF2;border:3px solid #111;border-radius:50%')]],
+      desktop: ['#1f3b5a', [frame(4, 6, 9, 12, 'background:#FFC83D'), frame(4, 26, 9, 12, 'background:#4CCB8A'), frame(4, 46, 9, 12, 'background:#F2645A'), frame(22, 10, 44, 54, 'background:#f4f1e8;border:2px solid #111;box-shadow:3px 3px 0 #111'), frame(56, 34, 38, 40, 'background:#f4f1e8;border:2px solid #111;box-shadow:3px 3px 0 #111'), frame(3, 86, 94, 9, 'background:#f4f1e8;border:2px solid #111;border-radius:0')]],
+      editorial: ['#fff', [b('left:0;right:0;top:8%;text-align:center;font:400 15px Georgia,serif;color:#111', 'Rooms that remember you'), frame(6, 36, 26, 54, 'background:#ddd;border-radius:0'), frame(37, 30, 26, 62, 'background:#ccc;border-radius:0'), frame(68, 36, 26, 54, 'background:#ddd;border-radius:0')]],
+      bento: ['#f1f0ec', [frame(4, 6, 44, 56, 'background:#111;border-radius:8px'), frame(52, 6, 20, 27, 'background:#FFC83D;border-radius:8px'), frame(76, 6, 20, 27, 'background:#3D8BF2;border-radius:8px'), frame(52, 36, 44, 26, 'background:#F2645A;border-radius:8px'), frame(4, 66, 28, 28, 'background:#4CCB8A;border-radius:8px'), frame(36, 66, 60, 28, 'background:#CDB8EC;border-radius:8px')]],
+    }[key] || ['#eee', []];
+    const box = el('span', { className: 'site', ariaHidden: 'true', style: `background:${kids[0]}` }, ...kids[1]);
+    box.querySelectorAll('b').forEach((x) => { x.style.whiteSpace = 'pre'; });
+    return box;
+  }
+  function webTemplates() {
+    const now = web.s.template || 'classic';
+    $('web-templates').replaceChildren(...Object.entries(web.templates || {}).map(([key, words]) => {
+      const [name, rest = ''] = words.split(': '); const about = rest.charAt(0).toUpperCase() + rest.slice(1);
+      const card = el('button', { type: 'button', className: 'look', ariaPressed: String(key === now), ariaLabel: `${name}: ${about}` }, siteMini(key),
+        el('b', { textContent: `${name}${key === now ? ' · chosen' : ''}` }), el('small', { textContent: about }));
+      card.addEventListener('click', () => { web.s.template = key; webTemplates(); say('web-msg', `${name} chosen. Save to put it on the website.`); });
+      return card;
+    }));
+  }
   async function showWebsite() {
     say('web-msg', '');
     try {
       const [out, frames] = await Promise.all([api('/v1/atelier/website'), api('/v1/atelier/frames'), items.length ? null : loadItems(), categories.length ? null : loadCategories()]);
-      web.s = out.settings; web.frames = frames; web.fields = out.fields || [];
+      web.s = out.settings; web.frames = frames; web.fields = out.fields || []; web.templates = out.templates || {};
       $('web-banner').hidden = out.canSave; if (!out.canSave) $('web-banner').textContent = 'Saving needs migration 0006, which the server applies when it starts.';
       $('web-save').disabled = !out.canSave; $('web-body').hidden = false;
-      webFill();
+      webFill(); webTemplates();
     } catch (e) { $('web-body').hidden = true; $('web-banner').hidden = false; $('web-banner').textContent = e.message; }
   }
   $('web-album-add').addEventListener('click', () => { const name = $('web-album-pick').value; if (name && web.s.albums.length < 12) { web.s.albums.push(name); webAlbums(); } });
@@ -2042,6 +2074,22 @@
   const pieceLabel = (a) => (a.code ? `${a.title} (${a.code})` : a.title);
   const prints = () => items.filter((a) => a.kind === 'print' && a.status === 'live');
   const catName = (id) => (categories.find((c) => c.id === id) || {}).name || 'an album';
+  const ANIM_WORDS = { mixed: 'Mixed', slide: 'Slide', fade: 'Fade', zoom: 'Slow zoom', toss: 'Card toss', reveal: 'Reveal' };
+  const slideDates = (s) => (s.showsFrom && s.showsUntil ? `${s.showsFrom} to ${s.showsUntil}` : s.showsFrom ? `from ${s.showsFrom}` : s.showsUntil ? `until ${s.showsUntil}` : '');
+  const isSlide = (b) => b.kind === 'banner' && b.settings.background === 'photo';
+  function renderSlides() {
+    const slides = hm.blocks.filter(isSlide);
+    const live = slides.filter((b) => b.published && !b.problem).length;
+    $('hm-slides-count').textContent = slides.length ? `${live} of ${slides.length} showing` : 'None yet';
+    $('hm-slides').replaceChildren(...(slides.length ? slides.map((b, i) => {
+      const t = el('button', { type: 'button', className: `sl${b.published && !b.problem ? '' : ' off'}`, ariaLabel: `Slide ${i + 1}: open it` },
+        el('span', { className: 'pic', style: b.imageUrl ? `background-image:url("${encodeURI(b.imageUrl)}")` : '' }),
+        el('b', { textContent: `${i + 1}. ${b.settings.heading || 'No words'}` }),
+        el('span', { className: 'muted', textContent: [ANIM_WORDS[b.settings.animation || 'mixed'], slideDates(b.settings) || 'Always', b.published ? (b.problem ? 'Not showing' : 'On') : 'Off'].join(' · ') }));
+      t.addEventListener('click', () => { hmOpen = b.id; renderHome(); const row = document.querySelector(`[data-block="${b.id}"]`); if (row) row.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      return t;
+    }) : [el('p', { className: 'muted', style: 'margin:0', textContent: 'No slides yet. + Slide adds one; give it a photo and switch it on. Ten or more make a long, varied slider.' })]));
+  }
   function hmSummary(b) {
     const s = b.settings;
     if (b.kind === 'products') {
@@ -2050,6 +2098,7 @@
     }
     if (b.kind === 'albums') return s.ids.length ? s.ids.map(catName).join(', ') : 'Your newest albums';
     if (b.kind === 'film') return (hmVideos.find((v) => v.id === s.videoId) || {}).title || 'No film chosen';
+    if (b.kind === 'banner' && s.background === 'photo') return ['Photo slide', `arrives: ${ANIM_WORDS[s.animation || 'mixed']}`, slideDates(s), s.opens.kind === 'none' ? '' : 'opens something'].filter(Boolean).join(' · ');
     if (b.kind === 'banner') return { wall: 'Pieces on a wall', photo: 'Your photo', film: 'A film' }[s.background] + (s.opens.kind === 'none' ? '' : ' · has a button');
     if (b.kind === 'words') return s.line || 'A headline';
     if (b.kind === 'events') return 'Your switched-on events';
@@ -2076,6 +2125,7 @@
     if (b.problem) words.append(el('div', { className: 'warn', style: 'font-size:12px', textContent: `Not showing yet: ${b.problem}` }));
     const row = el('div', { className: `evcard${b.published ? '' : ' off'}` },
       el('div', { className: 'blk' }, el('div', { className: 'arrows' }, ...(movable ? [arrow('▲', 'up', i === 0), arrow('▼', 'down', i === movable - 1)] : [])), words, el('label', { className: 'switch' }, flip), buttons));
+    row.setAttribute('data-block', b.id);
     if (hmOpen === b.id) row.append(hmEditor(b));
     return row;
   }
@@ -2115,6 +2165,9 @@
             catch (e) { say('hm-msg', e.message, 'bad'); }
           });
           parts.push(field('Photo', el('div', { style: 'display:grid;gap:6px' }, b.imageUrl ? el('img', { src: b.imageUrl, alt: '', style: 'max-width:220px;border-radius:10px' }) : el('span', { className: 'muted', textContent: 'No photo yet.' }), file)));
+          parts.push(choose('animation', 'How it arrives in the slider', Object.entries(ANIM_WORDS)));
+          const day = (key, label) => { const d = el('input', { type: 'date', value: s[key] || '', ariaLabel: label }); d.addEventListener('change', () => { s[key] = d.value; }); return el('label', { className: 'muted', style: 'display:grid;gap:4px' }, label, d); };
+          parts.push(field('Shows (leave both empty for always; Lagos dates, both days included)', el('div', { className: 'row', style: 'gap:12px' }, day('showsFrom', 'First day'), day('showsUntil', 'Last day'))));
         }
         parts.push(text('button', 'Button words', 30, 'e.g. See the collection'));
         const kinds = [['album', 'An album'], ['piece', 'One piece'], ['furniture', 'A piece of furniture'], ['event', 'An event']];
@@ -2152,6 +2205,7 @@
     const on = hm.blocks.some((b) => b.published && b.kind !== 'all' && !b.problem);
     $('hm-state').textContent = on ? "The app's Home is your switched-on blocks, top to bottom." : 'No block is showing yet, so the app builds Home by itself.';
     $('hm-list').replaceChildren(...hm.blocks.map((b, i) => hmRow(b, i, b.kind === 'all' ? 0 : movable)));
+    renderSlides();
   }
   // ---- the look: which Home template the app shows, each drawn as a small phone so staff see it before choosing ----
   let look = null;
@@ -2160,7 +2214,14 @@
     cards: ['Cards', 'Big flat colour cards stacked: hello, events, new art, albums, furniture.'],
     mosaic: ['Mosaic', 'A two-column wall of photos, stacked albums and notes.'],
     spotlight: ['Spotlight', 'One large piece at a time that you swipe, with albums and events on top.'],
+    gallery: ['Gallery wall', 'A painted wall with pieces hung salon-style; tap one to open it.'],
+    ribbon: ['Ribbon', 'Pieces ride a band that never stops; the name sits across it.'],
+    magazine: ['Magazine', 'A cover: one piece, a big headline and the story of the week.'],
+    night: ['Night', 'A dark room, spotlights on three pieces, warm light.'],
+    festive: ['Festive', 'String lights and wrapped albums, in the season\'s colour.'],
+    bento: ['Bento', 'Tiles of different sizes: piece of the day, an event, memes, furniture.'],
   };
+  const LOOK_COLOUR = { classic: '#d9d4c8', cards: '#FFC83D', mosaic: '#CDB8EC', spotlight: '#9B9BA1', gallery: '#2F5D50', ribbon: '#FFC83D', magazine: '#F6EBC8', night: '#3a3a40', festive: '#B3261E', bento: '#4CCB8A' };
   const bx = (style, ...kids) => el('div', { style }, ...kids);
   function miniPhone(key) {
     const line = (w, c = 'var(--line)', h = 5) => bx(`height:${h}px;width:${w};border-radius:4px;background:${c};flex:none`);
@@ -2186,31 +2247,116 @@
         row(bx('width:9%;height:92px;border-radius:8px;background:var(--soft);opacity:.6'),
           bx('flex:1;height:100px;border-radius:12px;background:var(--line);position:relative;overflow:hidden', bx('position:absolute;left:0;right:0;bottom:0;height:24px;background:rgba(11,11,12,.62)'), bx('position:absolute;top:5px;left:5px;width:10px;height:10px;border-radius:50%;background:rgba(11,11,12,.62)')),
           bx('width:9%;height:92px;border-radius:8px;background:var(--soft);opacity:.6'))];
+    } else if (key === 'gallery') {
+      const hang = (l, t, w, h) => bx(`position:absolute;left:${l}%;top:${t}%;width:${w}%;height:${h}%;background:#fff;padding:2px;box-shadow:0 3px 6px rgba(0,0,0,.35)`, bx('width:100%;height:100%;background:var(--line)'));
+      parts = [top, bx('position:relative;flex:1;border-radius:10px;background:#2F5D50', hang(8, 6, 38, 34), hang(54, 4, 36, 26), hang(56, 38, 32, 28), hang(6, 48, 44, 40), hang(56, 72, 28, 18))];
+    } else if (key === 'ribbon') {
+      const tiles = [0, 1, 2, 3, 4].map(() => bx('flex:none;width:30%;height:44px;border-radius:5px;background:#fff;border:2px solid #111'));
+      parts = [top, bx('height:22px'), bx('margin:0 -14px;padding:6px 0;background:var(--pop-yellow);transform:rotate(-5deg);display:flex;gap:4px;position:relative', ...tiles,
+        bx('position:absolute;left:24%;top:38%;font-weight:900;font-size:12px;color:#111;background:var(--pop-yellow);padding:0 3px', el('span', { textContent: 'uncollos' }))),
+        bx('margin:8px -14px 0;height:12px;background:#111;transform:rotate(4deg)')];
+    } else if (key === 'magazine') {
+      parts = [top, bx('font-weight:900;font-size:13px;letter-spacing:1px;flex:none', el('span', { textContent: 'UNCOLLOS' })), bx('height:2px;background:var(--ink);flex:none'),
+        line('80%', 'var(--muted)', 7), pic('92px', 'var(--line)', 'border:2px solid var(--ink);border-radius:0'), line('90%'), line('70%'), line('50%')];
+    } else if (key === 'night') {
+      const cone = (l) => bx(`position:absolute;top:0;left:${l}%;width:30%;height:70%;background:linear-gradient(rgba(255,200,61,.55),rgba(255,200,61,0));clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)`);
+      const art = (l, t, w, h) => bx(`position:absolute;left:${l}%;top:${t}%;width:${w}%;height:${h}%;background:#ddd;border:2px solid #fff;box-shadow:0 0 10px rgba(255,200,61,.6)`);
+      parts = [bx('position:relative;flex:1;border-radius:10px;background:#0C0C0E;margin:-9px -7px', cone(2), cone(35), cone(68), art(8, 46, 20, 24), art(39, 38, 22, 32), art(72, 46, 20, 24))];
+    } else if (key === 'festive') {
+      const bulbs = bx('display:flex;justify-content:space-between;flex:none', ...['#FFC83D', '#fff', '#4CCB8A', '#FFC83D', '#fff', '#F2645A', '#FFC83D'].map((c) => bx(`width:6px;height:8px;border-radius:4px;background:${c}`)));
+      const gift = bx('flex:1;height:38px;border-radius:6px;background:#fff;position:relative', bx('position:absolute;left:44%;top:0;bottom:0;width:12%;background:var(--pop-yellow)'), bx('position:absolute;top:44%;left:0;right:0;height:12%;background:var(--pop-yellow)'));
+      parts = [bx('flex:1;border-radius:10px;background:#B3261E;margin:-9px -7px;padding:9px 7px;display:flex;flex-direction:column;gap:5px', bulbs, line('75%', '#fff', 8), pic('60px', '#fff'), row(gift, gift.cloneNode(true)))];
+    } else if (key === 'bento') {
+      const t = (c, s) => bx(`border-radius:7px;background:${c};${s}`);
+      parts = [top, bx('flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr .9fr .9fr;gap:4px', t('var(--line)', 'grid-row:span 2'), t('var(--pop-coral)', ''), t('var(--pop-yellow)', ''), t('var(--pop-blue)', 'grid-column:span 2'), t('var(--pop-green)', ''), t('var(--pop-lilac)', ''))];
     } else {
       parts = [top, bx('height:10px;border-radius:8px;border:1px solid var(--line);flex:none'), pic('64px', 'var(--line)'), bx('height:12px;border-radius:6px;background:var(--accent);flex:none'),
         line('35%', 'var(--muted)'), row(pic('34px', 'var(--soft)', 'flex:1'), pic('34px', 'var(--soft)', 'flex:1'), pic('34px', 'var(--soft)', 'flex:1')), row(pic('30px', 'var(--soft)', 'flex:1'), pic('30px', 'var(--soft)', 'flex:1'))];
     }
     return el('div', { className: 'phone', ariaHidden: 'true' }, ...parts, el('span', { className: 'navpill' }));
   }
+  const lookName = (k) => (LOOK_WORDS[k] || [k])[0];
+  const lookSelect = (value, onChange, none) => {
+    const sel = el('select', { ariaLabel: 'Look' }, ...(none ? [el('option', { value: '', textContent: none, selected: !value })] : []),
+      ...Object.keys(LOOK_WORDS).map((k) => el('option', { value: k, textContent: lookName(k), selected: k === value })));
+    sel.addEventListener('change', () => onChange(sel.value));
+    return sel;
+  };
+  const hourBox = (value, onChange, most) => {
+    const i = el('input', { type: 'number', min: most === 24 ? 1 : 0, max: most, value, className: 'tw', ariaLabel: 'Hour' });
+    i.addEventListener('change', () => onChange(Math.max(0, Math.min(most, Number(i.value) || 0))));
+    return i;
+  };
+  function renderSchedule() {
+    const L = look.look, box = $('lk-sched');
+    box.hidden = L.mode !== 'schedule';
+    if (box.hidden) return;
+    const onBox = (rule) => { const t = el('input', { type: 'checkbox', checked: rule.on, ariaLabel: 'On' }); t.addEventListener('change', () => { rule.on = t.checked; renderSchedule(); }); return t; };
+    // a day at a glance, as on the drawing
+    const shown = L.hours.filter((h) => h.on).sort((a, b) => a.starts - b.starts);
+    const bar = el('div', { className: 'daybar', ariaHidden: 'true' });
+    let at = 0;
+    shown.forEach((h) => {
+      if (h.starts > at) bar.append(el('span', { style: `flex:${h.starts - at};background:var(--soft);color:var(--muted)`, textContent: lookName(L.template) }));
+      const from = Math.max(at, h.starts);
+      if (h.ends > from) bar.append(el('span', { style: `flex:${h.ends - from};background:${LOOK_COLOUR[h.template]};${['night', 'gallery', 'festive'].includes(h.template) ? 'color:#fff' : ''}`, textContent: lookName(h.template) }));
+      at = Math.max(at, h.ends);
+    });
+    if (at < 24) bar.append(el('span', { style: `flex:${24 - at};background:var(--soft);color:var(--muted)`, textContent: lookName(L.template) }));
+    const hours = el('table', {}, el('tr', {}, ...['On', 'From', 'To', 'Look', ''].map((t) => el('th', { textContent: t }))),
+      ...L.hours.map((h, i) => {
+        const del = el('button', { type: 'button', className: 'small', textContent: 'Remove' });
+        del.addEventListener('click', () => { L.hours.splice(i, 1); renderSchedule(); });
+        return el('tr', {}, el('td', {}, onBox(h)), el('td', {}, hourBox(h.starts, (v) => { h.starts = Math.min(v, 23); renderSchedule(); }, 23), el('span', { textContent: ' :00' })),
+          el('td', {}, hourBox(h.ends, (v) => { h.ends = Math.max(v, 1); renderSchedule(); }, 24), el('span', { textContent: ' :00' })),
+          el('td', {}, lookSelect(h.template, (v) => { h.template = v; renderSchedule(); })), el('td', {}, del));
+      }));
+    const addHour = el('button', { type: 'button', className: 'small', textContent: '+ Hours', disabled: L.hours.length >= 12 });
+    addHour.addEventListener('click', () => { L.hours.push({ starts: 9, ends: 12, template: 'cards', on: true }); renderSchedule(); });
+    const weekend = el('div', { className: 'row', style: 'gap:8px;flex-wrap:wrap' }, el('b', { textContent: 'Saturday and Sunday' }),
+      lookSelect(L.weekend, (v) => { L.weekend = v; renderSchedule(); }, 'Same as weekdays'), el('span', { className: 'muted', textContent: 'from' }),
+      hourBox(L.weekendStarts, (v) => { L.weekendStarts = Math.min(v, 23); }, 23), el('span', { className: 'muted', textContent: 'to' }), hourBox(L.weekendEnds, (v) => { L.weekendEnds = Math.max(v, 1); }, 24));
+    const TONES = [['red', 'Red'], ['coral', 'Coral'], ['green', 'Green'], ['yellow', 'Yellow'], ['blue', 'Blue']];
+    const seasons = el('table', {}, el('tr', {}, ...['On', 'Name', 'From', 'To', 'Look', 'Headline (Festive)', 'Colour', ''].map((t) => el('th', { textContent: t }))),
+      ...L.seasons.map((r, i) => {
+        const text = (key, cls, max, ph) => { const x = el('input', { type: 'text', value: r[key], maxLength: max, className: cls, placeholder: ph, ariaLabel: key }); x.addEventListener('input', () => { r[key] = x.value; }); return x; };
+        const tone = el('select', { ariaLabel: 'Colour' }, ...TONES.map(([v, n]) => el('option', { value: v, textContent: n, selected: v === r.tone })));
+        tone.addEventListener('change', () => { r.tone = tone.value; });
+        const del = el('button', { type: 'button', className: 'small', textContent: 'Remove' });
+        del.addEventListener('click', () => { L.seasons.splice(i, 1); renderSchedule(); });
+        return el('tr', {}, el('td', {}, onBox(r)), el('td', {}, text('name', '', 40, 'e.g. Big drop')), el('td', {}, text('starts', 'dw', 5, '12-01')), el('td', {}, text('ends', 'dw', 5, '12-31')),
+          el('td', {}, lookSelect(r.template, (v) => { r.template = v; })), el('td', {}, text('words', '', 60, 'e.g. Detty December picks')), el('td', {}, tone), el('td', {}, del));
+      }));
+    const addSeason = el('button', { type: 'button', className: 'small', textContent: '+ Season or drop', disabled: L.seasons.length >= 20 });
+    addSeason.addEventListener('click', () => { L.seasons.push({ name: '', starts: '03-01', ends: '03-07', template: 'ribbon', words: '', tone: 'yellow', on: true }); renderSchedule(); });
+    box.replaceChildren(
+      el('div', {}, el('b', { textContent: 'A day' }), el('span', { className: 'muted', textContent: ' · Lagos time. Hours no rule covers show the phone chosen below.' })), bar,
+      el('div', { style: 'overflow-x:auto' }, hours), el('div', { className: 'row' }, addHour), weekend,
+      el('div', {}, el('b', { textContent: 'Seasons and drops' }), el('span', { className: 'muted', textContent: ' · dates as month-day (12-01). They win over the hour and the weekend. A season that ends before it starts runs over New Year.' })),
+      el('div', { style: 'overflow-x:auto' }, seasons), el('div', { className: 'row' }, addSeason));
+  }
   function renderLook() {
     if (!look) return;
     const mode = look.look.mode;
     document.querySelectorAll('input[name="lk-mode"]').forEach((r) => { r.checked = r.value === mode; });
-    $('lk-now').textContent = `Showing today: ${(LOOK_WORDS[look.showingNow] || [look.showingNow])[0]}`;
+    $('lk-now').textContent = `Showing now: ${lookName(look.showingNow)}`;
     $('lk-list').className = 'looks';
     $('lk-list').removeAttribute('style');
+    const single = mode === 'fixed' || mode === 'schedule';
     $('lk-list').replaceChildren(...Object.keys(look.templates).map((key) => {
-      const on = mode === 'fixed' ? look.look.template === key : look.look.turns.includes(key);
+      const on = single ? look.look.template === key : look.look.turns.includes(key);
       const [name, words] = LOOK_WORDS[key] || [key, look.templates[key]];
+      const tag = on ? (mode === 'fixed' ? ' · chosen' : mode === 'schedule' ? ' · otherwise' : ' · in turn') : '';
       const card = el('button', { type: 'button', className: 'look', ariaPressed: String(on), ariaLabel: `${name}: ${words}` }, miniPhone(key),
-        el('b', { textContent: `${name}${on ? (mode === 'fixed' ? ' · chosen' : ' · in turn') : ''}` }), el('small', { textContent: words }));
+        el('b', { textContent: `${name}${tag}` }), el('small', { textContent: words }));
       card.addEventListener('click', () => {
-        if (mode === 'fixed') look.look.template = key;
+        if (single) look.look.template = key;
         else look.look.turns = look.look.turns.includes(key) ? look.look.turns.filter((t) => t !== key) : [...look.look.turns, key];
         renderLook();
       });
       return card;
     }));
+    renderSchedule();
   }
   document.querySelectorAll('input[name="lk-mode"]').forEach((r) => r.addEventListener('change', () => { if (look) { look.look.mode = r.value; renderLook(); } }));
   $('lk-save').addEventListener('click', async () => {
@@ -2228,7 +2374,8 @@
   $('hm-add').querySelectorAll('button').forEach((x) => x.addEventListener('click', async () => {
     x.disabled = true;
     const before = new Set(hm.blocks.map((b) => b.id));
-    if (await hmCall('/v1/atelier/home', json('POST', { kind: x.dataset.kind }), 'Added, switched off. Fill it in, then switch it on.')) {
+    const slide = !!x.dataset.slide;
+    if (await hmCall('/v1/atelier/home', json('POST', { kind: x.dataset.kind, slide }), slide ? 'Slide added, switched off. Give it a photo, then switch it on.' : 'Added, switched off. Fill it in, then switch it on.')) {
       const added = hm.blocks.find((b) => !before.has(b.id));
       if (added) { hmOpen = added.id; renderHome(); }
     }
@@ -2284,8 +2431,8 @@
   });
 
   // ================= stores =================
-  const tabsOf = (view, pick) => document.querySelectorAll(`#view-${view} .tabs button`).forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll(`#view-${view} .tabs button`).forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+  const tabsOf = (view, pick) => document.querySelectorAll(`#view-${view} .tabs button[data-tab]`).forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll(`#view-${view} .tabs button[data-tab]`).forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
     pick(b.dataset.tab);
   }));
   // Only web links a store gave us are offered; anything else is left as nothing.
@@ -2607,17 +2754,75 @@
     $('em-list').replaceChildren(...(mine.length ? mine.map((e) => {
       const b = el('button', { className: 'small', style: `text-align:left;justify-content:flex-start${emOpen && emOpen.id === e.id ? ';outline:2px solid var(--accent, #FFC107)' : ''}` },
         el('b', { textContent: e.name || '[Untitled]' }), el('span', { className: 'muted', textContent: ` · ${e.subject || 'no subject'}` }));
-      b.addEventListener('click', () => { emOpen = e; emailFields(e); renderEmail(); });
+      b.addEventListener('click', () => { emOpen = e; emailFields(e); renderEmail(); emSendState(); loadSends(); });
       return b;
     }) : [el('p', { className: 'empty', textContent: emTab === 'draft' ? 'No drafts yet. Write one on the right.' : 'No templates yet. Save an email with Kind: Template.' })]));
   }
+  // ---- ready-made emails, and sending to the people staff paste ----
+  let starters = [], stGroup = 'Businesses';
+  const LAYOUT_NAMES = { letter: 'Letter', announce: 'Announcement', newart: 'New art', offer: 'Offer', event: 'Event' };
+  function renderStarters() {
+    document.querySelectorAll('#em-start-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stgroup === stGroup)));
+    $('em-starters').replaceChildren(...starters.filter((x) => x.group === stGroup).map((x) => {
+      const b = el('button', { type: 'button', ariaLabel: `Start from: ${x.name}` }, el('em', { textContent: LAYOUT_NAMES[x.layout] || x.layout }), el('b', { textContent: x.name }), el('span', { textContent: x.about }));
+      b.addEventListener('click', () => {
+        const typed = $('em-subject').value.trim() || $('em-body').value.trim();
+        if (typed && !window.confirm('Replace what is in the email now with this ready-made one?')) return;
+        emOpen = null; emailFields(null);
+        $('em-name').value = x.name; $('em-kind').value = 'draft';
+        $('em-subject').value = x.subject; $('em-body').value = x.body; $('em-btn-text').value = x.buttonText; $('em-btn-url').value = x.buttonUrl;
+        emLayout = x.layout; markLayout(); emailPreview(); renderEmail(); emSendState();
+        say('em-msg', 'Filled in. Change the words in [brackets], then Save. Nothing is sent until you press Send.', 'good');
+        $('em-subject').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+      return b;
+    }));
+  }
+  document.querySelectorAll('#em-start-tabs button').forEach((b) => b.addEventListener('click', () => { stGroup = b.dataset.stgroup; renderStarters(); }));
+  const ADDRESS = /[^@\s<>,;"']+@[^@\s<>,;"']+\.[A-Za-z]{2,}/;
+  function emSendState() {
+    const n = new Set($('em-to').value.split(/[\n;]+/).map((l) => (l.match(ADDRESS) || [''])[0].toLowerCase()).filter(Boolean)).size;
+    $('em-to-count').textContent = n ? `${plural(n, 'person', 'people')}${n > 50 ? ': 50 at most in one go' : ''}` : '';
+    $('em-send').disabled = !emOpen || !n || n > 50;
+    $('em-send').textContent = emOpen ? `Send “${emOpen.name}”` : 'Save the email first';
+  }
+  $('em-to').addEventListener('input', emSendState);
+  async function loadSends() {
+    if (!emOpen) { $('em-sends').textContent = 'Open a saved email to see who it went to.'; return; }
+    try {
+      const rows = await api(`/v1/atelier/marketing/emails/${emOpen.id}/sends`);
+      $('em-sends').replaceChildren(...(rows.length ? rows.map((r) => el('div', { className: 'row', style: 'justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0' },
+        el('span', { textContent: r.toName ? `${r.toName} · ${r.toAddress}` : r.toAddress }),
+        el('span', { className: r.ok ? 'muted' : 'bad', textContent: `${r.ok ? '' : 'Did not go · '}${new Date(r.sentAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` })))
+        : [el('span', { textContent: 'Not sent to anyone yet.' })]));
+    } catch (e) { $('em-sends').textContent = e.message; }
+  }
+  $('em-send').addEventListener('click', async () => {
+    if (!emOpen) return;
+    const n = $('em-to-count').textContent;
+    if (!window.confirm(`Send “${emOpen.subject}” to ${n}? Each gets their own copy. This cannot be taken back. (It sends the saved email: Save first if you changed it.)`)) return;
+    $('em-send').disabled = true; say('em-send-msg', 'Sending… (about two a second)');
+    try {
+      const r = await api(`/v1/atelier/marketing/emails/${emOpen.id}/send`, json('POST', { to: $('em-to').value, again: $('em-again').checked }));
+      const parts = [r.sent.length ? `Sent to ${plural(r.sent.length, 'person', 'people')}.` : 'Nobody new to send to.',
+        r.already.length ? `Left out ${r.already.length} who already had it: ${r.already.slice(0, 5).join(', ')}${r.already.length > 5 ? '…' : ''}.` : '',
+        r.failed.length ? `Did not go to: ${r.failed.join(', ')}.` : ''];
+      say('em-send-msg', parts.filter(Boolean).join(' '), r.failed.length ? 'bad' : 'good');
+      if (r.sent.length && !r.failed.length) $('em-to').value = '';
+      await loadSends();
+    } catch (e) { say('em-send-msg', e.message, 'bad'); }
+    emSendState();
+  });
   async function showEmail() {
     say('em-msg', '');
-    try { await loadMarketing(); if (emOpen) emOpen = mk.emails.find((e) => e.id === emOpen.id) || null; emailFields(emOpen); renderEmail(); }
-    catch (e) { complain('em-msg')(e); }
+    try {
+      await loadMarketing(); if (emOpen) emOpen = mk.emails.find((e) => e.id === emOpen.id) || null; emailFields(emOpen); renderEmail();
+      if (!starters.length) starters = await api('/v1/atelier/marketing/emails/starters').catch(() => []);
+      renderStarters(); emSendState(); loadSends();
+    } catch (e) { complain('em-msg')(e); }
   }
   tabsOf('email', (t) => { emTab = t; renderEmail(); });
-  $('em-new').addEventListener('click', () => { emOpen = null; emailFields(null); renderEmail(); $('em-name').focus(); });
+  $('em-new').addEventListener('click', () => { emOpen = null; emailFields(null); renderEmail(); emSendState(); loadSends(); $('em-name').focus(); });
   const emailBody = () => ({ kind: $('em-kind').value, name: $('em-name').value, subject: $('em-subject').value, body: $('em-body').value,
     layout: emLayout, imageUrl: emImage, buttonText: $('em-btn-text').value.trim(), buttonUrl: $('em-btn-url').value.trim() });
   $('em-save').addEventListener('click', async () => {

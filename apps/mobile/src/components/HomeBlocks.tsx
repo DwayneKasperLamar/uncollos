@@ -53,7 +53,7 @@ function PhotoSlider({ slides }: { slides: HomeBlock[] }) {
     <Slides slides={slides.map((b) => {
       const o = b.opens;
       const open = !o || o.kind === 'none' ? undefined : () => (o.kind === 'album' ? to.album(o.target) : o.kind === 'piece' ? to.art(o.target) : o.kind === 'furniture' ? to.furniture(o.target) : to.event(o.target));
-      return { key: b.id, source: { uri: b.imageUrl as string }, label: b.heading || undefined, sub: b.line || undefined, onPress: open };
+      return { key: b.id, source: { uri: b.imageUrl as string }, label: b.heading || undefined, sub: b.line || undefined, onPress: open, animation: b.animation };
     })} />
   );
 }

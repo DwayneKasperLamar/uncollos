@@ -11,6 +11,7 @@ an advert by talking. Model names are Atelier settings, because fal adds and ren
 
 import logging
 import re
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Literal
@@ -19,7 +20,7 @@ import httpx
 from fastapi import HTTPException
 from pydantic import Field
 
-from app import db, email_layouts, mailer
+from app import db, email_layouts, email_starters, mailer
 from app.catalogue import Camel
 from app.config import settings
 
@@ -111,6 +112,97 @@ def send_test(email_id: str, to: str | None) -> str:
 
 
 # ---------------- AI settings ----------------
+# ---------------- sending to a list ----------------
+MAX_SEND = 50  # addresses in one go: Resend's free plan takes 100 a day
+ADDRESS = re.compile(r"[^@\s<>,;\"']+@[^@\s<>,;\"']+\.[A-Za-z]{2,}")
+LEFT_IN = re.compile(r"\[[^\]]{1,80}\]")
+
+
+class Recipient(Camel):
+    address: str
+    name: str = ""
+
+
+class SendResult(Camel):
+    sent: list[str] = []
+    failed: list[str] = []
+    already: list[str] = []  # sent this email before, so left out (unless sent again on purpose)
+
+
+def recipients(text: str) -> list[Recipient]:
+    """One person a line (or split by ; ), as "Name <address>", "address, Name", "Name, address" or just the address."""
+    out: dict[str, Recipient] = {}
+    for line in re.split(r"[\n;]+", text or ""):
+        found = ADDRESS.search(line)
+        if not found:
+            continue
+        address = found.group(0).strip().lower()
+        name = " ".join(re.sub(r"[<>,\"']", " ", line.replace(found.group(0), " ")).split())[:80]
+        out.setdefault(address, Recipient(address=address, name=name))
+    return list(out.values())
+
+
+def placeholders_left(*texts: str) -> list[str]:
+    return list(dict.fromkeys(m.group(0) for t in texts for m in LEFT_IN.finditer(t or "")))
+
+
+def sent_before(email_id: str) -> set[str]:
+    if not db.table_exists("email_sends"):
+        return set()
+    rows = db.select("email_sends", {"select": "to_address", "email_id": f"eq.{email_id}", "ok": "is.true", "limit": "5000"})
+    return {r["to_address"].lower() for r in rows}
+
+
+def send_to_list(email_id: str, text: str, who: str, again: bool = False) -> SendResult:
+    row = _one_email(email_id)
+    if not mailer.configured():
+        raise HTTPException(409, "Email is not set up yet: add RESEND_API_KEY in Railway.")
+    if not row["subject"].strip() or not row["body"].strip():
+        raise HTTPException(422, "Give the email a subject and some words first.")
+    left = placeholders_left(row["subject"], row["body"], row.get("button_text") or "")
+    if left:
+        raise HTTPException(422, f"Fill in or delete the words in brackets first: {', '.join(left[:4])}.")
+    people = recipients(text)
+    if not people:
+        raise HTTPException(422, "Paste at least one email address.")
+    if len(people) > MAX_SEND:
+        raise HTTPException(422, f"Send to {MAX_SEND} addresses at most in one go (you pasted {len(people)}).")
+    done = set() if again else sent_before(email_id)
+    result = SendResult()
+    for person in people:
+        if person.address in done:
+            result.already.append(person.address)
+            continue
+        subject = email_starters.fill(row["subject"], person.name)
+        body = email_starters.fill(row["body"], person.name)
+        page = email_layouts.render(row.get("layout") or "letter", subject, body, row.get("image_url") or "", row.get("button_text") or "", row.get("button_url") or "")
+        ok = mailer.send(person.address, subject, body, page)
+        (result.sent if ok else result.failed).append(person.address)
+        if db.table_exists("email_sends"):
+            db.insert("email_sends", {"email_id": email_id, "to_address": person.address, "to_name": person.name, "subject": subject[:200], "sent_by": who, "ok": ok})
+        if len(people) > 1:
+            time.sleep(0.55)  # Resend takes two a second
+    return result
+
+
+class SendRow(Camel):
+    to_address: str
+    to_name: str
+    subject: str
+    ok: bool
+    sent_at: str
+    sent_by: str
+
+
+def sends(email_id: str | None = None, limit: int = 100) -> list[SendRow]:
+    if not db.table_exists("email_sends"):
+        return []
+    params = {"select": "to_address,to_name,subject,ok,sent_at,sent_by", "order": "sent_at.desc", "limit": str(limit)}
+    if email_id:
+        params["email_id"] = f"eq.{email_id}"
+    return [SendRow(**r) for r in db.select("email_sends", params)]
+
+
 class AiModels(Camel):
     text_to_video: str = "fal-ai/kling-video/v2.1/master/text-to-video"
     image_to_video: str = "fal-ai/kling-video/v2.1/standard/image-to-video"

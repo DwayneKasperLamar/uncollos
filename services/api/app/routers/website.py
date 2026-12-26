@@ -14,6 +14,7 @@ class WebsiteOut(Camel):
     can_save: bool
     settings: WebsiteSettings
     fields: list[TextField] = []  # every fixed wording on the pages, with what it says now by default
+    templates: dict[str, str] = website.SITE_TEMPLATES
 
 
 @router.get("/v1/site")
