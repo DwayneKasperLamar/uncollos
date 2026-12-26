@@ -37,12 +37,13 @@ def ready() -> bool:
     return db.table_exists("user_notices")
 
 
-def _send(tokens: list[str], title: str, body: str, data: dict) -> int:
-    """How many phones Expo accepted. A phone Expo says no longer exists is forgotten."""
+def _send(tokens: list[str], title: str, body: str, data: dict, image: str = "") -> int:
+    """How many phones Expo accepted. A phone Expo says no longer exists is forgotten. An image shows in the alert on Android."""
     sent = 0
     for start in range(0, len(tokens), 100):  # Expo takes a hundred at a time
         chunk = tokens[start:start + 100]
-        messages = [{"to": t, "title": title[:160], "body": body[:500], "data": data, "sound": "default", "channelId": "default"} for t in chunk]
+        messages = [{"to": t, "title": title[:160], "body": body[:500], "data": data, "sound": "default", "channelId": "default",
+                     **({"richContent": {"image": image}} if image else {})} for t in chunk]
         try:
             resp = httpx.post(EXPO, json=messages, timeout=8, headers={"Accept": "application/json"})
             answers = resp.json().get("data", []) if resp.status_code == 200 else []
@@ -148,7 +149,15 @@ def phones() -> list[str]:
     return [r["token"] for r in catalogue.select_all("push_tokens", {"select": "token", "order": "token"})]
 
 
-def broadcast(title: str, body: str) -> int:
+def broadcast(title: str, body: str, image: str = "") -> int:
     """One line everyone sees in their list, and an alert to every phone. Returns how many phones took it."""
     db.insert("user_notices", {"user_id": None, "kind": "message", "title": title[:160], "body": body[:1000]}, explain=True)
-    return _send(phones(), title, body, {})
+    return _send(phones(), title, body, {}, image)
+
+
+def test_to(user_id: str, title: str, body: str, image: str = "") -> tuple[int, int]:
+    """Only to one person's own phones, and nothing in anyone's list: (phones found, phones Expo took)."""
+    if not db.table_exists("push_tokens"):
+        return 0, 0
+    tokens = [r["token"] for r in db.select("push_tokens", {"select": "token", "user_id": f"eq.{user_id}", "limit": "20"})]
+    return len(tokens), _send(tokens, title, body, {}, image) if tokens else 0

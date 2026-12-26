@@ -126,3 +126,14 @@ def test_a_job_needs_what_it_starts_from(shop, monkeypatch):  # noqa: F811
     res = client.post("/v1/atelier/marketing/jobs", data={"kind": "image-to-video", "prompt": "slow turn"}, headers=STAFF)
     assert res.status_code == 422 and "picture" in res.json()["detail"]
     assert client.post("/v1/atelier/marketing/jobs", data={"kind": "nonsense"}, headers=STAFF).status_code == 422
+
+
+def test_the_email_preview_is_drawn_by_the_server_and_never_runs_what_was_typed(shop):  # noqa: F811
+    body = {"layout": "offer", "subject": "20% off <b>Nature</b>", "body": "Until Sunday.\n\n<script>alert(1)</script>",
+            "imageUrl": "https://res.cloudinary.com/x/image/upload/a.jpg", "buttonText": "See the prints", "buttonUrl": "https://uncollos.site/nature"}
+    page = client.post("/v1/atelier/marketing/emails/preview", json=body, headers=STAFF).json()["html"]
+    assert "&lt;script&gt;" in page and "<script>" not in page and "&lt;b&gt;Nature" in page
+    assert "https://res.cloudinary.com/x/image/upload/a.jpg" in page and "See the prints" in page
+    elsewhere = client.post("/v1/atelier/marketing/emails/preview", json={**body, "imageUrl": "https://evil.test/a.jpg", "buttonUrl": "javascript:alert(1)"}, headers=STAFF).json()["html"]
+    assert "evil.test" not in elsewhere and "javascript:" not in elsewhere and "See the prints" not in elsewhere
+    assert client.post("/v1/atelier/marketing/emails/preview", json={**body, "layout": "nonsense"}, headers=STAFF).status_code == 422

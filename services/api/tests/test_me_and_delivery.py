@@ -124,7 +124,7 @@ def world(monkeypatch):
     for name, fake in (("select", select), ("insert", insert), ("update", update), ("upsert", upsert), ("delete", delete)):
         monkeypatch.setattr(db, name, fake)
     monkeypatch.setattr(auth, "_get_user", lambda token: USERS[token] if token in USERS else (_ for _ in ()).throw(HTTPException(401, "Sign in required")))
-    monkeypatch.setattr(notices, "_send", lambda tokens, title, body, data: len(tokens))
+    monkeypatch.setattr(notices, "_send", lambda tokens, title, body, data, image="": len(tokens))
     return tables
 
 
@@ -215,6 +215,15 @@ def test_a_message_to_everyone_reaches_everyone_and_only_a_super_admin_sends_it(
     assert client.post("/v1/atelier/notifications", json=body, headers=STAFF).status_code == 200
     for who in (BUYER, OTHER):
         assert [n["title"] for n in client.get("/v1/me/notifications", headers=who).json()["notices"]] == ["New pieces"]
+
+
+def test_a_test_alert_goes_only_to_the_senders_own_phones(world):
+    world["push_tokens"].extend([{"token": "ExponentPushToken[boss]", "user_id": USERS["staff"]["id"]}, {"token": "ExponentPushToken[amaka]", "user_id": BUYER_ID}])
+    res = client.post("/v1/atelier/notifications/test", json={"title": "Test", "body": "Does this arrive?"}, headers=STAFF)
+    assert res.json() == {"phones": 1, "sent": 1}
+    assert client.get("/v1/me/notifications", headers=BUYER).json()["notices"] == []  # nobody's list gets it
+    bad = {"title": "Test", "body": "With a picture", "imageUrl": "https://example.test/x.jpg"}
+    assert client.post("/v1/atelier/notifications/test", json=bad, headers=STAFF).status_code == 422
 
 
 def test_only_a_real_push_token_is_kept(world):

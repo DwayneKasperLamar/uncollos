@@ -5,6 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
+  let drawProducts = () => {};  // set by the Products page, redrawn when the art finishes loading
   const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'creators', 'claims', 'memes', 'albumsales', 'logs', 'studio', 'products'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
@@ -33,6 +34,8 @@
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14a5 5 0 0 0 8 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
     film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
     frame: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="10" height="10"/>',
+    spark: '<path d="M10 3.5l1.9 5.1L17 10.5l-5.1 1.9L10 17.5l-1.9-5.1L3 10.5l5.1-1.9z"/><path d="M18.5 14v6M15.5 17h6"/>',
+    flask: '<path d="M9 3h6M10 3v6L4.5 18.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3"/><path d="M7.5 15h9"/>',
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   };
   function icon(name, size = 20) {
@@ -42,13 +45,12 @@
   }
   const NAV = [
     { label: 'Overview', icon: 'grid', view: 'overview' },
-    { label: 'Content', icon: 'folder', links: [['upload', 'Upload'], ['library', 'Library', 'side-count'], ['categories', 'Art folders']] },
-    { label: 'Products', icon: 'box', links: [['products', 'All products'], ['furniture', 'Furniture'], ['frames', 'Frames'], ['memes', 'Memes'], ['prices', 'Prices and sizes'], ['unpriced', 'Unpriced', 'side-unpriced']] },
-    { label: 'Shop window', icon: 'window', links: [['homepage', 'App Home page'], ['website', 'Website'], ['events', 'Events'], ['videos', 'Videos']] },
+    { label: 'Products', icon: 'box', links: [['products', 'All products'], ['upload', 'Upload'], ['library', 'Art pieces', 'side-count'], ['categories', 'Art folders'], ['furniture', 'Furniture'], ['frames', 'Frames'], ['memes', 'Memes'], ['prices', 'Prices and sizes'], ['unpriced', 'Unpriced', 'side-unpriced']] },
+    { label: 'Content', icon: 'window', links: [['homepage', 'App Home page'], ['website', 'Website'], ['events', 'Events'], ['videos', 'Videos']] },
     { label: 'Sales', icon: 'cart', links: [['orders', 'Orders'], ['shipping', 'Shipping'], ['stores', 'Partner stores', 'side-stores'], ['albumsales', 'Album sales', 'side-albums']] },
-    { label: 'Marketing', icon: 'megaphone', links: [['messages', 'Messages', 'side-messages'], ['email', 'Email'], ['studio', 'AI studio'], ['notifications', 'Notifications']] },
+    { label: 'Marketing', icon: 'megaphone', links: [['messages', 'Messages', 'side-messages'], ['email', 'Email'], ['notifications', 'Notifications']] },
     { label: 'People', icon: 'users', links: [['users', 'Users'], ['creators', 'Creators', 'side-creators'], ['claims', 'Claims', 'side-claims'], ['logs', 'Logs']] },
-    { label: 'Tools', icon: 'cog', links: [['3d', '3D test']] },
+    { label: 'Studio', icon: 'spark', links: [['studio', 'AI studio'], ['3d', 'Lab: 3D frame']] },
   ];
   const navLink = ([view, label, count]) => el('a', { href: `#${view}` }, el('span', { textContent: label }), ...(count ? [el('em', { className: count })] : []));
   (function drawMenus() {
@@ -63,7 +65,7 @@
       const group = el('div', { className: 'ng' }, head, links);
       head.addEventListener('click', () => { const open = !group.classList.contains('open'); group.classList.toggle('open', open); head.setAttribute('aria-expanded', String(open)); });
       side.append(group);
-      phone.append(el('h4', { textContent: g.label }), ...g.links.filter(([v]) => !['upload', 'library', 'products'].includes(v)).map((l) => { const a = navLink(l); a.dataset.view = l[0]; return a; }));
+      phone.append(el('h4', { textContent: g.label }), ...g.links.filter(([v]) => !['upload', 'products', 'orders'].includes(v)).map((l) => { const a = navLink(l); a.dataset.view = l[0]; return a; }));
     });
   })();
   /** Opens the group the page belongs to (and closes the others), so the menu stays short. */
@@ -227,7 +229,7 @@
   }
   function renderAll() {
     document.querySelectorAll('.side-count').forEach((n) => { n.textContent = items.length ? String(items.length) : ''; });
-    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); renderReport(); if (!$('view-videos').hidden && videoList.length) renderVideos(); if (!$('view-3d').hidden && d3.frames) fillPictures(); if (openId) refreshPanelRow();
+    renderStats(); renderLatest(); renderLibraryFilters(); renderLibrary(); renderCategories(); renderUploadSettings(); renderQueue(); renderReport(); if (!$('view-videos').hidden && videoList.length) renderVideos(); if (!$('view-3d').hidden && d3.frames) fillPictures(); if (openId) refreshPanelRow(); if (!$('view-products').hidden) drawProducts();
   }
 
   // ================= overview =================
@@ -278,13 +280,13 @@
   }
   // The Library opens on folders (one per category). Opening a folder, or following a link such as "Show them", shows pictures.
   // Levels: root (Art pieces, Furniture, Memes) > art (one folder per category) > inside a category; root > furniture (one folder per kind) > fkind.
-  let libInside = false, libLevel = 'root', libKind = '';
+  let libInside = false, libLevel = 'art', libKind = '';  // the top level is the Products page
   function openFolderView(catId, status) {
     $('f-cat').value = catId || ''; $('q').value = ''; $('f-status').value = status || ''; libShown = SHOW_STEP; libInside = true; libLevel = 'art'; renderLibrary(); location.hash = 'library';
   }
-  function goLib(level, kind) { libInside = false; libLevel = level; libKind = kind || ''; selected.clear(); closePanel(); renderLibrary(); location.hash = 'library'; window.scrollTo(0, 0); }
+  function goLib(level, kind) { if (level === 'root') { location.hash = 'products'; return; } libInside = false; libLevel = level; libKind = kind || ''; selected.clear(); closePanel(); renderLibrary(); location.hash = 'library'; window.scrollTo(0, 0); }
   function closeFolders() {
-    libInside = false; libLevel = 'root'; selected.clear(); $('f-cat').value = ''; $('q').value = ''; $('f-status').value = ''; libShown = SHOW_STEP; closePanel(); renderLibrary();
+    libInside = false; libLevel = 'art'; selected.clear(); $('f-cat').value = ''; $('q').value = ''; $('f-status').value = ''; libShown = SHOW_STEP; closePanel(); renderLibrary();
   }
   document.querySelectorAll('[data-view="library"]').forEach((a) => a.addEventListener('click', closeFolders));
   $('lib-back').addEventListener('click', closeFolders);
@@ -1420,21 +1422,65 @@
     bar.hidden = true; btn.disabled = false;
   });
 
-  // ================= notifications: the preview follows what is typed =================
-  const ntPreview = () => { $('nt-prev-title').textContent = $('nt-title').value.trim() || 'Title'; $('nt-prev-text').textContent = $('nt-text').value.trim() || 'Message'; };
+  // ================= notifications: a kind (each fills in a starting text), the words, a picture, a phone preview, a test to me =================
+  const NT_KINDS = {
+    plain: { title: '', text: '' },
+    picture: { title: 'Look what just arrived', text: 'Open the app to see it framed.', pic: true },
+    newart: { title: 'New on the walls', text: '[Ten] new [Abstract] prints are in. Open Uncollos to see them framed.', pic: true },
+    offer: { title: '[20%] off [Nature] prints', text: 'Until [Sunday]. Framed and delivered to your door.', pic: true },
+    event: { title: '[Event name], [date]', text: 'Tickets are open in the app. [Place], [time].', pic: true },
+  };
+  let ntKind = 'plain', ntImage = '';
+  const ntPreview = () => {
+    $('nt-prev-title').textContent = $('nt-title').value.trim() || 'Title'; $('nt-prev-text').textContent = $('nt-text').value.trim() || 'Message';
+    $('nt-prev-img').hidden = !ntImage; if (ntImage) $('nt-prev-img').src = ntImage;
+    $('nt-pic-clear').hidden = !ntImage;
+  };
   ['nt-title', 'nt-text'].forEach((id) => $(id).addEventListener('input', ntPreview));
+  document.querySelectorAll('#nt-kinds .k-ico').forEach((n) => n.append(icon(n.dataset.icon, 22)));
+  document.querySelectorAll('#nt-kinds [data-ntkind]').forEach((b) => b.addEventListener('click', () => {
+    ntKind = b.dataset.ntkind;
+    document.querySelectorAll('#nt-kinds [data-ntkind]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const k = NT_KINDS[ntKind];
+    const typed = $('nt-title').value.trim() || $('nt-text').value.trim();
+    if (!typed || window.confirm('Replace what you typed with the starting text for this kind?')) { $('nt-title').value = k.title; $('nt-text').value = k.text; }
+    $('nt-pic-wrap').hidden = !k.pic; if (!k.pic) ntImage = '';
+    ntPreview();
+  }));
+  $('nt-pic-pick').addEventListener('click', () => $('nt-pic').click());
+  $('nt-pic-clear').addEventListener('click', () => { ntImage = ''; ntPreview(); });
+  $('nt-pic').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    $('nt-pic-state').textContent = 'Sending the picture…';
+    const form = new FormData(); form.append('file', f);
+    try { ntImage = (await api('/v1/atelier/notifications/picture', { method: 'POST', body: form })).url; $('nt-pic-state').textContent = 'Picture ready.'; }
+    catch (err) { $('nt-pic-state').textContent = err.message; }
+    ntPreview();
+  });
   async function showNotifications() {
     $('nt-msg').textContent = '';
     try { const a = await api('/v1/atelier/notifications'); $('nt-count').textContent = a.ready ? `Everyone sees it under the bell. ${plural(a.phones, 'phone', 'phones')} also get an alert.` : 'Notifications are being set up: reload in a minute.'; }
     catch (e) { $('nt-msg').className = 'bad'; $('nt-msg').textContent = e.message; }
   }
+  const ntBody = () => ({ title: $('nt-title').value.trim(), body: $('nt-text').value.trim(), imageUrl: ntImage });
+  const ntCheck = (b) => { if (b.title.length < 2 || b.body.length < 2) { say('nt-msg', 'Write a title and a message.', 'bad'); return false; } if (/\[[^\]]+\]/.test(b.title + b.body)) { say('nt-msg', 'Fill in the words in [brackets] first.', 'bad'); return false; } return true; };
+  $('nt-test').addEventListener('click', async () => {
+    const body = ntBody(); if (!ntCheck(body)) return;
+    $('nt-test').disabled = true;
+    try {
+      const r = await api('/v1/atelier/notifications/test', json('POST', body));
+      say('nt-msg', !r.phones ? 'None of your phones has alerts switched on: open the Uncollos app signed in as you, allow notifications, then try again.'
+        : r.sent ? `Sent to ${plural(r.sent, 'of your phones', 'of your phones')}. Alerts work if it arrives in a few seconds.` : `Your ${plural(r.phones, 'phone was', 'phones were')} found, but the alert service did not take it. Try again in a minute.`, r.sent ? 'good' : 'bad');
+    } catch (e) { say('nt-msg', e.message, 'bad'); }
+    $('nt-test').disabled = false;
+  });
   $('nt-send').addEventListener('click', async () => {
-    const title = $('nt-title').value.trim(), text = $('nt-text').value.trim(), msg = $('nt-msg'), btn = $('nt-send');
-    if (title.length < 2 || text.length < 2) { msg.className = 'bad'; msg.textContent = 'Write a title and a message.'; return; }
-    if (!window.confirm(`Send "${title}" to everyone? It cannot be taken back.`)) return;
+    const body = ntBody(), btn = $('nt-send'); if (!ntCheck(body)) return;
+    if (!window.confirm(`Send "${body.title}" to everyone? It cannot be taken back.`)) return;
     btn.disabled = true;
-    try { await api('/v1/atelier/notifications', json('POST', { title, body: text })); $('nt-title').value = ''; $('nt-text').value = ''; ntPreview(); msg.className = 'good'; msg.textContent = 'Sent.'; }
-    catch (e) { msg.className = 'bad'; msg.textContent = e.message; }
+    try { const r = await api('/v1/atelier/notifications', json('POST', body)); $('nt-title').value = ''; $('nt-text').value = ''; ntImage = ''; ntPreview(); say('nt-msg', `Sent. ${plural(r.phones, 'phone', 'phones')} took the alert.`, 'good'); }
+    catch (e) { say('nt-msg', e.message, 'bad'); }
     btn.disabled = false;
   });
 
@@ -2504,11 +2550,57 @@
   // ================= marketing: email drafts, the AI studio, talking instead of typing =================
   let mk = { emailReady: false, aiReady: false, emails: [], models: {}, jobs: [] }, emTab = 'draft', emOpen = null;
   async function loadMarketing() { mk = await api('/v1/atelier/marketing'); }
+  // The five looks an email can take, each with a starting text. The server draws them (app/email_layouts.py); this only asks.
+  const EM_STARTS = {
+    letter: { subject: 'A note from Uncollos', body: 'Hello,\n\n[What you want to say.]\n\nThank you for hanging art with us.\nDwayne, Uncollos', button: '' },
+    announce: { subject: '[Something new] is here', body: '[One or two sentences about it.]\n\nOpen the app to see it framed on a wall.', button: 'Open Uncollos' },
+    newart: { subject: '[Ten] new [Abstract] prints', body: '[A line about the new pieces: the artist, the colours, the mood.]\n\nEach one comes framed, ready to hang.', button: 'See the new art' },
+    offer: { subject: '[20%] off [Nature] prints', body: 'Until [Sunday], every [Nature] print is [20%] off, framed and delivered to your door.', button: 'Shop the offer' },
+    event: { subject: '[Event name], [date]', body: '[Where]: [place]\n[When]: [date], [time]\n\n[What happens there.] Tickets are in the app.', button: 'Get a ticket' },
+  };
+  let emLayout = 'letter', emImage = '', emTimer = null;
+  function markLayout() { document.querySelectorAll('#em-layouts [data-emlayout]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.emlayout === emLayout))); }
   function emailFields(e) {
     $('em-name').value = e ? e.name : ''; $('em-kind').value = e ? e.kind : emTab;
     $('em-subject').value = e ? e.subject : ''; $('em-body').value = e ? e.body : '';
+    emLayout = e ? (e.layout || 'letter') : emLayout; emImage = e ? (e.imageUrl || '') : '';
+    $('em-btn-text').value = e ? (e.buttonText || '') : ''; $('em-btn-url').value = e ? (e.buttonUrl || '') : '';
     ['em-copy', 'em-test', 'em-delete'].forEach((id) => { $(id).disabled = !e; });
+    markLayout(); emailPreview();
   }
+  function emailPreview() {
+    $('em-pic-clear').hidden = !emImage; $('em-pic-state').textContent = emImage ? 'Picture ready.' : (emLayout === 'letter' ? '' : 'This look shows a picture well.');
+    clearTimeout(emTimer);
+    emTimer = setTimeout(async () => {
+      try {
+        const r = await api('/v1/atelier/marketing/emails/preview', json('POST', emailBody()));
+        const doc = new DOMParser().parseFromString(r.html, 'text/html');  // drawn by our server, every typed word already escaped
+        const box = $('em-preview');
+        const root = box.shadowRoot || box.attachShadow({ mode: 'open' });
+        root.replaceChildren(...[...doc.body.childNodes].map((n) => document.importNode(n, true)));
+      } catch (err) { say('em-msg', err.message, 'bad'); }
+    }, 350);
+  }
+  ['em-subject', 'em-body', 'em-btn-text', 'em-btn-url'].forEach((id) => $(id).addEventListener('input', emailPreview));
+  document.querySelectorAll('#em-layouts [data-emlayout]').forEach((b) => b.addEventListener('click', () => {
+    emLayout = b.dataset.emlayout; markLayout();
+    const st = EM_STARTS[emLayout], empty = !$('em-subject').value.trim() && !$('em-body').value.trim();
+    if (empty || window.confirm('Fill in the starting text for this look? What you wrote is replaced.')) {
+      $('em-subject').value = st.subject; $('em-body').value = st.body; $('em-btn-text').value = st.button;
+      if (!$('em-name').value.trim()) $('em-name').value = `${b.querySelector('b').textContent}, [month]`;
+    }
+    emailPreview();
+  }));
+  $('em-pic-pick').addEventListener('click', () => $('em-pic').click());
+  $('em-pic-clear').addEventListener('click', () => { emImage = ''; emailPreview(); });
+  $('em-pic').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    $('em-pic-state').textContent = 'Sending the picture…';
+    const form = new FormData(); form.append('file', f);
+    try { emImage = (await api('/v1/atelier/marketing/emails/picture', { method: 'POST', body: form })).url; } catch (err) { say('em-msg', err.message, 'bad'); }
+    emailPreview();
+  });
   function renderEmail() {
     $('em-state').textContent = mk.emailReady ? 'Drafts and templates for emails to customers.' : 'Drafts and templates. Tests cannot be sent until RESEND_API_KEY is set in Railway.';
     const mine = mk.emails.filter((e) => e.kind === emTab);
@@ -2526,7 +2618,8 @@
   }
   tabsOf('email', (t) => { emTab = t; renderEmail(); });
   $('em-new').addEventListener('click', () => { emOpen = null; emailFields(null); renderEmail(); $('em-name').focus(); });
-  const emailBody = () => ({ kind: $('em-kind').value, name: $('em-name').value, subject: $('em-subject').value, body: $('em-body').value });
+  const emailBody = () => ({ kind: $('em-kind').value, name: $('em-name').value, subject: $('em-subject').value, body: $('em-body').value,
+    layout: emLayout, imageUrl: emImage, buttonText: $('em-btn-text').value.trim(), buttonUrl: $('em-btn-url').value.trim() });
   $('em-save').addEventListener('click', async () => {
     try {
       emOpen = emOpen ? await api(`/v1/atelier/marketing/emails/${emOpen.id}`, json('PUT', emailBody())) : await api('/v1/atelier/marketing/emails', json('POST', emailBody()));
@@ -2550,63 +2643,84 @@
 
   const MODEL_LABELS = { textToVideo: 'Video from words', imageToVideo: 'Video from a picture', videoToVideo: 'Video from a video', imageToImage: 'Picture from a picture', textToImage: 'Picture from words', transcribe: 'Voice to words' };
   const STATUS_WORDS = { waiting: 'Waiting', working: 'Being made…', done: 'Ready', failed: 'Did not work' };
-  function studioFile() {
-    const kind = $('st-kind').value, need = kind.startsWith('image-to') ? 'image' : kind.startsWith('video-to') ? 'video' : '';
-    $('st-file-wrap').hidden = !need;
-    $('st-file').accept = need === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/quicktime,video/webm';
-    $('st-file-label').textContent = need === 'image' ? 'Start from this picture (up to 15 MB)' : 'Start from this video (up to 90 MB)';
+  // The studio: one tab per job. Each tab says what it does, asks for a file when the job starts from one, and lists only its own results.
+  const SD_TABS = {
+    'text-to-image': { title: 'Artwork', model: 'textToImage', about: 'New art from a description: for the shop, for adverts, or to try an idea before a print.', hint: 'e.g. An abstract painting in warm yellows and deep blue, thick brush strokes, gallery light' },
+    'image-to-image': { title: 'Picture → picture', model: 'imageToImage', need: 'image', about: 'Start from a picture and say what to change: the style, the season, the room it hangs in.', hint: 'e.g. The same print, hung in a bright Lagos living room with plants' },
+    'text-to-video': { title: 'Video from words', model: 'textToVideo', about: 'A short film from a description, for adverts and the Home page.', hint: 'e.g. A slow camera move across a framed print on a warm living-room wall, evening light' },
+    'image-to-video': { title: 'Picture → video', model: 'imageToVideo', need: 'image', about: 'Brings a still picture to life: a slow zoom, moving light, a camera pass.', hint: 'e.g. Slow push in towards the frame, soft light moving across the wall' },
+    'video-to-video': { title: 'Video → video', model: 'videoToVideo', need: 'video', about: 'Start from a video and restyle it: a painted look, another light, another season.', hint: 'e.g. Turn it into a hand-painted watercolour look' },
+  };
+  let sdTab = 'text-to-image';
+  function studioTab() {
+    document.querySelectorAll('#sd-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sdtab === sdTab)));
+    const models = sdTab === 'models', t = SD_TABS[sdTab];
+    $('sd-maker').hidden = models; $('sd-models-card').hidden = !models;
+    $('sd-made-title').textContent = models ? 'Everything made' : `Made: ${t.title}`;
+    if (!models) {
+      $('sd-title').textContent = t.title; $('sd-about').textContent = t.about; $('sd-prompt').placeholder = t.hint;
+      $('sd-file-wrap').hidden = !t.need;
+      $('sd-file').accept = t.need === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/quicktime,video/webm';
+      $('sd-file-label').textContent = t.need === 'image' ? 'Start from this picture (up to 15 MB)' : 'Start from this video (up to 90 MB)';
+      $('sd-model-now').textContent = mk.models[t.model] ? `Model: ${mk.models[t.model]}` : '';
+    }
+    renderStudioList();
   }
-  function renderStudio() {
-    $('st-state').textContent = mk.aiReady ? 'Pictures and videos for adverts, made with AI.' : 'The AI is not set up yet: add FAL_KEY in Railway.';
-    $('st-make').disabled = !mk.aiReady;
-    $('st-models').replaceChildren(...Object.keys(MODEL_LABELS).map((k) => el('label', {}, el('span', { className: 'muted', textContent: MODEL_LABELS[k] }),
-      el('input', { type: 'text', value: mk.models[k] || '', name: k, maxLength: 120, ariaLabel: MODEL_LABELS[k] }))));
-    $('st-list').replaceChildren(...(mk.jobs.length ? mk.jobs.map((j) => {
+  document.querySelectorAll('#sd-tabs button').forEach((b) => b.addEventListener('click', () => { sdTab = b.dataset.sdtab; studioTab(); }));
+  function renderStudioList() {
+    const jobs = sdTab === 'models' ? mk.jobs : mk.jobs.filter((j) => j.kind === sdTab);
+    $('sd-list').replaceChildren(...(jobs.length ? jobs.map((j) => {
       const shown = j.status !== 'done' ? el('div', { className: 'empty', style: 'aspect-ratio:1;display:grid;place-items:center', textContent: STATUS_WORDS[j.status] || j.status })
         : j.isVideo ? el('video', { src: j.outputUrl, controls: true, loop: true, muted: true, playsInline: true, style: 'width:100%;border-radius:8px' })
           : el('img', { src: j.outputUrl, alt: j.prompt || 'Made picture', loading: 'lazy', style: 'width:100%;border-radius:8px' });
       const card = el('div', { className: 'card', style: 'display:grid;gap:6px;align-content:start' }, shown,
-        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: MODEL_LABELS[j.kind.replace(/-(\w)/g, (_, c) => c.toUpperCase())] || j.kind }),
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: (SD_TABS[j.kind] || {}).title || j.kind }),
           el('span', { className: `badge${j.status === 'done' ? ' live' : ''}`, textContent: STATUS_WORDS[j.status] || j.status })),
         el('span', { className: 'muted', textContent: j.prompt || '(no description)' }));
       if (j.error) card.append(el('span', { className: 'bad', textContent: j.error }));
       const row = el('div', { className: 'row' });
       if (j.status === 'done') row.append(el('a', { href: j.outputUrl, target: '_blank', rel: 'noopener', textContent: 'Open / download' }));
-      row.append(act('Remove', async () => { try { await api(`/v1/atelier/marketing/jobs/${j.id}`, { method: 'DELETE' }); await showStudio(); } catch (e) { complain('st-msg')(e); } }));
+      row.append(act('Remove', async () => { try { await api(`/v1/atelier/marketing/jobs/${j.id}`, { method: 'DELETE' }); await showStudio(); } catch (e) { complain('sd-msg')(e); } }));
       card.append(row);
       return card;
-    }) : [el('p', { className: 'empty', textContent: 'Nothing made yet.' })]));
+    }) : [el('p', { className: 'empty', textContent: 'Nothing made here yet.' })]));
+  }
+  function renderStudio() {
+    $('sd-state').textContent = mk.aiReady ? 'Make art, pictures and videos with AI.' : 'The AI is not set up yet: add FAL_KEY in Railway.';
+    $('sd-make').disabled = !mk.aiReady;
+    $('sd-models').replaceChildren(...Object.keys(MODEL_LABELS).map((k) => el('label', {}, el('span', { className: 'muted', textContent: MODEL_LABELS[k] }),
+      el('input', { type: 'text', value: mk.models[k] || '', name: k, maxLength: 120, ariaLabel: MODEL_LABELS[k] }))));
+    studioTab();
   }
   let studioTimer = null;
   async function showStudio() {
-    try { await loadMarketing(); renderStudio(); } catch (e) { complain('st-msg')(e); }
+    try { await loadMarketing(); renderStudio(); } catch (e) { complain('sd-msg')(e); }
     clearTimeout(studioTimer);
     // Videos take minutes: look again every 20 seconds while one is being made and this page is open.
     if (mk.jobs.some((j) => j.status === 'working' || j.status === 'waiting')) studioTimer = setTimeout(() => { if (currentView() === 'studio') showStudio(); }, 20000);
   }
-  $('st-kind').addEventListener('change', studioFile);
-  studioFile();
-  $('st-reload').addEventListener('click', showStudio);
-  $('st-make').addEventListener('click', async () => {
+  studioTab();
+  $('sd-reload').addEventListener('click', showStudio);
+  $('sd-make').addEventListener('click', async () => {
     const form = new FormData();
-    form.append('kind', $('st-kind').value); form.append('prompt', $('st-prompt').value);
-    const file = $('st-file').files[0];
-    if (file && !$('st-file-wrap').hidden) form.append('file', file);
-    $('st-make').disabled = true; say('st-msg', file ? 'Sending the file and asking the AI…' : 'Asking the AI…');
-    try { await api('/v1/atelier/marketing/jobs', { method: 'POST', body: form }); say('st-msg', 'Started. It shows below when it is ready.', 'good'); await showStudio(); }
-    catch (e) { complain('st-msg')(e); }
-    $('st-make').disabled = !mk.aiReady;
+    form.append('kind', sdTab); form.append('prompt', $('sd-prompt').value);
+    const file = $('sd-file').files[0];
+    if (file && !$('sd-file-wrap').hidden) form.append('file', file);
+    $('sd-make').disabled = true; say('sd-msg', file ? 'Sending the file and asking the AI…' : 'Asking the AI…');
+    try { await api('/v1/atelier/marketing/jobs', { method: 'POST', body: form }); say('sd-msg', 'Started. It shows below when it is ready.', 'good'); await showStudio(); }
+    catch (e) { complain('sd-msg')(e); }
+    $('sd-make').disabled = !mk.aiReady;
   });
-  $('st-models-save').addEventListener('click', async () => {
-    const body = {}; document.querySelectorAll('#st-models input').forEach((i) => { body[i.name] = i.value; });
-    try { mk.models = await api('/v1/atelier/marketing/models', json('PUT', body)); renderStudio(); say('st-msg', 'Models saved.', 'good'); }
-    catch (e) { complain('st-msg')(e); }
+  $('sd-models-save').addEventListener('click', async () => {
+    const body = {}; document.querySelectorAll('#sd-models input').forEach((i) => { body[i.name] = i.value; });
+    try { mk.models = await api('/v1/atelier/marketing/models', json('PUT', body)); renderStudio(); say('sd-msg', 'Models saved.', 'good'); }
+    catch (e) { complain('sd-msg')(e); }
   });
 
   // Talk: record from the microphone, then the server turns the voice note into words and they are added to the box.
-  document.querySelectorAll('#em-talk, #st-talk').forEach((btn) => {
+  document.querySelectorAll('#em-talk, #sd-talk').forEach((btn) => {
     let rec = null, parts = [];
-    const msg = btn.id === 'em-talk' ? 'em-msg' : 'st-msg';
+    const msg = btn.id === 'em-talk' ? 'em-msg' : 'sd-msg';
     btn.addEventListener('click', async () => {
       if (rec) { rec.stop(); return; }
       if (!navigator.mediaDevices || !window.MediaRecorder) { say(msg, 'This browser cannot record. Try Chrome.', 'bad'); return; }
@@ -2647,8 +2761,8 @@
     return f;
   }
   function drawCrumbs() {
-    const trail = [['Library', () => goLib('root')]];
-    if (libLevel === 'art' || libInside) trail.push(['Art pieces', () => goLib('art')]);
+    const trail = [['Products', () => goLib('root')]];
+    if (libLevel === 'art' || libInside) trail.push(['Art pieces', libInside ? () => goLib('art') : null]);
     if (libInside) { const c = categories.find((x) => x.id === $('f-cat').value); trail.push([c ? c.name : 'All pictures', null]); }
     if (libLevel === 'furniture' || libLevel === 'fkind') trail.push(['Furniture', () => goLib('furniture')]);
     if (libLevel === 'fkind') trail.push([libKind, null]);
@@ -2713,24 +2827,55 @@
   }
 
   // ================= Products: furniture, frames, memes and art prices, each a folder =================
+  // ================= Products: every thing people buy, in folders, and what sells =================
+  let prPeriod = 'month', prSales = null;
+  const PERIOD_WORDS = { day: 'today', week: 'in the last 7 days', month: 'in the last 30 days', all: 'since we opened' };
+  const KIND_WORDS = { art: 'Art pieces', furniture: 'Furniture', memes: 'Memes' };
+  const naira0 = (n) => `₦${Number(n || 0).toLocaleString('en-US')}`;
   async function showProducts() {
-    const draw = () => {
+    const draw = drawProducts = () => {
       const memes = memeList.memes || [];
       const noPrice = unpricedItems().length;
+      const artCovers = items.filter((a) => a.imageUrl).slice(0, 3).map((a) => small(a.imageUrl));
+      const fr = frames ? `${plural(frames.colours.filter((c) => c.published).length, 'colour', 'colours')} on · ${plural(frames.styles.filter((x) => x.published).length, 'style', 'styles')}` : 'Opening…';
+      const tile = (opts, words) => el('div', { className: 'fwrap' }, folderEl(opts), el('span', { className: 'muted', textContent: words }));
+      const add = el('button', { type: 'button', className: 'folder new' }, el('b', { className: 'plus', textContent: '+' }), el('b', { textContent: 'Add products' }), el('span', { className: 'muted', textContent: 'Opens Upload' }));
+      add.addEventListener('click', () => { location.hash = 'upload'; });
       $('pr-folders').replaceChildren(
-        el('div', { className: 'fwrap' }, folderEl({ title: 'Furniture', sub: furn.loaded ? `${plural(furn.items.length, 'piece', 'pieces')} · made to order` : 'Opening…', covers: furn.loaded ? furnCovers(furn.items) : [], colour: '--pop-blue', iconName: 'chair', onOpen: () => { location.hash = 'furniture'; } }),
-          el('span', { className: 'muted', textContent: 'Names, sizes, woods, time to make, Asking price.' })),
-        el('div', { className: 'fwrap' }, folderEl({ title: 'Frames', sub: 'Styles and colours', colour: '--pop-orange', iconName: 'frame', onOpen: () => { location.hash = 'frames'; } }),
-          el('span', { className: 'muted', textContent: 'The frames people can pick for a print.' })),
-        el('div', { className: 'fwrap' }, folderEl({ title: 'Memes', sub: memeList.loaded ? `${plural(memes.length, 'meme', 'memes')} · ${plural((memeList.packs || []).length, 'pack', 'packs')}` : 'Opening…', covers: memes.slice(0, 3).map((m) => m.previewUrl), colour: '--pop-lilac', iconName: 'smile', onOpen: () => { location.hash = 'memes'; } }),
-          el('span', { className: 'muted', textContent: 'Prices, packs, hide or show.' })),
-        el('div', { className: 'fwrap' }, folderEl({ title: 'Prices and sizes', sub: 'For every art print', colour: '--pop-green', iconName: 'tag', onOpen: () => { location.hash = 'prices'; } }),
-          el('span', { className: 'muted', textContent: 'The sizes and what each costs, framed or not.' })),
-        el('div', { className: 'fwrap' }, folderEl({ title: 'Unpriced', sub: noPrice ? `${plural(noPrice, 'picture waits', 'pictures wait')} for a price` : 'Every picture has a price', colour: '--pop-coral', iconName: 'tag', tag: noPrice ? String(noPrice) : '', onOpen: () => { location.hash = 'unpriced'; } }),
-          el('span', { className: 'muted', textContent: 'Pictures not in the app until priced.' })));
+        tile({ title: 'Art pieces', sub: `${plural(categories.length, 'folder', 'folders')} · ${plural(items.length, 'picture', 'pictures')}`, covers: artCovers, colour: '--pop-yellow', iconName: 'image', onOpen: () => goLib('art') }, 'Framed prints, one folder per category (Abstract, Nature...).'),
+        tile({ title: 'Furniture', sub: furn.loaded ? `${plural(new Set(furn.items.map((p) => p.category)).size, 'kind', 'kinds')} · ${plural(furn.items.length, 'piece', 'pieces')}` : 'Opening…', covers: furn.loaded ? furnCovers(furn.items) : [], colour: '--pop-blue', iconName: 'chair', onOpen: () => goLib('furniture') }, 'One folder per kind: Lamps, House items...'),
+        tile({ title: 'Frames', sub: fr, colour: '--pop-orange', iconName: 'frame', onOpen: () => { location.hash = 'frames'; } }, 'The frame colours and styles people pick for a print.'),
+        tile({ title: 'Memes', sub: memeList.loaded ? `${plural(memes.length, 'meme', 'memes')} · ${plural((memeList.packs || []).length, 'pack', 'packs')}` : 'Opening…', covers: memes.slice(0, 3).map((m) => m.previewUrl), colour: '--pop-lilac', iconName: 'smile', onOpen: () => { location.hash = 'memes'; } }, 'Prices, packs, hide or show.'),
+        tile({ title: 'Prices and sizes', sub: 'For every art print', colour: '--pop-green', iconName: 'tag', onOpen: () => { location.hash = 'prices'; } }, 'The sizes and what each costs, framed or not.'),
+        tile({ title: 'Unpriced', sub: noPrice ? `${plural(noPrice, 'picture waits', 'pictures wait')} for a price` : 'Every picture has a price', colour: '--pop-coral', iconName: 'tag', tag: noPrice ? String(noPrice) : '', onOpen: () => { location.hash = 'unpriced'; } }, 'Pictures not in the app until priced.'),
+        el('div', { className: 'fwrap' }, add));
     };
     draw(); needFurniture(draw); needMemes(draw);
+    if (!frames) api('/v1/atelier/frames').then((f) => { frames = f; draw(); }).catch(() => {});
+    loadProductSales();
   }
+  async function loadProductSales() {
+    document.querySelectorAll('[data-prperiod]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.prperiod === prPeriod)));
+    try { prSales = await api(`/v1/atelier/sales/products?period=${prPeriod}`); drawProductSales(); }
+    catch (e) { $('pr-sales').replaceChildren(el('p', { className: 'bad', textContent: e.message })); }
+  }
+  function drawProductSales() {
+    const s = prSales, when = PERIOD_WORDS[s.period];
+    const kinds = s.kinds.map((k) => el('div', { className: 'stat' }, el('b', { textContent: naira0(k.total) }), el('span', { className: 'muted', textContent: `${KIND_WORDS[k.kind]} · ${plural(k.qty, 'sold', 'sold')}` })));
+    const max = Math.max(1, ...s.categories.map((c) => c.total));
+    const bars = s.categories.length ? s.categories.map((c) => el('div', { className: 'sbar' },
+      el('span', { textContent: `${c.category}` }), el('span', { className: 'muted', textContent: KIND_WORDS[c.kind] }),
+      el('i', {}, el('em', { style: `width:${Math.max(3, Math.round((c.total / max) * 100))}%` })), el('b', { textContent: `${naira0(c.total)} · ${c.qty}` })))
+      : [el('p', { className: 'muted', textContent: `Nothing sold ${when}.` })];
+    const top = s.top.length ? s.top.map((t, i) => el('div', { className: 'row', style: 'justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)' },
+      el('span', { textContent: `${i + 1}.  ${t.title}` }), el('span', { className: 'muted', textContent: `${KIND_WORDS[t.kind]} · ${t.qty} sold · ${naira0(t.total)}` })))
+      : [el('p', { className: 'muted', textContent: `Nothing sold ${when}.` })];
+    $('pr-sales').replaceChildren(el('div', { className: 'stats' }, ...kinds),
+      el('div', { className: 'two even', style: 'margin-top:12px' },
+        el('div', { className: 'card' }, el('h2', { textContent: 'Best categories' }), ...bars),
+        el('div', { className: 'card' }, el('h2', { textContent: 'Best pieces' }), ...top)));
+  }
+  document.querySelectorAll('[data-prperiod]').forEach((b) => b.addEventListener('click', () => { prPeriod = b.dataset.prperiod; loadProductSales(); }));
 
   // ================= Upload, step 1: what is it (art, furniture, memes, video)? =================
   let upKind = 'art';
@@ -2741,7 +2886,7 @@
     if (kind === 'furniture') needFurniture(drawUpfKinds), drawUpfKinds();
     if (kind === 'memes') needMemes(drawUpmCats), drawUpmCats();
   }
-  document.querySelectorAll('#up-kinds .k-ico').forEach((n) => n.append(icon(n.dataset.icon, 22)));
+  document.querySelectorAll('#up-kinds .k-ico, #sd-tabs .k-ico').forEach((n) => n.append(icon(n.dataset.icon, 22)));
   document.addEventListener('click', (e) => { const k = e.target.closest('[data-upkind]'); if (k) setUpKind(k.dataset.upkind); });
 
   // ---- furniture: pick the kind (the folder), then the photos; each photo becomes a piece, switched off ----

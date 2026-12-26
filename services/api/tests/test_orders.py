@@ -46,6 +46,9 @@ def matches(row, params):
         elif want.startswith("gte."):
             if str(value) < want[4:]:
                 return False
+        elif want.startswith("neq."):
+            if str(value) == want[4:]:
+                return False
         elif want.startswith("in.("):
             if str(value) not in want[4:-1].split(","):
                 return False
@@ -331,3 +334,18 @@ def test_my_copies_lists_what_i_own(world):
     assert mine == [{"artworkId": ART, "copyNo": 1, "editionSize": 5, "title": "Bauhaus"}]
     assert client.get("/v1/me/copies", headers=OTHER).json() == []
     assert client.get("/v1/me/copies").status_code == 401
+
+
+def test_product_sales_are_counted_per_kind_and_category(world, monkeypatch):
+    from app import db as dbmod
+    world["tables"]["categories"] = [{"id": "c1", "name": "Abstract"}]
+    world["tables"]["artworks"][0]["category_id"] = "c1"
+    monkeypatch.setattr(dbmod, "table_exists", lambda t: t != "meme_purchases")
+    pay(world)
+    place()  # never paid: not counted
+    body = client.get("/v1/atelier/sales/products?period=all", headers=STAFF).json()
+    art = next(k for k in body["kinds"] if k["kind"] == "art")
+    assert art == {"kind": "art", "qty": 1, "total": 35000}
+    assert body["categories"] == [{"kind": "art", "category": "Abstract", "qty": 1, "total": 35000}]
+    assert body["top"][0]["title"] == "Bauhaus"
+    assert client.get("/v1/atelier/sales/products?period=year", headers=STAFF).status_code == 422

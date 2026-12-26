@@ -25,6 +25,8 @@
   button.small { padding:6px 12px; font-size:12px; }
   button:disabled { opacity:.45; cursor:not-allowed; }
   .muted { color:var(--muted); font-size:12px; } .bad { color:var(--bad); } .good { color:var(--good); }
+  .logo { width:30px; height:30px; flex:none; display:inline-block; vertical-align:middle; object-fit:contain; }
+  .brandline .logo { width:40px; height:40px; }
   .dot { width:14px; height:14px; border-radius:50%; background:var(--accent); display:inline-block; flex:none; }
 
   /* ---- sign in ---- */
@@ -203,7 +205,7 @@
     #side .ng-head > span:not(.ico), #side .brand { transition:opacity .15s; }
     #side:not(:hover):not(:focus-within) .ng-head > span:not(.ico) { opacity:0; }
     #side:not(:hover):not(:focus-within) .brand { font-size:0; }
-    #side:not(:hover):not(:focus-within) .brand .dot { margin-left:6px; }
+    #side:not(:hover):not(:focus-within) .brand .logo { margin-left:2px; }
   }
   /* the phone menu, in the same groups */
   .more h4 { margin:10px 12px 2px; font-size:10.5px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
@@ -252,6 +254,26 @@
   .folder.off .front, .folder.off .back, .folder.off .tab, .folder.off .step-up { filter:grayscale(.85); }
   .folder.new { border:2px dashed var(--muted); background:transparent; color:var(--ink); display:grid; place-items:center; align-content:center; gap:4px; }
   .folder.new b.plus { font-size:30px; line-height:1; }
+  .sbar { display:grid; grid-template-columns:minmax(90px,1fr) auto minmax(80px,2fr) auto; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); }
+  .sbar i { height:10px; border-radius:6px; background:var(--soft); overflow:hidden; display:block; } .sbar em { display:block; height:100%; background:var(--accent); border-radius:6px; }
+  @media (max-width:640px) { .sbar { grid-template-columns:1fr auto; } .sbar i { grid-column:1 / -1; } }
+  .nt-phone { margin:6px auto 0; max-width:330px; border-radius:34px; padding:26px 14px 60px; background:linear-gradient(160deg, #2b3a55, #6b4c7a 55%, #c9803e); border:6px solid #111113; }
+  .nt-clock { text-align:center; color:#fff; font-size:44px; font-weight:800; margin-bottom:18px; letter-spacing:-1px; }
+  .nt-card { background:rgba(255,255,255,.88); color:#111113; border-radius:18px; padding:10px 12px; display:grid; gap:2px; }
+  .nt-top { display:flex; align-items:center; gap:6px; font-size:11px; } .nt-top img { width:16px; height:16px; } .nt-top span { margin-left:auto; color:#555; }
+  .nt-t { font-weight:800; font-size:14px; } .nt-b { font-size:13px; color:#333; white-space:pre-wrap; }
+  #nt-prev-img { width:100%; border-radius:10px; margin-top:6px; aspect-ratio:2 / 1; object-fit:cover; }
+  .em-grid { display:grid; grid-template-columns:minmax(200px, .8fr) minmax(300px, 1.3fr) minmax(320px, 1.3fr); gap:14px; align-items:start; }
+  @media (max-width:1200px) { .em-grid { grid-template-columns:1fr 1fr; } .em-preview-card { grid-column:1 / -1; } }
+  @media (max-width:820px) { .em-grid { grid-template-columns:1fr; } }
+  .em-preview { border-radius:14px; overflow:hidden; background:#F6F5F2; max-height:720px; overflow-y:auto; }
+  .em-mini { width:100%; height:64px; border-radius:10px; background:#fff; border:1px solid var(--line); padding:6px; display:grid; gap:4px; align-content:start; margin-bottom:8px; }
+  .em-mini i { display:block; border-radius:4px; background:#ddd; height:6px; }
+  .l-letter i:first-child { width:60%; height:8px; background:#111113; } .l-letter i:nth-child(3) { width:80%; }
+  .l-announce i:first-child { height:26px; background:#9FB8D8; } .l-announce i:nth-child(2) { width:70%; height:8px; background:#111113; } .l-announce i:nth-child(3) { width:34%; height:8px; background:#FFC83D; border-radius:9px; }
+  .l-newart i:first-child { width:45%; } .l-newart i:nth-child(2) { height:26px; background:#E9E6DF; border:4px solid #E9E6DF; box-shadow:inset 0 0 0 6px #fff; } .l-newart i:nth-child(3) { width:70%; }
+  .l-offer i:first-child { height:26px; background:#FFC83D; } .l-offer i:nth-child(2) { width:80%; } .l-offer i:nth-child(3) { width:34%; height:8px; background:#FFC83D; border-radius:9px; }
+  .l-event i:first-child { height:20px; background:#C9B8E6; } .l-event i:nth-child(2) { height:22px; background:transparent; border:1.5px dashed #111113; } .l-event i:nth-child(3) { display:none; }
   .upf-group { display:grid; gap:8px; padding:12px 0; border-top:1px solid var(--line); }
   .upf-group:first-child { border-top:0; padding-top:4px; }
   .factions { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:26px; }
@@ -281,7 +303,7 @@
 
 <div id="signin" class="auth" hidden>
   <div class="panel">
-    <div class="brandline"><i class="dot"></i>Uncollos Atelier</div>
+    <div class="brandline"><img class="logo" src="/brand/logo.png" alt="">Uncollos Atelier</div>
     <p class="muted" style="margin:0 0 18px">Staff only. Sign in with your Uncollos staff account.</p>
     <form id="signin-form" novalidate>
       <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
@@ -297,13 +319,13 @@
 
 <div id="app" hidden>
   <aside id="side" aria-label="Sections">
-    <div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+    <div class="brand"><img class="logo" src="/brand/logo.png" alt="">Uncollos <span>Atelier</span></div>
     <nav id="side-nav" aria-label="Sections"></nav>
     <div class="me"><span class="muted" id="who-side"></span><button id="theme-side" class="small theme-btn" type="button" aria-label="Colours: follows your computer. Press to change.">Theme: Auto</button><button id="signout-side" class="small">Sign out</button></div>
   </aside>
   <div>
   <header class="top">
-    <div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
+    <div class="brand"><img class="logo" src="/brand/logo.png" alt="">Uncollos <span>Atelier</span></div>
     <div class="who"><span class="muted" id="who"></span><button id="theme" class="small theme-btn" type="button" aria-label="Colours: follows your computer. Press to change.">Theme: Auto</button><button id="signout" class="small">Sign out</button></div>
   </header>
 
@@ -516,12 +538,13 @@
 
     <!-- Products -->
     <section id="view-products" hidden>
-      <div class="pagehead"><div><h1>Products</h1><span class="muted">Everything Uncollos sells, each in its own folder.</span></div></div>
+      <div class="pagehead"><div><h1>Products</h1><span class="muted">Everything people can order, each in its own folder.</span></div><a class="btnlink primary" href="#upload">Upload</a></div>
       <div class="folders" id="pr-folders"></div>
-      <div class="about"><b>About this page</b>Products are the things people buy: furniture, frames and memes, plus the prices of the art sizes. Open a folder to work on it. Art pictures themselves live in the Library.</div>
+      <div class="pagehead" style="margin-top:26px"><div><h2 style="margin:0">What sells</h2><span class="muted">From paid orders and meme purchases.</span></div>
+        <div class="seg" role="group" aria-label="When"><button type="button" data-prperiod="day" aria-pressed="false">Today</button><button type="button" data-prperiod="week" aria-pressed="false">7 days</button><button type="button" data-prperiod="month" aria-pressed="true">30 days</button><button type="button" data-prperiod="all" aria-pressed="false">All time</button></div></div>
+      <div id="pr-sales"></div>
+      <div class="about"><b>About this page</b>Products are what people order, so what they see here is what they get: art pieces (framed prints), furniture, frames and memes, plus the prices of the art sizes. Open a folder to work on it; Upload adds new ones. What sells counts paid orders only (art and furniture) and meme purchases, per kind, per category and per piece. Content (Home page, website, events, videos) is the marketing around them and has its own group in the menu.</div>
     </section>
-
-    <!-- Library -->
     <section id="view-library" hidden>
       <div class="pagehead"><div><h1 id="lib-title">Library</h1><span class="muted" id="lib-count"></span></div><div class="row"><button type="button" id="lib-back" class="small" hidden>‹ Folders</button><button type="button" id="lib-add" class="small" hidden>Add pictures here</button><button type="button" id="plain-open" class="small">Add plain art</button><div class="seg" id="lib-seg" role="group" aria-label="View" hidden><button type="button" id="mode-list" aria-pressed="true">List</button><button type="button" id="mode-grid" aria-pressed="false">Grid</button></div></div></div>
       <div class="bulk" id="ai-run" hidden>
@@ -878,7 +901,7 @@
 
     <!-- 3D test -->
     <section id="view-3d" hidden>
-      <div class="pagehead"><div><h1>3D test</h1><span class="muted">See a picture in 3D with any size, frame and colour, drawn the same way the app draws it.</span></div></div>
+      <div class="pagehead"><div><h1>Lab: 3D frame</h1><span class="muted">The Lab is where we try things before they reach the app. Here: see a picture in 3D with any size, frame and colour, drawn the same way the app draws it.</span></div></div>
       <p id="d3-msg" class="muted" role="status" style="min-height:18px;margin:0 2px 10px"></p>
       <div class="two">
         <div class="card" style="display:grid;gap:12px">
@@ -924,7 +947,16 @@
     <section id="view-email" hidden>
       <div class="pagehead"><div><h1>Email</h1><span class="muted" id="em-state">Drafts and templates for emails to customers.</span></div><button class="small" id="em-new">New draft</button></div>
       <p id="em-msg" role="status"></p>
-      <div class="two even">
+      <div class="step"><i>1</i><b>Pick a look</b><span class="muted">Five templates. Picking one on an empty email fills in a starting text.</span></div>
+      <div class="kinds" id="em-layouts" role="group" aria-label="Look of the email">
+        <button type="button" data-emlayout="letter" aria-pressed="true"><span class="em-mini l-letter"><i></i><i></i><i></i></span><b>Letter</b><span>Words, like a note</span></button>
+        <button type="button" data-emlayout="announce" aria-pressed="false"><span class="em-mini l-announce"><i></i><i></i><i></i></span><b>Announcement</b><span>Big picture, headline, button</span></button>
+        <button type="button" data-emlayout="newart" aria-pressed="false"><span class="em-mini l-newart"><i></i><i></i><i></i></span><b>New art</b><span>A piece on a wall</span></button>
+        <button type="button" data-emlayout="offer" aria-pressed="false"><span class="em-mini l-offer"><i></i><i></i><i></i></span><b>Offer</b><span>A yellow price block</span></button>
+        <button type="button" data-emlayout="event" aria-pressed="false"><span class="em-mini l-event"><i></i><i></i><i></i></span><b>Event</b><span>A ticket-style box</span></button>
+      </div>
+      <div class="step"><i>2</i><b>Write it</b><span class="muted">The preview on the right is exactly what people get.</span></div>
+      <div class="em-grid">
         <div class="card" style="display:grid;gap:8px;align-content:start">
           <div class="tabs" role="group" aria-label="Drafts or templates"><button data-tab="draft" aria-pressed="true">Drafts</button><button data-tab="template" aria-pressed="false">Templates</button></div>
           <div id="em-list" style="display:grid;gap:6px"></div>
@@ -935,7 +967,10 @@
             <label>Kind <select id="em-kind"><option value="draft">Draft</option><option value="template">Template</option></select></label>
           </div>
           <div><label for="em-subject">Subject</label><input type="text" id="em-subject" maxlength="200" placeholder="e.g. New art on the walls"></div>
-          <div><label for="em-body">Message</label><textarea id="em-body" rows="12" placeholder="Write here, or press Talk and say it."></textarea></div>
+          <div><label for="em-body">Message</label><textarea id="em-body" rows="9" placeholder="Write here, or press Talk and say it. A blank line starts a new paragraph."></textarea></div>
+          <div class="row" style="gap:8px"><button type="button" class="small" id="em-pic-pick">Choose a picture</button><button type="button" class="small" id="em-pic-clear" hidden>Remove picture</button><span class="muted" id="em-pic-state"></span><input type="file" id="em-pic" accept="image/jpeg,image/png,image/webp" hidden></div>
+          <div class="cols"><div><label for="em-btn-text">Button words</label><input type="text" id="em-btn-text" maxlength="60" placeholder="e.g. See the prints"></div>
+            <div><label for="em-btn-url">Button goes to</label><input type="text" inputmode="url" id="em-btn-url" maxlength="500" placeholder="https://uncollos.site/..."></div></div>
           <div class="row" style="flex-wrap:wrap">
             <button class="small primary" id="em-save">Save</button>
             <button class="small" id="em-talk" data-target="em-body">Talk</button>
@@ -945,54 +980,81 @@
             <button class="small" disabled>Send to customers · Soon</button>
           </div>
         </div></div>
+        <div class="card em-preview-card"><h2>Preview</h2><div id="em-preview" class="em-preview"></div></div>
       </div>
-      <div class="about"><b>About this page</b>Write emails here and keep them as drafts, or as templates to start new ones from. A test goes to your own address. Sending to customers stays Soon: it needs a list of people who said yes to hearing from us (the law asks for that yes first). Talk records your voice and turns it into words in the message (it uses the AI key, FAL_KEY).</div>
+      <div class="about"><b>About this page</b>Write emails here and keep them as drafts, or as templates to start new ones from. Each email takes one of five looks (Letter, Announcement, New art, Offer, Event), with one picture and one button if you like; the server draws it, so the preview is what is sent. A test goes to your own address. Sending to customers stays Soon: it needs a list of people who said yes to hearing from us (the law asks for that yes first). Talk records your voice and turns it into words in the message (it uses the AI key, FAL_KEY).</div>
     </section>
 
     <!-- AI studio -->
     <section id="view-studio" hidden>
-      <div class="pagehead"><div><h1>AI studio</h1><span class="muted" id="st-state">Pictures and videos for adverts, made with AI.</span></div><button class="small" id="st-reload">Check for finished ones</button></div>
-      <p id="st-msg" role="status"></p>
-      <div class="two even">
+      <div class="pagehead"><div><h1>Studio</h1><span class="muted" id="sd-state">Make art, pictures and videos with AI.</span></div><button class="small" id="sd-reload">Check for finished ones</button></div>
+      <div class="kinds" id="sd-tabs" role="group" aria-label="What to make">
+        <button type="button" data-sdtab="text-to-image" aria-pressed="true"><span class="k-ico" data-icon="image"></span><b>Artwork</b><span>New art from words</span></button>
+        <button type="button" data-sdtab="image-to-image" aria-pressed="false"><span class="k-ico" data-icon="image"></span><b>Picture → picture</b><span>Restyle or change a picture</span></button>
+        <button type="button" data-sdtab="text-to-video" aria-pressed="false"><span class="k-ico" data-icon="film"></span><b>Video from words</b><span>Adverts and short films</span></button>
+        <button type="button" data-sdtab="image-to-video" aria-pressed="false"><span class="k-ico" data-icon="film"></span><b>Picture → video</b><span>Bring a picture to life</span></button>
+        <button type="button" data-sdtab="video-to-video" aria-pressed="false"><span class="k-ico" data-icon="film"></span><b>Video → video</b><span>Restyle a video</span></button>
+        <button type="button" data-sdtab="models" aria-pressed="false"><span class="k-ico" data-icon="cog"></span><b>Models</b><span>Which AI does each job</span></button>
+      </div>
+      <p id="sd-msg" role="status"></p>
+      <div class="two even" id="sd-maker">
         <div class="card"><div style="display:grid;gap:10px">
-          <label>Make <select id="st-kind">
-            <option value="text-to-video">A video from words</option>
-            <option value="image-to-video">A video from a picture</option>
-            <option value="video-to-video">A new video from a video</option>
-            <option value="image-to-image">A new picture from a picture</option>
-            <option value="text-to-image">A picture from words</option>
-          </select></label>
-          <label id="st-file-wrap" hidden><span id="st-file-label">Start from</span><input type="file" id="st-file"></label>
-          <div><label for="st-prompt">Describe it</label><textarea id="st-prompt" rows="6" maxlength="4000" placeholder="e.g. A slow camera move across a framed print on a warm living-room wall, evening light, the yellow Uncollos face on the corner."></textarea></div>
-          <div class="row"><button class="small primary" id="st-make">Make it</button><button class="small" id="st-talk" data-target="st-prompt">Talk</button></div>
-          <span class="muted">Each one costs money on fal.ai (videos cost the most). It takes from a few seconds (pictures) to a few minutes (videos); leave the page and come back.</span>
+          <h2 style="margin:0" id="sd-title">Artwork</h2>
+          <span class="muted" id="sd-about"></span>
+          <label id="sd-file-wrap" hidden><span id="sd-file-label">Start from</span><input type="file" id="sd-file"></label>
+          <div><label for="sd-prompt">Describe it</label><textarea id="sd-prompt" rows="6" maxlength="4000"></textarea></div>
+          <div class="row"><button class="small primary" id="sd-make">Make it</button><button class="small" id="sd-talk" data-target="sd-prompt">Talk</button><span class="muted" id="sd-model-now"></span></div>
+          <span class="muted">Each one costs money on fal.ai (videos cost the most). Pictures take seconds, videos a few minutes: leave the page and come back.</span>
         </div></div>
-        <div class="card" style="display:grid;gap:8px;align-content:start">
-          <b>Models</b>
-          <span class="muted">The fal.ai model used for each. Copy a name from fal.ai/models to try another (for example a Higgsfield or Kling model).</span>
-          <div id="st-models" style="display:grid;gap:6px"></div>
-          <div class="row"><button class="small" id="st-models-save">Save models</button></div>
+        <div class="card guide" style="align-content:start">
+          <ol class="howto">
+            <li><b>Describe it</b><span>Say what you see: the subject, the light, the colours, the mood. Press Talk to say it instead of typing.</span></li>
+            <li><b>Make it</b><span>It appears under Made, below. Make a few and keep the best.</span></li>
+            <li><b>Download it</b><span>Finished files stay on fal.ai for a limited time, so download the ones you keep, then use Upload to put art in the Library.</span></li>
+          </ol>
         </div>
       </div>
-      <h2 style="margin-top:18px">Made</h2>
-      <div class="fgrid" id="st-list" style="grid-template-columns:repeat(auto-fill, minmax(240px, 1fr))"></div>
-      <div class="about"><b>About this page</b>Make advert pictures and videos with AI models on fal.ai: from words, from a picture, or from a video. Press Talk to say what you want instead of typing. Finished files stay on fal.ai's servers for a limited time, so download the ones you keep. Only a super admin can use this page, because it spends money.</div>
+      <div class="card" id="sd-models-card" hidden style="display:grid;gap:8px;align-content:start">
+        <b>Models</b>
+        <span class="muted">The fal.ai model used for each job. Copy a name from fal.ai/models to try another (for example a Higgsfield, Kling or Flux model).</span>
+        <div id="sd-models" style="display:grid;gap:6px;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr))"></div>
+        <div class="row"><button class="small" id="sd-models-save">Save models</button></div>
+      </div>
+      <h2 style="margin-top:18px" id="sd-made-title">Made</h2>
+      <div class="fgrid" id="sd-list" style="grid-template-columns:repeat(auto-fill, minmax(240px, 1fr))"></div>
+      <div class="about"><b>About this page</b>The studio makes things with AI models on fal.ai: artwork from words, a new picture from a picture, and videos from words, from a picture or from a video, for adverts and designs. Each tab shows only what was made with it. Only a super admin can use the studio, because it spends money. The Lab (in the menu, under Studio) is where we try things before they go in the app, like the 3D frame.</div>
     </section>
 
     <!-- Notifications -->
     <section id="view-notifications" hidden>
-      <div class="pagehead"><div><h1>Notifications</h1><span class="muted" id="nt-count">A short message to everyone who uses the app.</span></div><button class="primary" id="nt-send">Send to everyone</button></div>
+      <div class="pagehead"><div><h1>Notifications</h1><span class="muted" id="nt-count">A short message to everyone who uses the app.</span></div><div class="row"><button id="nt-test" type="button">Send a test to my phone</button><button class="primary" id="nt-send" type="button">Send to everyone</button></div></div>
       <p id="nt-msg" role="status"></p>
+      <div class="step"><i>1</i><b>What kind of message?</b><span class="muted">Each one fills in a starting text you can change.</span></div>
+      <div class="kinds" id="nt-kinds" role="group" aria-label="Kind of message">
+        <button type="button" data-ntkind="plain" aria-pressed="true"><span class="k-ico" data-icon="megaphone"></span><b>Plain</b><span>Words only</span></button>
+        <button type="button" data-ntkind="picture" aria-pressed="false"><span class="k-ico" data-icon="image"></span><b>With a picture</b><span>A big picture in the alert</span></button>
+        <button type="button" data-ntkind="newart" aria-pressed="false"><span class="k-ico" data-icon="frame"></span><b>New art</b><span>New pieces on the walls</span></button>
+        <button type="button" data-ntkind="offer" aria-pressed="false"><span class="k-ico" data-icon="tag"></span><b>Offer</b><span>A sale or a price drop</span></button>
+        <button type="button" data-ntkind="event" aria-pressed="false"><span class="k-ico" data-icon="window"></span><b>Event</b><span>Tickets and dates</span></button>
+        <button type="button" data-ntkind="voice" aria-pressed="false" disabled title="Soon"><span class="k-ico" data-icon="megaphone"></span><b>Voice note · Soon</b><span>Tap the alert, hear us speak</span></button>
+      </div>
+      <div class="step"><i>2</i><b>Write it, and see it on a phone</b></div>
       <div class="two even">
         <div class="card"><div style="display:grid;gap:10px">
           <div><label for="nt-title">Title</label><input type="text" id="nt-title" maxlength="80" placeholder="e.g. New on the walls"></div>
-          <div><label for="nt-text">Message</label><input type="text" id="nt-text" maxlength="400" placeholder="e.g. Ten new Bauhaus prints are in."></div>
+          <div><label for="nt-text">Message</label><textarea id="nt-text" rows="3" maxlength="400" placeholder="e.g. Ten new Bauhaus prints are in."></textarea></div>
+          <div id="nt-pic-wrap" hidden style="display:grid;gap:8px"><label>Picture</label>
+            <div class="row"><button type="button" class="small" id="nt-pic-pick">Choose a picture</button><button type="button" class="small" id="nt-pic-clear" hidden>Remove</button><span class="muted" id="nt-pic-state">JPEG, PNG or WebP. Shows big on Android; iPhone shows the words only for now.</span></div>
+            <input type="file" id="nt-pic" accept="image/jpeg,image/png,image/webp" hidden></div>
         </div></div>
-        <div class="card"><h2>How it will look</h2>
-          <div style="padding:12px 14px;border-radius:16px;background:var(--soft)"><b style="font-size:12px">Uncollos</b><div id="nt-prev-title" style="font-weight:700">Title</div><div id="nt-prev-text" class="muted">Message</div></div>
+        <div class="card nt-phone-wrap"><h2>How it will look</h2>
+          <div class="nt-phone"><div class="nt-clock">9:41</div>
+            <div class="nt-card"><div class="nt-top"><img src="/brand/logo.png" alt=""><b>Uncollos</b><span>now</span></div>
+              <div id="nt-prev-title" class="nt-t">Title</div><div id="nt-prev-text" class="nt-b">Message</div>
+              <img id="nt-prev-img" alt="" hidden></div></div>
         </div>
       </div>
-      <div class="about"><b>About this page</b>The message shows under the bell in everyone's app, and as an alert on phones that switched alerts on. It cannot be taken back. Only a super admin can send one.</div>
+      <div class="about"><b>About this page</b>The message shows under the bell in everyone's app, and as an alert on phones that switched alerts on. Send a test to my phone first: it goes only to the phones signed in with your account, and nobody's list gets it, so it is the way to check alerts work. Sending to everyone cannot be taken back, and only a super admin can do it. A picture shows big in the alert on Android. A voice note cannot ride inside an alert (phones do not allow sound files in them), so it will work as an alert that opens the app and plays: that needs a new app version, so it says Soon.</div>
     </section>
 
   </main>
@@ -1002,9 +1064,9 @@
   <div class="more" id="more" hidden></div>
   <nav class="float" id="nav" aria-label="Sections">
     <a href="#overview" data-view="overview">Overview</a>
-    <a href="#upload" data-view="upload">Upload</a>
-    <a href="#library" data-view="library">Library <span class="count side-count"></span></a>
     <a href="#products" data-view="products">Products</a>
+    <a href="#upload" data-view="upload">Upload</a>
+    <a href="#orders" data-view="orders">Orders</a>
     <button type="button" id="more-btn" aria-expanded="false" aria-controls="more">More</button>
   </nav>
 </div>

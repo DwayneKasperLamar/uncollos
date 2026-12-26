@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
-from app import audit, cloudinary_store, mailer, marketing
+from app import audit, cloudinary_store, email_layouts, mailer, marketing, photos
 from app.catalogue import Camel
 from app.deps.auth import CurrentUser, require_super
 
@@ -42,6 +42,22 @@ def edit_email(email_id: str, body: marketing.EmailIn) -> marketing.EmailOut:
 def remove_email(email_id: str) -> dict:
     marketing.delete_email(email_id)
     return {"ok": True}
+
+
+@router.post("/emails/preview")
+def preview_email(body: marketing.EmailIn) -> dict:
+    """The email exactly as it will be sent, drawn by the server, for the Atelier to show beside the words."""
+    return {"html": email_layouts.render(body.layout, body.subject, body.body, body.image_url, body.button_text, body.button_url)}
+
+
+@router.post("/emails/picture")
+def email_picture(file: UploadFile = File(...)) -> dict:
+    """A picture for an email, kept in our photo store."""
+    try:
+        done = photos.process(file.file.read(photos.MAX_UPLOAD_BYTES + 1), [])
+    except photos.PhotoError as exc:
+        raise HTTPException(422, str(exc))
+    return {"url": cloudinary_store.upload(cloudinary_store.MARKETING, f"email-{uuid.uuid4().hex[:12]}", done.display, "image/jpeg")["url"]}
 
 
 @router.post("/emails/{email_id}/test")

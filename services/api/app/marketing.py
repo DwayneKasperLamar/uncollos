@@ -19,7 +19,7 @@ import httpx
 from fastapi import HTTPException
 from pydantic import Field
 
-from app import db, mailer
+from app import db, email_layouts, mailer
 from app.catalogue import Camel
 from app.config import settings
 
@@ -40,6 +40,10 @@ class EmailIn(Camel):
     name: str = Field("", max_length=120)
     subject: str = Field("", max_length=200)
     body: str = Field("", max_length=20_000)
+    layout: Literal["letter", "announce", "newart", "offer", "event"] = "letter"
+    image_url: str = Field("", max_length=500)
+    button_text: str = Field("", max_length=60)
+    button_url: str = Field("", max_length=500)
 
 
 class EmailOut(EmailIn):
@@ -53,7 +57,9 @@ def _ready(table: str) -> None:
 
 
 def _email(row: dict) -> EmailOut:
-    return EmailOut(id=row["id"], kind=row["kind"], name=row["name"], subject=row["subject"], body=row["body"], updated_at=row["updated_at"])
+    return EmailOut(id=row["id"], kind=row["kind"], name=row["name"], subject=row["subject"], body=row["body"], updated_at=row["updated_at"],
+                    layout=row.get("layout") or "letter", image_url=row.get("image_url") or "", button_text=row.get("button_text") or "",
+                    button_url=row.get("button_url") or "")
 
 
 def emails() -> list[EmailOut]:
@@ -74,6 +80,12 @@ def save_email(body: EmailIn, email_id: str | None = None) -> EmailOut:
     _ready("marketing_emails")
     row = {"kind": body.kind, "name": " ".join(body.name.split()) or "[Untitled]", "subject": body.subject.strip(), "body": body.body,
            "updated_at": _now()}
+    if body.image_url.strip() and not email_layouts.safe_image(body.image_url):
+        raise HTTPException(422, "Choose the picture with the button, so it comes from our photo store.")
+    if body.button_url.strip() and not email_layouts.safe_link(body.button_url):
+        raise HTTPException(422, "A button must lead to an address starting with https://")
+    if db.column_exists("marketing_emails", "layout"):  # added by migration 0031
+        row.update(layout=body.layout, image_url=body.image_url.strip(), button_text=body.button_text.strip(), button_url=body.button_url.strip())
     if email_id:
         _one_email(email_id)
         db.update("marketing_emails", {"id": f"eq.{email_id}"}, row)
@@ -92,7 +104,8 @@ def send_test(email_id: str, to: str | None) -> str:
         raise HTTPException(409, "Email is not set up yet: add RESEND_API_KEY in Railway.")
     if not row["subject"].strip() or not row["body"].strip():
         raise HTTPException(422, "Give the email a subject and some words first.")
-    if not to or not mailer.send(to, f"[Test] {row['subject']}", row["body"]):
+    page = email_layouts.render(row.get("layout") or "letter", row["subject"], row["body"], row.get("image_url") or "", row.get("button_text") or "", row.get("button_url") or "")
+    if not to or not mailer.send(to, f"[Test] {row['subject']}", row["body"], page):
         raise HTTPException(502, "The email service did not take it. Try again.")
     return to
 

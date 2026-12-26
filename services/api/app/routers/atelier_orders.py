@@ -103,3 +103,72 @@ def sales() -> SalesSummary:
         top=sorted(top.values(), key=lambda e: (-e["qty"], e["title"]))[:5],
         states=[{"state": s, "orders": n} for s, n in sorted(states.items(), key=lambda kv: (-kv[1], kv[0]))],
     )
+
+
+class ProductSales(Camel):
+    period: str
+    kinds: list[dict]  # {kind: art|furniture|memes, qty, total}
+    categories: list[dict]  # {kind, category, qty, total}, best first
+    top: list[dict]  # {kind, title, qty, total}, best first
+
+
+PERIOD_DAYS = {"day": 1, "week": 7, "month": 30, "all": 0}
+
+
+@router.get("/sales/products")
+def product_sales(period: Literal["day", "week", "month", "all"] = "month") -> ProductSales:
+    """What sells, from paid orders (art and furniture) and meme purchases: per kind, per category and per piece, over a day,
+    a week, thirty days or all time."""
+    from datetime import datetime, timedelta, timezone
+
+    days = PERIOD_DAYS[period]
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat() if days else ""
+    kinds = {k: {"kind": k, "qty": 0, "total": 0} for k in ("art", "furniture", "memes")}
+    cats: dict[tuple[str, str], dict] = {}
+    top: dict[tuple[str, str], dict] = {}
+
+    def count(kind: str, category: str, key: str, title: str, qty: int, total: int) -> None:
+        for bucket, k, base in ((kinds, kind, None), (cats, (kind, category), {"kind": kind, "category": category}),
+                                (top, (kind, key), {"kind": kind, "title": title})):
+            entry = bucket[k] if base is None else bucket.setdefault(k, {**base, "qty": 0, "total": 0})
+            entry["qty"] += qty
+            entry["total"] += total
+
+    if orders.available():
+        params = {"select": "id,status,paid_at", "paid_at": "not.is.null", "status": "neq.cancelled"}
+        if since:
+            params["paid_at"] = f"gte.{since}"
+        paid = catalogue.select_all("orders", params)
+        lines = [i for items in orders.items_for([r["id"] for r in paid]).values() for i in items]
+        art_ids = sorted({i.piece_id for i in lines if i.kind == "art"})
+        furn_ids = sorted({i.piece_id for i in lines if i.kind == "furniture"})
+        art_cat: dict[str, str] = {}
+        if art_ids:
+            names = {c["id"]: c["name"] for c in catalogue.select_all("categories", {"select": "id,name"})}
+            for start in range(0, len(art_ids), 100):
+                for a in db.select("artworks", {"select": "id,category_id", "id": f"in.({','.join(art_ids[start:start + 100])})"}):
+                    art_cat[a["id"]] = names.get(a["category_id"], "Other")
+        furn_cat: dict[str, str] = {}
+        for start in range(0, len(furn_ids), 100):
+            for f in db.select("furniture", {"select": "id,category", "id": f"in.({','.join(furn_ids[start:start + 100])})"}):
+                furn_cat[f["id"]] = f["category"]
+        for i in lines:
+            category = (art_cat if i.kind == "art" else furn_cat).get(i.piece_id, "Removed")
+            count(i.kind, category, i.piece_id, i.title, i.qty, i.qty * i.unit_price)
+    if db.table_exists("meme_purchases"):
+        params = {"select": "kind,item_id,price,created_at"}
+        if since:
+            params["created_at"] = f"gte.{since}"
+        bought = catalogue.select_all("meme_purchases", params)
+        meme_ids = sorted({b["item_id"] for b in bought if b["kind"] == "meme"})
+        pack_ids = sorted({b["item_id"] for b in bought if b["kind"] == "pack"})
+        info: dict[str, tuple[str, str]] = {}
+        for table, ids, fields in (("memes", meme_ids, "id,title,category"), ("meme_packs", pack_ids, "id,title")):
+            for start in range(0, len(ids), 100):
+                for m in db.select(table, {"select": fields, "id": f"in.({','.join(ids[start:start + 100])})"}):
+                    info[m["id"]] = (m.get("title") or "[Meme]", m.get("category") or "Packs")
+        for b in bought:
+            title, category = info.get(b["item_id"], ("[Removed]", "Packs" if b["kind"] == "pack" else "Removed"))
+            count("memes", category, b["item_id"], title, 1, b["price"])
+    best = lambda rows: sorted(rows, key=lambda e: (-e["total"], -e["qty"], str(e.get("title") or e.get("category"))))  # noqa: E731
+    return ProductSales(period=period, kinds=list(kinds.values()), categories=best(list(cats.values()))[:12], top=best(list(top.values()))[:10])
