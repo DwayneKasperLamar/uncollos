@@ -1,0 +1,82 @@
+# Builds the Play bundle (.aab) on GitHub instead of on Dwayne's PC. Started by hand: Actions › Play build › Run workflow.
+# Same steps as C:\Android\out\build-play-6.ps1: expo prebuild, then gradlew bundleRelease, signed with the Play UPLOAD key.
+# The key never lives in the repo. It comes from two repository secrets (Settings › Secrets and variables › Actions):
+#   UPLOAD_KEYSTORE_BASE64  the file uncollos-upload.jks, as base64
+#   UPLOAD_KEY_PASSWORD     its password (store and key use the same one)
+# The finished .aab is attached to the run as an artifact, ready to upload to Play Console.
+name: Play build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      EXPO_PUBLIC_API_BASE_URL: https://api.uncollos.site
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the signing secrets are there
+        env:
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          PASS: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASS" ]; then
+            echo "::error::Add the secrets UPLOAD_KEYSTORE_BASE64 and UPLOAD_KEY_PASSWORD first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install
+        run: npm ci
+
+      - name: Make the Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build and sign the bundle
+        env:
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          PASS: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          cd android
+          ./gradlew bundleRelease --no-daemon "-PreactNativeArchitectures=armeabi-v7a,arm64-v8a" \
+            "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/upload.jks" \
+            "-Pandroid.injected.signing.store.password=$PASS" \
+            "-Pandroid.injected.signing.key.alias=uncollos-upload" \
+            "-Pandroid.injected.signing.key.password=$PASS"
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Name it by version
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          mkdir -p ../../out
+          cp android/app/build/outputs/bundle/release/app-release.aab "../../out/uncollos-$VERSION-code$CODE.aab"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uncollos-play-bundle
+          path: out/*.aab
+          retention-days: 30
