@@ -56,7 +56,7 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [ ] UN-080 Release the memes version through Google Play (added 2026-12-25) !high
   Google Play payment and saving memes are native code, so Play must get a new version (0.2.0, code 2, runtime 6). The local build was STOPPED on Dwayne's word 2026-12-25: he wants people to update from the Play Store, not install anything by hand. Decide how the new version reaches Play: upload the .aab in Play Console, or have it sent to Play automatically (EAS Submit or the Play API with a service account). Then create the products meme_100 ... meme_1000 in Play Console.
 - [ ] UN-081 Commit and push the 2026-12-25 work (memes, glass menu, clean frames, migration 0029); auto mode blocked it, Dwayne to approve (added 2026-12-25) !high
-- [~] UN-083 Built 2026-12-25 at Dwayne's word ("go ahead and build it"), with no drawing first: draw it afterwards if he wants one. Migration 0030. Server 555+ tests pass; app tsc and lint clean. NOT seen on a phone, NOT pushed, NOT sent as an update. !high
+- [~] UN-083 Built 2026-12-25 at Dwayne's word ("go ahead and build it"), with no drawing first: draw it afterwards if he wants one. Migration 0030. Server 555+ tests pass; app tsc and lint clean. Pushed and sent as an over-the-air update 2026-12-26; NOT seen on a phone. !high
   - Home slider slides by itself every 5 seconds and waits while a finger is on it (RoomHero Slides).
   - Furniture: price may be empty, and the app then says "Asking price"; "Time to make" line; dashed note that every piece is made once ordered; "Start a chat to order" replaces Add to cart; wood-colour hint. Atelier Furniture: price optional, Time to make, "Add pieces from photos" (each photo becomes a piece, off, [Kind N] name).
   - Furniture photos are in apps/mobile/assets/funiture Products (House items 17, Lamps 118). They are NOT loaded yet: Dwayne (or staff) uploads them on Atelier > Furniture > Add pieces from photos after the deploy. Many look like other makers' photos (Pinterest or shops): use our own photos where we can.
@@ -98,6 +98,16 @@ What is already built is described in docs/architecture/2026-12-04-uncollos-buil
 - [ ] UN-021 Server job that makes the depth map for 3D-depth prints (added 2026-12-04) !med
 - [ ] UN-022 Photo-of-your-wall placement (works on every phone) (added 2026-12-04) !med
 - [ ] UN-023 Live AR spike on Android: find a wall, hang one frame (added 2026-12-04) !med
+- [x] UN-084 Ten Home looks, endless slider, website templates, outreach emails (built and live 2026-12-26, commit 3dc0082; migration 0032) (added 2026-12-26) !high
+  - From the approved drawing docs/artifacts/2026-12-26-uncollos-looks-slides-website.html. Home looks: Classic, Cards, Mosaic, Spotlight + Gallery wall, Ribbon, Magazine, Night, Festive, Bento; "Follow the clock and the calendar" (Lagos time: hours, weekend, seasons and drops) in Atelier > App Home page. Older apps get the nearest of their four.
+  - Slider never jumps back; each slide arrives as Slide, Fade, Slow zoom, Card toss, Reveal or Mixed, and can show only between two dates (+ Slide, slide strip in Atelier).
+  - Website templates (Classic, Gallery night, Loud studio, Desktop, Editorial, Bento) chosen in Atelier > Website (site/public/looks.css, looks.js).
+  - Atelier > Email: ready-made emails for businesses (event managers, venues, shops, furniture stores, offices, hotels, artists, follow-up) and customers; Send to up to 50 pasted addresses, {name} filled in, nothing sent while [brackets] remain, each address once. Five more notification kinds.
+  - Over-the-air update sent to runtime 5 phones (group f7f571b5). Not yet seen on a phone.
+- [ ] UN-085 Play build 0.2.0 (code 2, runtime 6: Google Play payment for memes, saving and sharing) (added 2026-12-26) !high
+  - Four tries on the PC failed: Java could not look up repo.maven.apache.org ("No such host is known"), not a code problem.
+  - Now on GitHub: workflow "Play build" (.github/workflows/android-play.yml, started by hand). Needs Dwayne to add the repository secrets UPLOAD_KEYSTORE_BASE64 (the upload .jks as base64) and UPLOAD_KEY_PASSWORD, then Run workflow; the .aab comes as the artifact uncollos-play-bundle, to upload in Play Console.
+- [ ] UN-086 Still asked, not built: voice-note alerts (needs an app change); a person's story in Users with every screen and tap (needs PostHog and Sentry accounts, privacy and data-safety update, a new build) (added 2026-12-26) !med
 
 ## Questions for Dwayne
 
