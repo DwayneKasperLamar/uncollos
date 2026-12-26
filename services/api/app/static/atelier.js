@@ -1626,6 +1626,23 @@
           el('span', { className: 'muted', textContent: `${p.category} · ${p.price ? naira(p.price) : 'Asking price'}${p.makeTime ? ` · ${p.makeTime} to make` : ''} · ${p.widthIn} × ${p.depthIn} × ${p.heightIn} in` }),
           el('div', { className: 'row' }, el('span', { className: 'badge', textContent: stock }), edit, del))));
   }
+  // One button for a whole kind: "Switch on all 5" while any is off, "Switch all off" when all are on.
+  function kindSwitch(kind) {
+    const mine = furn.items.filter((x) => x.category === kind), off = mine.filter((x) => !x.published).length;
+    const on = off > 0;
+    const b = el('button', { type: 'button', className: on ? 'small primary' : 'small', style: 'margin-left:auto', textContent: on ? `Switch on all ${off} in ${kind}` : `Switch all ${kind} off` });
+    b.addEventListener('click', async () => {
+      if (!on && !confirm(`Take all ${mine.length} ${kind} out of the app?`)) return;
+      b.disabled = true;
+      try {
+        const r = await api('/v1/atelier/furniture/switch-kind', json('POST', { category: kind, published: on }));
+        furn = { ...r.page, loaded: true };
+        say('fu-msg', on ? `${plural(r.changed, 'piece', 'pieces')} in ${kind} switched on: people see them in the app within a minute.${r.skipped ? ` ${plural(r.skipped, 'piece has', 'pieces have')} no picture and stayed off.` : ''}` : `${plural(r.changed, 'piece', 'pieces')} in ${kind} taken out of the app.`, 'good');
+        renderFurniture();
+      } catch (err) { say('fu-msg', err.message, 'bad'); b.disabled = false; }
+    });
+    return b;
+  }
   function renderFurniture() {
     $('fu-count').textContent = `${plural(furn.items.length, 'piece', 'pieces')}, ${furn.items.filter((x) => x.published).length} in the app.`;
     $('fu-kinds').replaceChildren(...[...new Set(['Chairs', 'Tables', 'Shelves', 'Beds', ...furn.items.map((x) => x.category)])].map((v) => el('option', { value: v })));
@@ -1636,7 +1653,7 @@
       const b = el('button', { type: 'button', className: 'chip', ariaPressed: String(k === fuKind), textContent: `${k || 'All'} · ${n}` });
       b.addEventListener('click', () => { fuKind = k; renderFurniture(); });
       return b;
-    }));
+    }), ...(fuKind ? [kindSwitch(fuKind)] : []));
     const shown = furn.items.filter((x) => !fuKind || x.category === fuKind);
     $('fu-list').replaceChildren(...(shown.length ? shown.map(renderPiece) : [el('p', { className: 'empty', textContent: 'No furniture yet. Add pieces from photos in Upload › Furniture, or one piece with the form.' })]));
   }
@@ -2728,54 +2745,112 @@
   document.addEventListener('click', (e) => { const k = e.target.closest('[data-upkind]'); if (k) setUpKind(k.dataset.upkind); });
 
   // ---- furniture: pick the kind (the folder), then the photos; each photo becomes a piece, switched off ----
-  let upfKind = '', upfFiles = [];
+  // upfQueue: [{ file, kind }]. A photo from a folder takes the folder's name as its kind; a loose photo takes the kind picked above.
+  let upfKind = '', upfQueue = [];
+  const upfExtra = new Set(JSON.parse(localStorage.getItem('upf-extra') || '[]'));  // kinds added here that have no piece yet
+  const cleanKind = (k) => String(k || '').trim().replace(/\s+/g, ' ').slice(0, 40);
   function drawUpfKinds() {
-    const kinds = [...new Set([...(furn.items || []).map((p) => p.category), 'Lamps', 'House items', ...(upfKind ? [upfKind] : [])])];
+    const have = (furn.items || []).map((p) => p.category);
+    const kinds = [...new Set([...have, 'Lamps', 'House items', ...upfExtra, ...upfQueue.map((q) => q.kind), ...(upfKind ? [upfKind] : [])])];
     $('upf-kinds').replaceChildren(...kinds.map((k) => {
-      const n = (furn.items || []).filter((p) => p.category === k).length;
+      const n = have.filter((c) => c === k).length;
       const b = el('button', { type: 'button', className: 'chip', ariaPressed: String(k === upfKind), textContent: n ? `${k} · ${n}` : k });
-      b.addEventListener('click', () => { upfKind = k; drawUpfKinds(); });
+      b.addEventListener('click', () => { upfKind = upfKind === k ? '' : k; drawUpfKinds(); });
       return b;
     }));
-    $('upf-into').textContent = upfKind ? `They go into Library › Furniture › ${upfKind}.` : 'Pick the kind first.';
-    $('upf-pick').disabled = !upfKind;
+    $('upf-into').textContent = upfKind ? `Loose photos go into Library › Furniture › ${upfKind}. Folders go by their own name.` : 'A folder names its own kind. For loose photos, pick a kind first.';
   }
-  $('upf-add').addEventListener('click', () => { const k = $('upf-new').value.trim().replace(/\s+/g, ' ').slice(0, 40); if (k) { upfKind = k; $('upf-new').value = ''; drawUpfKinds(); } });
-  function takeUpf(files) {
-    const ok = [...files].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type));
-    if (!upfKind) { say('upf-msg', 'Pick the kind of furniture first.', 'bad'); $('upf-review').hidden = false; return; }
-    upfFiles = [...upfFiles, ...ok];
-    $('upf-review').hidden = !upfFiles.length;
-    $('upf-title').textContent = `${plural(upfFiles.length, 'photo', 'photos')} for ${upfKind}`;
+  function addUpfKind() {
+    const k = cleanKind($('upf-new').value);
+    if (!k) return;
+    upfExtra.add(k); localStorage.setItem('upf-extra', JSON.stringify([...upfExtra]));
+    upfKind = k; $('upf-new').value = ''; drawUpfKinds();
+  }
+  $('upf-add').addEventListener('click', addUpfKind);
+  $('upf-new').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addUpfKind(); } });
+  // entries: [{ file, rel }] where rel is the path inside what was chosen, e.g. "funiture Products/Lamps/lamp1.jpg"
+  function takeUpf(entries) {
+    let skipped = 0, loose = 0;
+    for (const { file, rel } of entries) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { skipped += 1; continue; }
+      const parts = String(rel || file.name).split('/');
+      const kind = parts.length > 1 ? cleanKind(parts[parts.length - 2]) : upfKind;
+      if (!kind) { loose += 1; continue; }
+      upfQueue.push({ file, kind, url: URL.createObjectURL(file) });
+    }
+    drawUpfReview();
+    drawUpfKinds();
+    const notes = [loose ? `${plural(loose, 'loose photo was', 'loose photos were')} left out: pick a kind first, or choose their folder.` : '', skipped ? `${plural(skipped, 'file stays', 'files stay')} out: not a JPEG, PNG or WebP.` : ''].filter(Boolean).join(' ');
+    say('upf-msg', notes, notes ? 'bad' : '');
+    if (notes) $('upf-review').hidden = false;
+  }
+  function drawUpfReview() {
+    $('upf-review').hidden = !upfQueue.length;
+    const groups = new Map();
+    upfQueue.forEach((q) => { if (!groups.has(q.kind)) groups.set(q.kind, []); groups.get(q.kind).push(q); });
+    $('upf-title').textContent = upfQueue.length ? `${plural(upfQueue.length, 'photo', 'photos')} in ${plural(groups.size, 'kind', 'kinds')}` : 'Nothing chosen';
     $('upf-sub').textContent = 'Each one becomes a piece, switched off, with “Asking price”. Nothing is sent until you press Upload.';
-    say('upf-msg', '');
-    $('upf-preview').replaceChildren(...upfFiles.slice(0, 120).map((f) => el('img', { src: URL.createObjectURL(f), alt: f.name, title: f.name })));
+    $('upf-preview').replaceChildren(...[...groups].map(([kind, list]) => {
+      const drop = el('button', { type: 'button', className: 'small', textContent: 'Leave out' });
+      drop.addEventListener('click', () => { upfQueue = upfQueue.filter((q) => { if (q.kind === kind) URL.revokeObjectURL(q.url); return q.kind !== kind; }); drawUpfReview(); drawUpfKinds(); });
+      const more = list.length > 24 ? el('span', { className: 'muted', textContent: `+${list.length - 24} more` }) : '';
+      return el('div', { className: 'upf-group' },
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('b', { textContent: `${kind} · ${plural(list.length, 'photo', 'photos')}` }), drop),
+        el('div', { className: 'thumbs' }, ...list.slice(0, 24).map((q) => el('img', { src: q.url, alt: q.file.name, title: q.file.name })), more));
+    }));
   }
-  $('upf-pick').addEventListener('click', () => $('upf-files').click());
-  $('upf-files').addEventListener('change', (e) => { takeUpf(e.target.files); e.target.value = ''; });
+  $('upf-pick').addEventListener('click', () => { if (!upfKind) { say('upf-msg', 'Loose photos need a kind: pick one in step 2, or use Choose a folder.', 'bad'); $('upf-review').hidden = false; return; } $('upf-files').click(); });
+  $('upf-pickdir').addEventListener('click', () => $('upf-dir').click());
+  $('upf-files').addEventListener('change', (e) => { takeUpf([...e.target.files].map((f) => ({ file: f, rel: f.name }))); e.target.value = ''; });
+  $('upf-dir').addEventListener('change', (e) => { takeUpf([...e.target.files].map((f) => ({ file: f, rel: f.webkitRelativePath || f.name }))); e.target.value = ''; });
   const upfDrop = $('upf-drop');
   upfDrop.addEventListener('dragover', (e) => { e.preventDefault(); upfDrop.classList.add('over'); });
   upfDrop.addEventListener('dragleave', () => upfDrop.classList.remove('over'));
-  upfDrop.addEventListener('drop', (e) => { e.preventDefault(); upfDrop.classList.remove('over'); takeUpf(e.dataTransfer.files); });
-  $('upf-clear').addEventListener('click', () => { upfFiles = []; $('upf-review').hidden = true; $('upf-preview').replaceChildren(); });
+  upfDrop.addEventListener('drop', async (e) => {
+    e.preventDefault(); upfDrop.classList.remove('over');
+    // Dropped folders can only be read during this event, so take the entries before waiting for anything.
+    const entries = [...e.dataTransfer.items].map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+    const loose = [...e.dataTransfer.files];
+    const found = [];
+    const walk = async (entry, path) => {
+      if (entry.isFile) found.push({ file: await new Promise((res, rej) => entry.file(res, rej)), rel: path + entry.name });
+      else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        for (;;) { const batch = await new Promise((res, rej) => reader.readEntries(res, rej)); if (!batch.length) break; for (const child of batch) await walk(child, `${path}${entry.name}/`); }
+      }
+    };
+    try { for (const entry of entries) await walk(entry, ''); } catch { /* fall back to the plain file list */ }
+    takeUpf(found.length ? found : loose.map((f) => ({ file: f, rel: f.name })));
+  });
+  $('upf-clear').addEventListener('click', () => { upfQueue.forEach((q) => URL.revokeObjectURL(q.url)); upfQueue = []; say('upf-msg', ''); drawUpfReview(); drawUpfKinds(); });
   $('upf-send').addEventListener('click', async () => {
-    if (!upfFiles.length || !upfKind) return;
-    const files = upfFiles, kind = upfKind;
-    $('upf-send').disabled = true; $('upf-bar').hidden = false; $('upf-bar').max = files.length; $('upf-bar').value = 0;
-    let added = 0; const failed = [];
-    for (let i = 0; i < files.length; i += 20) {  // twenty at a time, so one slow batch never times out
-      say('upf-msg', `Sending to Cloudinary… ${Math.min(i + 20, files.length)} of ${files.length}`);
-      const form = new FormData();
-      files.slice(i, i + 20).forEach((f) => form.append('files', f));
-      form.append('category', kind);
-      try { const r = await api('/v1/atelier/furniture/from-photos', { method: 'POST', body: form }); added += r.added; failed.push(...r.failed); furn = { ...r.page, loaded: true }; }
-      catch (err) { failed.push(`${files.slice(i, i + 20).length} photos: ${err.message}`); }
-      $('upf-bar').value = Math.min(i + 20, files.length);
+    if (!upfQueue.length) return;
+    const queue = upfQueue, total = queue.length;
+    const groups = new Map();
+    queue.forEach((q) => { if (!groups.has(q.kind)) groups.set(q.kind, []); groups.get(q.kind).push(q.file); });
+    $('upf-send').disabled = true; $('upf-clear').disabled = true; $('upf-bar').hidden = false; $('upf-bar').max = total; $('upf-bar').value = 0;
+    let added = 0, done = 0; const failed = [], into = [];
+    for (const [kind, files] of groups) {
+      let mine = 0;
+      for (let i = 0; i < files.length; i += 20) {  // twenty at a time, so one slow batch never times out
+        say('upf-msg', `Sending ${kind} to Cloudinary… ${done + Math.min(20, files.length - i)} of ${total}`);
+        const form = new FormData();
+        files.slice(i, i + 20).forEach((f) => form.append('files', f));
+        form.append('category', kind);
+        try { const r = await api('/v1/atelier/furniture/from-photos', { method: 'POST', body: form }); added += r.added; mine += r.added; failed.push(...r.failed); furn = { ...r.page, loaded: true }; }
+        catch (err) { failed.push(`${kind}, ${plural(files.slice(i, i + 20).length, 'photo', 'photos')}: ${err.message}`); }
+        done += files.slice(i, i + 20).length;
+        $('upf-bar').value = done;
+      }
+      if (mine) { into.push(`${kind} ${mine}`); upfExtra.delete(kind); }
     }
-    $('upf-send').disabled = false; $('upf-bar').hidden = true;
-    upfFiles = []; $('upf-preview').replaceChildren();
-    say('upf-msg', `${plural(added, 'piece', 'pieces')} added to Library › Furniture › ${kind}, switched off.${failed.length ? ` Not added: ${failed.join('; ')}` : ' Next: fill each one in (Products › Furniture) and switch it on.'}`, failed.length ? 'bad' : 'good');
+    localStorage.setItem('upf-extra', JSON.stringify([...upfExtra]));
+    queue.forEach((q) => URL.revokeObjectURL(q.url));
+    upfQueue = [];
+    $('upf-send').disabled = false; $('upf-clear').disabled = false; $('upf-bar').hidden = true;
+    drawUpfReview(); $('upf-review').hidden = false;
     $('upf-title').textContent = 'Uploaded';
+    say('upf-msg', `${plural(added, 'piece', 'pieces')} added, switched off${into.length ? ` (${into.join(', ')})` : ''}.${failed.length ? ` Not added: ${failed.join('; ')}` : ' Next: Products › Furniture, fill them in and switch them on (one by one, or “Switch on all” for a kind).'}`, failed.length ? 'bad' : 'good');
     drawUpfKinds();
   });
 

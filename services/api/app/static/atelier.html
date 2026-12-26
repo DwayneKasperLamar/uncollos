@@ -252,6 +252,8 @@
   .folder.off .front, .folder.off .back, .folder.off .tab, .folder.off .step-up { filter:grayscale(.85); }
   .folder.new { border:2px dashed var(--muted); background:transparent; color:var(--ink); display:grid; place-items:center; align-content:center; gap:4px; }
   .folder.new b.plus { font-size:30px; line-height:1; }
+  .upf-group { display:grid; gap:8px; padding:12px 0; border-top:1px solid var(--line); }
+  .upf-group:first-child { border-top:0; padding-top:4px; }
   .factions { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:26px; }
 
   /* ===== Home looks: small phone pictures of each look ===== */
@@ -452,23 +454,23 @@
       </div>
 
       <div id="up-furniture" hidden>
-        <div class="step"><i>2</i><b>Which kind of furniture?</b><span class="muted">Each kind is a folder in Library › Furniture.</span></div>
+        <div class="step"><i>2</i><b>Which kind of furniture?</b><span class="muted">Each kind is a folder in Library › Furniture. Uploading a folder? Its name is the kind, so you can skip this.</span></div>
         <div class="card" style="display:grid;gap:12px">
           <div class="row" id="upf-kinds"></div>
-          <div class="row"><input type="text" id="upf-new" maxlength="40" placeholder="Or a new kind, e.g. Chairs" style="max-width:280px"><button type="button" class="small" id="upf-add">Use this kind</button></div>
+          <div class="row"><input type="text" id="upf-new" maxlength="40" placeholder="Add a kind, e.g. Chairs" style="max-width:280px"><button type="button" class="small" id="upf-add">Add kind</button></div>
         </div>
-        <div class="step"><i>3</i><b>Choose the photos</b><span class="muted" id="upf-into"></span></div>
+        <div class="step"><i>3</i><b>Choose photos or folders</b><span class="muted" id="upf-into"></span></div>
         <div class="two even">
           <div class="card">
-            <div class="drop" id="upf-drop" tabindex="0"><b>Drop photos here</b><br><span class="muted">JPEG, PNG or WebP. Each photo becomes one piece.</span>
-              <div class="row"><button type="button" id="upf-pick" class="primary">Choose photos</button></div></div>
-            <input id="upf-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+            <div class="drop" id="upf-drop" tabindex="0"><b>Drop photos or folders here</b><br><span class="muted">JPEG, PNG or WebP. Each photo becomes one piece. A folder called Lamps goes into Lamps; a folder of folders makes one kind per folder.</span>
+              <div class="row"><button type="button" id="upf-pick">Choose photos</button><button type="button" id="upf-pickdir" class="primary">Choose a folder</button></div></div>
+            <input id="upf-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><input id="upf-dir" type="file" webkitdirectory multiple hidden>
           </div>
           <div class="card guide">
             <ol class="howto">
-              <li><b>Pick the kind</b><span>Above. It becomes the folder.</span></li>
-              <li><b>Choose the photos</b><span>Each photo becomes one piece, switched off, named like [Lamps 4], with “Asking price”.</span></li>
-              <li><b>Fill in each piece</b><span>Products › Furniture: the real name, size, wood and time to make. Then switch it on.</span></li>
+              <li><b>Pick the kind, or choose a folder</b><span>A kind picked above is for loose photos. A folder brings its own name: Lamps, House items...</span></li>
+              <li><b>Check, then Upload</b><span>Each photo becomes one piece, switched off, named like [Lamps 4], with “Asking price”.</span></li>
+              <li><b>Fill in each piece</b><span>Products › Furniture: the real name, size, wood and time to make. Then switch it on, one by one or a whole kind with “Switch on all”.</span></li>
             </ol>
           </div>
         </div>
@@ -477,7 +479,7 @@
             <div class="row"><button type="button" id="upf-clear">Clear</button><button type="button" id="upf-send" class="primary">Upload</button></div></div>
           <progress id="upf-bar" value="0" max="1" hidden></progress>
           <p id="upf-msg" class="muted" role="status"></p>
-          <div class="thumbs" id="upf-preview"></div>
+          <div id="upf-preview" style="display:grid"></div>
         </div>
       </div>
 
@@ -869,7 +871,7 @@
             <div class="row"><button class="primary" id="fu-save">Save</button></div>
           </div>
         </div>
-        <div><div class="row" id="fu-kindbar" style="margin-bottom:12px"></div><div id="fu-list"></div></div>
+        <div><div class="row" id="fu-kindbar" style="margin-bottom:12px;align-items:center"></div><div id="fu-list"></div></div>
       </div>
       <div class="about"><b>About this page</b>Furniture sold in the app. A piece needs a picture before it can be switched on. Sizes are in inches: width, depth, height. A paid order takes a piece out of stock by itself; made-to-order pieces never run out. Delivery costs the same as for art, as set in Shipping.</div>
     </section>

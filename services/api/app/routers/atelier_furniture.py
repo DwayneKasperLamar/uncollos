@@ -141,6 +141,34 @@ def switch_furniture(furniture_id: str, body: Switch) -> Page:
     return list_furniture()
 
 
+class KindSwitch(Camel):
+    category: str = Field(min_length=1, max_length=40)
+    published: bool
+
+
+class KindSwitched(Camel):
+    changed: int
+    skipped: int  # switching on: pieces with no picture stay off
+    page: Page
+
+
+@router.post("/furniture/switch-kind")
+def switch_kind(body: KindSwitch) -> KindSwitched:
+    """Every piece of one kind (Lamps, House items...) on or off at once. A piece with no picture is never switched on."""
+    _need()
+    kind = " ".join(body.category.split())
+    rows = db.select("furniture", {"select": "id,published", "category": f"eq.{kind}", "limit": "1000"})
+    todo = [r["id"] for r in rows if r["published"] != body.published]
+    skipped = 0
+    if body.published and todo:
+        with_pictures = furniture.pictures_for(todo)
+        skipped = sum(1 for i in todo if not with_pictures.get(i))
+        todo = [i for i in todo if with_pictures.get(i)]
+    for start in range(0, len(todo), 100):  # keep each address short
+        db.update("furniture", {"id": f"in.({','.join(todo[start:start + 100])})"}, {"published": body.published})
+    return KindSwitched(changed=len(todo), skipped=skipped, page=list_furniture())
+
+
 @router.delete("/furniture/{furniture_id}", dependencies=[Depends(require_super)])
 def delete_furniture(furniture_id: str) -> Page:
     _row(furniture_id)

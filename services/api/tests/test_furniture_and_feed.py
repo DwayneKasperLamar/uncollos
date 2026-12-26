@@ -145,3 +145,19 @@ def test_pieces_from_photos_start_switched_off_with_asking_price(world, monkeypa
     assert res.json()["added"] == 2 and sorted(p["name"] for p in made) == ["[Lamps 1]", "[Lamps 2]"]
     assert all(p["price"] == 0 and not p["published"] and p["madeToOrder"] for p in made)
     assert client.get("/v1/furniture").json() == []  # nothing shows until staff fill one in and switch it on
+
+
+def test_a_whole_kind_switches_on_at_once_but_never_a_piece_without_a_picture(world):
+    lamps = [add(category="Lamps") for _ in range(3)]
+    picture(world, lamps[0])
+    picture(world, lamps[1])
+    chair = add(category="Chairs")
+    picture(world, chair)
+    res = client.post("/v1/atelier/furniture/switch-kind", json={"category": "Lamps", "published": True}, headers=STAFF)
+    assert res.status_code == 200, res.text
+    assert res.json()["changed"] == 2 and res.json()["skipped"] == 1
+    on = {p["id"] for p in res.json()["page"]["items"] if p["published"]}
+    assert on == {lamps[0], lamps[1]}  # the chair and the lamp with no picture stay off
+    off = client.post("/v1/atelier/furniture/switch-kind", json={"category": "Lamps", "published": False}, headers=STAFF)
+    assert off.json()["changed"] == 2 and not any(p["published"] for p in off.json()["page"]["items"])
+    assert client.post("/v1/atelier/furniture/switch-kind", json={"category": "Lamps", "published": True}).status_code == 404  # hidden from anyone not staff
