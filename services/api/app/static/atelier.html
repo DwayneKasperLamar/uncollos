@@ -175,6 +175,104 @@
     .float a, .float button { padding:9px 10px; font-size:12.5px; } .float .count { display:none; }
     .toolbar { grid-template-columns: 1fr; }
   }
+
+  /* ===== organised shell (2026-12-26): sidebar in groups that shrinks to icons and opens when the mouse comes near ===== */
+  :root { --pop-yellow:#FFC83D; --pop-blue:#3D8BF2; --pop-orange:#FF9F1C; --pop-lilac:#CDB8EC; --pop-green:#4CCB8A; --pop-coral:#F2645A; --pop-ink:#111113; }
+  .ico { width:20px; height:20px; flex:none; display:inline-block; }
+  .ico svg { width:100%; height:100%; display:block; }
+  #side-nav { display:grid; gap:2px; }
+  .ng-head { width:100%; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; border:0; background:transparent; color:var(--ink); font-weight:700; font-size:14px; text-align:left; text-decoration:none; cursor:pointer; white-space:nowrap; backdrop-filter:none; -webkit-backdrop-filter:none; position:relative; }
+  .ng-head:hover { background:var(--hover); }
+  .ng-head .chev { margin-left:auto; color:var(--muted); transition:transform .15s; font-size:11px; }
+  .ng.open > .ng-head .chev { transform:rotate(90deg); }
+  .ng-head[aria-current=page], .ng.here > .ng-head { background:var(--current); }
+  .ng-head .flag { position:absolute; left:30px; top:8px; width:8px; height:8px; border-radius:50%; background:var(--accent); display:none; }
+  .ng:has(.ng-links em:not(:empty):not(.side-count)) > .ng-head .flag { display:block; }
+  .ng-links { display:none; padding:2px 0 6px 32px; }
+  .ng.open .ng-links { display:grid; gap:1px; }
+  .ng-links a { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 12px; border-radius:10px; color:var(--ink); text-decoration:none; font-weight:600; font-size:13.5px; white-space:nowrap; }
+  .ng-links a:hover { background:var(--hover); } .ng-links a[aria-current=page] { background:var(--current); font-weight:800; }
+  .ng-links em, .more em { font-style:normal; font-size:11px; font-weight:700; padding:1px 8px; border-radius:999px; background:var(--accent); color:var(--on-accent); } .ng-links em:empty, .more em:empty { display:none; }
+  @media (min-width: 900px) {
+    #app:not([hidden]) { display:block; padding-left:76px; }
+    #side { position:fixed; top:0; left:0; bottom:0; z-index:45; width:76px; height:auto; overflow-x:hidden; padding:18px 14px; transition:width .2s ease, box-shadow .2s ease; white-space:nowrap; }
+    #side:hover, #side:focus-within { width:272px; box-shadow:16px 0 48px var(--glass-shadow); }
+    #side:not(:hover):not(:focus-within) .ng-links { display:none; }
+    #side:not(:hover):not(:focus-within) .chev, #side:not(:hover):not(:focus-within) .me { visibility:hidden; }
+    #side .brand { padding:0 6px 16px; overflow:hidden; }
+    #side .ng-head > span:not(.ico), #side .brand { transition:opacity .15s; }
+    #side:not(:hover):not(:focus-within) .ng-head > span:not(.ico) { opacity:0; }
+    #side:not(:hover):not(:focus-within) .brand { font-size:0; }
+    #side:not(:hover):not(:focus-within) .brand .dot { margin-left:6px; }
+  }
+  /* the phone menu, in the same groups */
+  .more h4 { margin:10px 12px 2px; font-size:10.5px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+  .more h4:first-child { margin-top:4px; }
+
+  /* ===== steps, choices and short guides ===== */
+  .step { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 12px; }
+  .step i { font-style:normal; width:26px; height:26px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:inline-grid; place-items:center; font-weight:800; font-size:13px; flex:none; }
+  .step b { font-size:16px; }
+  .kinds { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:22px; }
+  .kinds button { display:grid; gap:3px; justify-items:start; text-align:left; padding:16px; border-radius:18px; background:var(--card); border:1.5px solid var(--line); backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .kinds button:hover { border-color:var(--muted); }
+  .kinds button[aria-pressed=true] { border-color:var(--accent); background:var(--glass-accent); }
+  .kinds button > span:not(.k-ico) { font-weight:500; color:var(--muted); font-size:12px; }
+  .k-ico { width:38px; height:38px; border-radius:12px; background:var(--soft); display:grid; place-items:center; margin-bottom:8px; }
+  .guide { background:transparent; border:1.5px dashed var(--line); }
+  .howto { margin:0; padding:0; list-style:none; counter-reset:h; display:grid; gap:14px; }
+  .howto li { counter-increment:h; display:grid; grid-template-columns:30px 1fr; column-gap:10px; }
+  .howto li::before { content:counter(h); grid-row:span 2; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--line); display:grid; place-items:center; font-size:12px; font-weight:800; color:var(--muted); }
+  .howto span { color:var(--muted); font-size:12.5px; }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; }
+  .thumbs img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; background:var(--soft); display:block; }
+  .hint { border:1.5px dashed var(--line); border-radius:12px; padding:10px 14px; color:var(--muted); margin-bottom:14px; } .hint a { color:var(--ink); font-weight:700; }
+  .btnlink { display:inline-block; padding:9px 16px; border-radius:999px; background:var(--glass-accent); border:1px solid var(--glass-accent-line); color:var(--ink); font-weight:700; text-decoration:none; }
+  .chip { padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:var(--card); font-size:13px; font-weight:700; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .chip[aria-pressed=true] { background:var(--glass-accent); border-color:var(--glass-accent-line); }
+  .crumbs { display:flex; gap:4px; align-items:center; flex-wrap:wrap; margin:-8px 0 16px; font-size:13px; color:var(--muted); }
+  .crumbs button { border:0; background:transparent; padding:4px 8px; font-size:13px; color:var(--ink); backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .crumbs button:hover { background:var(--hover); } .crumbs b { padding:4px 8px; }
+
+  /* ===== folders, like the app's meme folders ===== */
+  .folders { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:28px 20px; padding-top:10px; }
+  .fwrap { display:grid; gap:8px; align-content:start; }
+  .folder { position:relative; width:100%; aspect-ratio:1 / .86; padding:0; border:0; background:none; cursor:pointer; text-align:left; color:var(--pop-ink); backdrop-filter:none; -webkit-backdrop-filter:none; border-radius:16px; }
+  .folder .tab, .folder .back { position:absolute; background:var(--fc); border-radius:14px; }
+  .folder .tab { left:0; top:9%; width:44%; height:22%; }
+  .folder .back { left:0; right:0; top:18%; bottom:18%; }
+  .folder .tab::after, .folder .back::after { content:""; position:absolute; inset:0; border-radius:inherit; background:#000; opacity:.16; }
+  .folder .peek { position:absolute; width:36%; height:48%; border-radius:10px; border:2px solid #fff; object-fit:cover; background:var(--soft); transform:rotate(var(--r)); transition:transform .28s cubic-bezier(.3,1.6,.5,1); }
+  .folder:hover .peek, .folder:focus-visible .peek { transform:translateY(-16px) rotate(var(--r)); }
+  .folder .front { position:absolute; left:0; right:0; top:46%; bottom:0; border-radius:16px; border-top-right-radius:0; background:var(--fc); padding:12px 14px; display:flex; flex-direction:column; justify-content:flex-end; gap:1px; box-shadow:0 8px 20px rgba(0,0,0,.18); }
+  .folder .step-up { position:absolute; left:46%; right:0; top:39%; height:16%; background:var(--fc); border-radius:14px 16px 0 0; }
+  .folder .front b { font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .folder .front span { font-size:12px; font-weight:600; opacity:.72; }
+  .folder .tag { position:absolute; right:12px; bottom:12px; background:#fff; color:var(--pop-ink); border-radius:999px; padding:2px 9px; font-size:11px; font-weight:800; }
+  .folder.off .front, .folder.off .back, .folder.off .tab, .folder.off .step-up { filter:grayscale(.85); }
+  .folder.new { border:2px dashed var(--muted); background:transparent; color:var(--ink); display:grid; place-items:center; align-content:center; gap:4px; }
+  .folder.new b.plus { font-size:30px; line-height:1; }
+  .factions { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:26px; }
+
+  /* ===== Home looks: small phone pictures of each look ===== */
+  .looks { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px; }
+  .look { display:grid; gap:8px; padding:10px; border-radius:18px; background:var(--bg); border:2px solid var(--line); cursor:pointer; text-align:left; backdrop-filter:none; -webkit-backdrop-filter:none; color:var(--ink); }
+  .look:hover { border-color:var(--muted); } .look[aria-pressed=true] { border-color:var(--accent); background:var(--glass-accent); }
+  .look small { font-weight:500; color:var(--muted); font-size:11.5px; line-height:1.35; }
+  .phone { aspect-ratio:9 / 17; border-radius:20px; background:var(--card); border:3px solid var(--line); overflow:hidden; padding:9px 7px; display:flex; flex-direction:column; gap:5px; position:relative; }
+  .phone i { display:block; border-radius:6px; background:var(--soft); flex:none; }
+  .phone .r { display:flex; gap:4px; flex:none; }
+  .phone .navpill { position:absolute; left:18%; right:18%; bottom:6px; height:9px; border-radius:9px; background:var(--line); }
+
+  /* ===== phones: two folders and two upload cards a row, header on one line ===== */
+  @media (max-width: 640px) {
+    .folders { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 12px; }
+    .folder .tag { right:8px; bottom:8px; }
+    .kinds { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+    .kinds button { padding:12px; } .kinds button > span:not(.k-ico) { font-size:11.5px; }
+    .looks { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .top .who button { white-space:nowrap; } .top .who .muted { display:none; }
+  }
 </style>
 </head>
 <body data-supabase-url="__SUPABASE_URL__" data-supabase-key="__SUPABASE_ANON_KEY__">
@@ -198,38 +296,7 @@
 <div id="app" hidden>
   <aside id="side" aria-label="Sections">
     <div class="brand"><i class="dot"></i>Uncollos <span>Atelier</span></div>
-    <a class="side-link" href="#overview" data-view="overview">Overview</a>
-    <a class="side-link" href="#homepage" data-view="homepage">Home page</a>
-    <a class="side-link" href="#website" data-view="website">Website</a>
-    <a class="side-link" href="#upload" data-view="upload">Upload</a>
-    <a class="side-link" href="#library" data-view="library">Library <em class="side-count"></em></a>
-    <a class="side-link" href="#categories" data-view="categories">Categories</a>
-    <a class="side-link" href="#furniture" data-view="furniture">Furniture</a>
-    <a class="side-link" href="#3d" data-view="3d">3D test</a>
-    <div class="side-group">Selling</div>
-    <a class="side-link" href="#prices" data-view="prices">Prices and sizes</a>
-    <a class="side-link" href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
-    <a class="side-link" href="#frames" data-view="frames">Frames</a>
-    <a class="side-link" href="#shipping" data-view="shipping">Shipping</a>
-    <div class="side-group">Shop window</div>
-    <a class="side-link" href="#events" data-view="events">Events</a>
-    <a class="side-link" href="#memes" data-view="memes">Memes</a>
-    <a class="side-link" href="#videos" data-view="videos">Videos</a>
-    <div class="side-group">Marketing</div>
-    <a class="side-link" href="#messages" data-view="messages">Messages <em class="side-messages"></em></a>
-    <a class="side-link" href="#email" data-view="email">Email</a>
-    <a class="side-link" href="#studio" data-view="studio">AI studio</a>
-    <a class="side-link" href="#notifications" data-view="notifications">Notifications</a>
-    <div class="side-group">Stores</div>
-    <a class="side-link" href="#stores" data-view="stores">Stores <em class="side-stores"></em></a>
-    <a class="side-link" href="#albumsales" data-view="albumsales">Album sales <em class="side-albums"></em></a>
-    <div class="side-group">People</div>
-    <a class="side-link" href="#users" data-view="users">Users</a>
-    <a class="side-link" href="#logs" data-view="logs">Logs</a>
-    <div class="side-group">Business</div>
-    <a class="side-link" href="#orders" data-view="orders">Orders</a>
-    <a class="side-link" href="#creators" data-view="creators">Creators <em class="side-creators"></em></a>
-    <a class="side-link" href="#claims" data-view="claims">Claims <em class="side-claims"></em></a>
+    <nav id="side-nav" aria-label="Sections"></nav>
     <div class="me"><span class="muted" id="who-side"></span><button id="theme-side" class="small theme-btn" type="button" aria-label="Colours: follows your computer. Press to change.">Theme: Auto</button><button id="signout-side" class="small">Sign out</button></div>
   </aside>
   <div>
@@ -285,7 +352,7 @@
       <div class="pagehead"><div><h1>Home page</h1><span class="muted">Top of the list is the top of the app's Home. A new block starts switched off.</span></div></div>
       <p id="hm-banner" class="bad" role="alert" hidden></p>
       <div class="card" style="margin-bottom:14px;display:grid;gap:10px">
-        <div class="row" style="justify-content:space-between"><b>Look</b><span class="muted" id="lk-now"></span></div>
+        <div class="row" style="justify-content:space-between"><div><b style="font-size:16px">Look</b><div class="muted">How the top of the app's Home is laid out. Click a phone to choose it, then Save look.</div></div><span class="badge" id="lk-now"></span></div>
         <div class="row" style="gap:14px;flex-wrap:wrap">
           <label><input type="radio" name="lk-mode" value="fixed"> Always one look</label>
           <label><input type="radio" name="lk-mode" value="daily"> Take turns, a new one each day</label>
@@ -308,7 +375,17 @@
 
     <!-- Upload -->
     <section id="view-upload" hidden>
-      <div class="pagehead"><div><h1>Upload</h1><span class="muted">Choose a folder. Each folder becomes a category, and every picture is named and saved in one go.</span></div></div>
+      <div class="pagehead"><div><h1>Upload</h1><span class="muted">Three steps: what it is, which folder it goes in, then the files.</span></div></div>
+      <div class="step"><i>1</i><b>What are you uploading?</b></div>
+      <div class="kinds" id="up-kinds" role="group" aria-label="What are you uploading?">
+        <button type="button" data-upkind="art" aria-pressed="true"><span class="k-ico" data-icon="image"></span><b>Art pieces</b><span>Pictures we sell as framed prints</span></button>
+        <button type="button" data-upkind="furniture" aria-pressed="false"><span class="k-ico" data-icon="chair"></span><b>Furniture</b><span>Photos of pieces we make to order</span></button>
+        <button type="button" data-upkind="memes" aria-pressed="false"><span class="k-ico" data-icon="smile"></span><b>Memes</b><span>Pictures sold in the app's Memes tab</span></button>
+        <button type="button" data-upkind="video" aria-pressed="false"><span class="k-ico" data-icon="film"></span><b>Video</b><span>Films for Home and the website</span></button>
+      </div>
+
+      <div id="up-art">
+      <div class="step"><i>2</i><b>Into which folder?</b><span class="muted">Choose a folder from your computer: its name becomes the art folder (Abstract, Nature…). Loose pictures go into the folder you pick below.</span></div>
       <div class="two">
         <div class="stack">
           <div class="card">
@@ -354,7 +431,15 @@
           </div>
         </div>
         <div>
-          <div class="card" id="review-empty"><h2>Your pictures will appear here</h2><p class="muted" style="margin:0">Choose a folder on the left. Every picture becomes a row: you can type a title, switch Framed or Name with AI for it, then press Upload. Nothing is sent until you do.</p></div>
+          <div class="card guide" id="review-empty">
+            <div class="step" style="margin:0 0 12px"><i>3</i><b>Check, then upload</b></div>
+            <ol class="howto">
+              <li><b>Choose a folder or pictures</b><span>On the left. Nothing is sent yet.</span></li>
+              <li><b>Check each picture here</b><span>Each one shows here as a row: fix its title, tick Framed if the frame is in the picture, tick Name with AI.</span></li>
+              <li><b>Press Upload</b><span>They go into Library › Art pieces, in their folder.</span></li>
+              <li><b>Give them a price</b><span>Products › Prices and sizes. A picture shows in the app once it has a price.</span></li>
+            </ol>
+          </div>
           <div class="card" id="review" hidden>
             <div class="pagehead" style="margin-bottom:8px"><div><h2 style="margin:0" id="review-title"></h2><span class="muted" id="review-sub"></span></div>
               <div class="row"><button id="clear">Clear</button><button id="stop" hidden>Stop</button><button id="retry" hidden>Retry the failed</button><button id="upload" class="primary">Upload</button></div></div>
@@ -364,7 +449,74 @@
           </div>
         </div>
       </div>
-      <div class="about"><b>About this page</b>This is where art goes into Uncollos, the app that sells framed art. Choose a folder: each folder becomes a category (a shelf in the app). A picture appears in the app only when it is switched on and has a price; new pictures start at the starting price of each size you have priced. "Already framed" tells the app the frame is part of the picture, so it never adds a second one. "Name with AI" gives each picture a short title while it uploads. A picture that fails stays in the list with the reason in red, and Retry sends only those.</div>
+      </div>
+
+      <div id="up-furniture" hidden>
+        <div class="step"><i>2</i><b>Which kind of furniture?</b><span class="muted">Each kind is a folder in Library › Furniture.</span></div>
+        <div class="card" style="display:grid;gap:12px">
+          <div class="row" id="upf-kinds"></div>
+          <div class="row"><input type="text" id="upf-new" maxlength="40" placeholder="Or a new kind, e.g. Chairs" style="max-width:280px"><button type="button" class="small" id="upf-add">Use this kind</button></div>
+        </div>
+        <div class="step"><i>3</i><b>Choose the photos</b><span class="muted" id="upf-into"></span></div>
+        <div class="two even">
+          <div class="card">
+            <div class="drop" id="upf-drop" tabindex="0"><b>Drop photos here</b><br><span class="muted">JPEG, PNG or WebP. Each photo becomes one piece.</span>
+              <div class="row"><button type="button" id="upf-pick" class="primary">Choose photos</button></div></div>
+            <input id="upf-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          </div>
+          <div class="card guide">
+            <ol class="howto">
+              <li><b>Pick the kind</b><span>Above. It becomes the folder.</span></li>
+              <li><b>Choose the photos</b><span>Each photo becomes one piece, switched off, named like [Lamps 4], with “Asking price”.</span></li>
+              <li><b>Fill in each piece</b><span>Products › Furniture: the real name, size, wood and time to make. Then switch it on.</span></li>
+            </ol>
+          </div>
+        </div>
+        <div class="card" id="upf-review" hidden style="margin-top:14px">
+          <div class="pagehead" style="margin-bottom:8px"><div><h2 style="margin:0" id="upf-title"></h2><span class="muted" id="upf-sub"></span></div>
+            <div class="row"><button type="button" id="upf-clear">Clear</button><button type="button" id="upf-send" class="primary">Upload</button></div></div>
+          <progress id="upf-bar" value="0" max="1" hidden></progress>
+          <p id="upf-msg" class="muted" role="status"></p>
+          <div class="thumbs" id="upf-preview"></div>
+        </div>
+      </div>
+
+      <div id="up-memes" hidden>
+        <div class="step"><i>2</i><b>Which kind of meme, and what price?</b><span class="muted">The kind is a folder in Library › Memes.</span></div>
+        <div class="card cols">
+          <div><label for="upm-cat">Kind</label><input type="text" id="upm-cat" maxlength="60" placeholder="e.g. Funny" list="upm-cats"><datalist id="upm-cats"></datalist></div>
+          <div><label for="upm-price">Price of each</label><select id="upm-price"><option value="100">₦100</option><option value="200" selected>₦200</option><option value="300">₦300</option><option value="500">₦500</option><option value="1000">₦1,000</option></select></div>
+        </div>
+        <div class="step"><i>3</i><b>Choose the pictures</b></div>
+        <div class="two even">
+          <div class="card"><div class="drop"><b>Choose meme pictures</b><br><span class="muted">JPEG, PNG, WebP or GIF, up to 15 MB each. Each picture becomes one meme, named from its file name.</span>
+            <div class="row"><button type="button" id="upm-pick" class="primary">Choose pictures</button></div></div>
+            <input id="upm-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></div>
+          <div class="card guide"><ol class="howto">
+            <li><b>The clean file stays private</b><span>Only people who bought it can save it.</span></li>
+            <li><b>The shop shows a small copy</b><span>With “uncollos” written faintly across it.</span></li>
+            <li><b>Make packs</b><span>In Products › Memes, tick memes and make a pack.</span></li>
+          </ol></div>
+        </div>
+        <p id="upm-msg" class="muted" role="status"></p>
+      </div>
+
+      <div id="up-video" hidden>
+        <div class="step"><i>2</i><b>Where does the film go?</b></div>
+        <div class="card guide" style="display:grid;gap:10px">
+          <p style="margin:0">Films play on the app's Home and on uncollos.site. They upload straight to Cloudinary from your browser, because films are big, on the Videos page.</p>
+          <div class="row"><a class="btnlink" href="#videos">Open Videos and upload a film</a></div>
+        </div>
+      </div>
+
+      <div class="about"><b>About this page</b>Everything new goes into Uncollos from here, in three steps: what it is, which folder, then the files. Art pieces: each folder becomes a category (a shelf in the app). Furniture: each kind (Lamps, House items...) becomes a folder, and every photo becomes one piece with "Asking price" that you finish in Products › Furniture. Memes: give a folder name and a price from ₦100 to ₦1,000. Video opens the Videos page. An art picture appears in the app only when it is switched on and has a price; new pictures start at the starting price of each size you have priced. "Already framed" tells the app the frame is part of the picture, so it never adds a second one. "Name with AI" gives each picture a short title while it uploads. A picture that fails stays in the list with the reason in red, and Retry sends only those.</div>
+    </section>
+
+    <!-- Products -->
+    <section id="view-products" hidden>
+      <div class="pagehead"><div><h1>Products</h1><span class="muted">Everything Uncollos sells, each in its own folder.</span></div></div>
+      <div class="folders" id="pr-folders"></div>
+      <div class="about"><b>About this page</b>Products are the things people buy: furniture, frames and memes, plus the prices of the art sizes. Open a folder to work on it. Art pictures themselves live in the Library.</div>
     </section>
 
     <!-- Library -->
@@ -384,7 +536,9 @@
         <p id="plain-msg" class="muted" role="status" style="min-height:18px;margin:8px 0"></p>
         <div id="plain-list" style="max-height:340px;overflow:auto"></div>
       </div>
-      <div id="folders"><div class="fgrid" id="foldergrid"></div></div>
+      <nav class="crumbs" id="lib-crumbs" aria-label="Where you are"></nav>
+      <div id="folders"><div class="folders" id="foldergrid"></div></div>
+      <div id="lib-furn" hidden></div>
       <div id="lib-inside" hidden>
       <div class="toolbar">
         <input id="q" type="search" placeholder="Search by name or tag" aria-label="Search">
@@ -412,7 +566,7 @@
       <p class="empty" id="lib-empty" hidden>Nothing matches.</p>
       </div>
       <p class="muted" id="lib-msg" role="status"></p>
-      <div class="about"><b>About this page</b>The Library is folders: one for each category, showing what has been uploaded, whether it is switched on, and how many pictures still wait for a price. Press "Add a folder" to upload the next one. Open a folder to see its pictures. Click a title to rename it and press Enter to save. Tick rows to name, price, move, show or hide several at once. Click anywhere else on a row to open its panel: its own price for each size, whether it is already framed, its tags. A picture without a price is not in the app. Nothing here is ever deleted: hide a picture instead.</div>
+      <div class="about"><b>About this page</b>Everything uploaded, in folders. Art pieces holds one folder per art category (Abstract, Nature…): open one to see its pictures, rename them, tick several to price, move, show or hide them, or click a row for its own panel. Furniture holds one folder per kind (Lamps, House items…): open a piece to fill in its details. Memes opens Products › Memes. A picture without a price is not in the app. Nothing here is ever deleted by accident: hide a picture instead.</div>
     </section>
 
     <!-- Categories -->
@@ -695,14 +849,7 @@
       <div class="pagehead"><div><h1>Furniture</h1><span class="muted" id="fu-count"></span></div><button class="small" id="fu-new">New piece</button></div>
       <p id="fu-banner" class="bad" role="alert" hidden></p>
       <p id="fu-msg" class="muted" role="status" style="min-height:18px;margin:0 2px 10px"></p>
-      <div class="card" style="margin-bottom:14px;display:grid;gap:8px">
-        <b>Add pieces from photos</b>
-        <div class="row" style="flex-wrap:wrap;gap:10px">
-          <label>Kind <input type="text" id="fu-bulk-kind" maxlength="40" placeholder="e.g. Lamps"></label>
-          <label class="muted">Photos (each one becomes a piece)<input type="file" id="fu-bulk-files" accept="image/jpeg,image/png,image/webp" multiple></label>
-        </div>
-        <span class="muted">Each photo becomes one piece, switched off, named like [Lamps 4], with no price (the app says "Asking price") and a size to fill in. Open each one, write the real name, size, wood and time to make, then switch it on.</span>
-      </div>
+      <div class="hint">To add many pieces from photos at once, use <a href="#upload" data-upkind="furniture">Upload › Furniture</a>.</div>
       <div id="fu-body" class="two">
         <div class="card"><h2 id="fu-form-title">Add a piece</h2>
           <div style="display:grid;gap:10px">
@@ -722,7 +869,7 @@
             <div class="row"><button class="primary" id="fu-save">Save</button></div>
           </div>
         </div>
-        <div id="fu-list"></div>
+        <div><div class="row" id="fu-kindbar" style="margin-bottom:12px"></div><div id="fu-list"></div></div>
       </div>
       <div class="about"><b>About this page</b>Furniture sold in the app. A piece needs a picture before it can be switched on. Sizes are in inches: width, depth, height. A paid order takes a piece out of stock by itself; made-to-order pieces never run out. Delivery costs the same as for art, as set in Shipping.</div>
     </section>
@@ -850,35 +997,12 @@
   <div id="sheet" hidden><div class="sheet-bar"><b id="sheet-title"></b><span class="muted">Open one code on your phone before printing a whole batch.</span><button class="primary" id="sheet-print">Print</button><button id="sheet-close">Close</button></div><div id="sheet-grid"></div></div>
 
   </div>
-  <div class="more" id="more" hidden>
-    <a href="#homepage" data-view="homepage">Home page</a>
-    <a href="#website" data-view="website">Website</a>
-    <a href="#messages" data-view="messages">Messages <em class="side-messages"></em></a>
-    <a href="#furniture" data-view="furniture">Furniture</a>
-    <a href="#3d" data-view="3d">3D test</a>
-    <a href="#prices" data-view="prices">Prices and sizes</a>
-    <a href="#unpriced" data-view="unpriced">Unpriced <em class="side-unpriced"></em></a>
-    <a href="#frames" data-view="frames">Frames</a>
-    <a href="#shipping" data-view="shipping">Shipping</a>
-    <a href="#events" data-view="events">Events</a>
-    <a href="#memes" data-view="memes">Memes</a>
-    <a href="#videos" data-view="videos">Videos</a>
-    <a href="#email" data-view="email">Email</a>
-    <a href="#studio" data-view="studio">AI studio</a>
-    <a href="#notifications" data-view="notifications">Notifications</a>
-    <a href="#users" data-view="users">Users</a>
-    <a href="#orders" data-view="orders">Orders</a>
-    <a href="#stores" data-view="stores">Stores <em class="side-stores"></em></a>
-    <a href="#albumsales" data-view="albumsales">Album sales <em class="side-albums"></em></a>
-    <a href="#logs" data-view="logs">Logs</a>
-    <a href="#creators" data-view="creators">Creators <em class="side-creators"></em></a>
-    <a href="#claims" data-view="claims">Claims <em class="side-claims"></em></a>
-  </div>
+  <div class="more" id="more" hidden></div>
   <nav class="float" id="nav" aria-label="Sections">
     <a href="#overview" data-view="overview">Overview</a>
     <a href="#upload" data-view="upload">Upload</a>
     <a href="#library" data-view="library">Library <span class="count side-count"></span></a>
-    <a href="#categories" data-view="categories">Categories</a>
+    <a href="#products" data-view="products">Products</a>
     <button type="button" id="more-btn" aria-expanded="false" aria-controls="more">More</button>
   </nav>
 </div>

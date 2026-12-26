@@ -5,7 +5,7 @@
   const body = document.body;
   const SUPABASE = body.dataset.supabaseUrl, ANON = body.dataset.supabaseKey;
   const SESSION_KEY = 'uncollos.atelier.session';
-  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'creators', 'claims', 'memes', 'albumsales', 'logs', 'studio'];
+  const VIEWS = ['overview', 'homepage', 'website', 'messages', 'upload', 'library', 'categories', 'prices', 'unpriced', 'frames', 'shipping', 'events', 'videos', 'furniture', '3d', 'orders', 'users', 'email', 'notifications', 'stores', 'creators', 'claims', 'memes', 'albumsales', 'logs', 'studio', 'products'];
   const PAGE = 200, SHOW_STEP = 120;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -15,6 +15,66 @@
   };
   const json = (method, data) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+
+  // ================= the menu: one list, drawn as the sidebar (computer) and the More menu (phone) =================
+  // Icons are fixed drawings written here (never text from the server), so they are put in as SVG markup.
+  const ICONS = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    box: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+    window: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 20V9"/>',
+    cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/>',
+    megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6a8 8 0 0 1 0 12"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+    cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+    chair: '<path d="M6 10V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5"/><path d="M4 10h16v5H4z"/><path d="M6 15v5M18 15v5"/>',
+    smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14a5 5 0 0 0 8 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    frame: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="10" height="10"/>',
+    tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  };
+  function icon(name, size = 20) {
+    const box = el('span', { className: 'ico', style: `width:${size}px;height:${size}px` });
+    box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+    return box;
+  }
+  const NAV = [
+    { label: 'Overview', icon: 'grid', view: 'overview' },
+    { label: 'Content', icon: 'folder', links: [['upload', 'Upload'], ['library', 'Library', 'side-count'], ['categories', 'Art folders']] },
+    { label: 'Products', icon: 'box', links: [['products', 'All products'], ['furniture', 'Furniture'], ['frames', 'Frames'], ['memes', 'Memes'], ['prices', 'Prices and sizes'], ['unpriced', 'Unpriced', 'side-unpriced']] },
+    { label: 'Shop window', icon: 'window', links: [['homepage', 'App Home page'], ['website', 'Website'], ['events', 'Events'], ['videos', 'Videos']] },
+    { label: 'Sales', icon: 'cart', links: [['orders', 'Orders'], ['shipping', 'Shipping'], ['stores', 'Partner stores', 'side-stores'], ['albumsales', 'Album sales', 'side-albums']] },
+    { label: 'Marketing', icon: 'megaphone', links: [['messages', 'Messages', 'side-messages'], ['email', 'Email'], ['studio', 'AI studio'], ['notifications', 'Notifications']] },
+    { label: 'People', icon: 'users', links: [['users', 'Users'], ['creators', 'Creators', 'side-creators'], ['claims', 'Claims', 'side-claims'], ['logs', 'Logs']] },
+    { label: 'Tools', icon: 'cog', links: [['3d', '3D test']] },
+  ];
+  const navLink = ([view, label, count]) => el('a', { href: `#${view}` }, el('span', { textContent: label }), ...(count ? [el('em', { className: count })] : []));
+  (function drawMenus() {
+    const side = $('side-nav'), phone = $('more');
+    NAV.forEach((g) => {
+      if (g.view) {
+        const a = el('a', { className: 'ng-head', href: `#${g.view}` }, icon(g.icon), el('span', { textContent: g.label }));
+        a.dataset.view = g.view; side.append(a); return;
+      }
+      const head = el('button', { type: 'button', className: 'ng-head', ariaExpanded: 'false' }, icon(g.icon), el('span', { textContent: g.label }), el('i', { className: 'flag' }), el('span', { className: 'chev', textContent: '›' }));
+      const links = el('div', { className: 'ng-links' }, ...g.links.map((l) => { const a = navLink(l); a.dataset.view = l[0]; return a; }));
+      const group = el('div', { className: 'ng' }, head, links);
+      head.addEventListener('click', () => { const open = !group.classList.contains('open'); group.classList.toggle('open', open); head.setAttribute('aria-expanded', String(open)); });
+      side.append(group);
+      phone.append(el('h4', { textContent: g.label }), ...g.links.filter(([v]) => !['upload', 'library', 'products'].includes(v)).map((l) => { const a = navLink(l); a.dataset.view = l[0]; return a; }));
+    });
+  })();
+  /** Opens the group the page belongs to (and closes the others), so the menu stays short. */
+  function markNav(view) {
+    document.querySelectorAll('#side-nav .ng').forEach((g) => {
+      const here = !!g.querySelector(`[data-view="${view}"]`);
+      g.classList.toggle('here', here); g.classList.toggle('open', here);
+      g.querySelector('.ng-head').setAttribute('aria-expanded', String(here));
+    });
+    if ($('side').contains(document.activeElement)) document.activeElement.blur();  // let the sidebar fold away once the mouse leaves
+  }
 
   // Light or dark: follows the computer until someone presses the Theme button; the choice is kept in this browser.
   const THEME_KEY = 'uncollos.atelier.theme', THEMES = ['auto', 'light', 'dark'];
@@ -123,6 +183,8 @@
     VIEWS.forEach((n) => { $(`view-${n}`).hidden = n !== v; });
     closeMore(); if (typeof closePanel === 'function') closePanel();
     document.querySelectorAll('[data-view]').forEach((a) => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    markNav(v);
+    if (v === 'products') showProducts();
     if (v === 'upload') showAi();
     if (v === 'homepage') showHome();
     if (v === 'website') showWebsite();
@@ -215,12 +277,14 @@
     $('bulk-count').textContent = `${selected.size} selected`;
   }
   // The Library opens on folders (one per category). Opening a folder, or following a link such as "Show them", shows pictures.
-  let libInside = false;
+  // Levels: root (Art pieces, Furniture, Memes) > art (one folder per category) > inside a category; root > furniture (one folder per kind) > fkind.
+  let libInside = false, libLevel = 'root', libKind = '';
   function openFolderView(catId, status) {
-    $('f-cat').value = catId || ''; $('q').value = ''; $('f-status').value = status || ''; libShown = SHOW_STEP; libInside = true; renderLibrary(); location.hash = 'library';
+    $('f-cat').value = catId || ''; $('q').value = ''; $('f-status').value = status || ''; libShown = SHOW_STEP; libInside = true; libLevel = 'art'; renderLibrary(); location.hash = 'library';
   }
+  function goLib(level, kind) { libInside = false; libLevel = level; libKind = kind || ''; selected.clear(); closePanel(); renderLibrary(); location.hash = 'library'; window.scrollTo(0, 0); }
   function closeFolders() {
-    libInside = false; selected.clear(); $('f-cat').value = ''; $('q').value = ''; $('f-status').value = ''; libShown = SHOW_STEP; closePanel(); renderLibrary();
+    libInside = false; libLevel = 'root'; selected.clear(); $('f-cat').value = ''; $('q').value = ''; $('f-status').value = ''; libShown = SHOW_STEP; closePanel(); renderLibrary();
   }
   document.querySelectorAll('[data-view="library"]').forEach((a) => a.addEventListener('click', closeFolders));
   $('lib-back').addEventListener('click', closeFolders);
@@ -229,39 +293,36 @@
   function renderFolders() {
     const by = new Map(categories.map((c) => [c.id, { all: 0, unpriced: 0, needs: 0, covers: [] }]));
     items.forEach((a) => { const f = by.get(a.categoryId); if (!f) return; f.all++; if (a.kind === 'print' && a.priced === false) f.unpriced++; if (a.needsName) f.needs++; if (a.imageUrl && f.covers.length < 4) f.covers.push(a.imageUrl); });
-    $('lib-title').textContent = 'Library';
+    $('lib-title').textContent = 'Art pieces';
     $('lib-count').textContent = `${plural(categories.length, 'folder', 'folders')} · ${plural(items.length, 'picture', 'pictures')}`;
-    const cards = categories.map((c) => {
+    const cards = categories.map((c, i) => {
       const f = by.get(c.id), on = c.isPublished !== false;
-      const cover = el('div', { className: 'fcover' }, ...Array.from({ length: 4 }, (_, i) => (f.covers[i] ? el('img', { src: small(f.covers[i]), alt: '', loading: 'lazy', decoding: 'async' }) : el('i'))));
       const flip = el('input', { type: 'checkbox', checked: on, role: 'switch', ariaLabel: `Published: ${c.name}` });
-      flip.addEventListener('click', (e) => e.stopPropagation());
       flip.addEventListener('change', async () => {
         const want = flip.checked; flip.disabled = true;
         try { Object.assign(c, await api(`/v1/atelier/categories/${c.id}`, json('PATCH', { is_published: want }))); renderStats(); renderCategories(); renderLibrary(); renderQueue(); }
         catch (e) { flip.checked = !want; flip.disabled = false; $('lib-msg').className = 'bad'; $('lib-msg').textContent = e.message; }
       });
-      const badges = el('div', { className: 'row', style: 'min-height:20px' },
-        ...(on ? [] : [el('span', { className: 'badge new', textContent: 'Not published' })]),
-        ...(f.unpriced ? [el('span', { className: 'badge live', textContent: f.unpriced === f.all ? 'all unpriced' : `${f.unpriced} unpriced` })] : []),
-        ...(f.needs ? [el('span', { className: 'badge', textContent: `${f.needs} to name` })] : []));
-      const del = el('button', { type: 'button', className: 'small', textContent: 'Delete', style: 'color:var(--bad);justify-self:start' });
-      del.addEventListener('click', (e) => { e.stopPropagation(); deleteFolder(c, (t, k) => { $('lib-msg').className = k; $('lib-msg').textContent = t; }); });
-      del.addEventListener('keydown', (e) => e.stopPropagation());
-      const card = el('div', { className: `fcard${on ? '' : ' off'}`, role: 'button', tabIndex: 0, ariaLabel: `Open the folder ${c.name}` }, cover,
-        el('div', { className: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, el('b', { textContent: c.name, style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }), el('label', { className: 'switch', title: on ? 'In the app' : 'Not in the app' }, flip)),
-        el('span', { className: 'muted', textContent: plural(f.all, 'picture', 'pictures') }), badges, del);
-      card.addEventListener('click', () => openFolderView(c.id, ''));
-      card.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); openFolderView(c.id, ''); } });
-      return card;
+      const del = el('button', { type: 'button', className: 'small', textContent: 'Delete', style: 'color:var(--bad)' });
+      del.addEventListener('click', () => deleteFolder(c, (t, k) => { $('lib-msg').className = k; $('lib-msg').textContent = t; }));
+      const notes = [on ? '' : 'not published', f.unpriced ? (f.unpriced === f.all ? 'all unpriced' : `${f.unpriced} unpriced`) : '', f.needs ? `${f.needs} to name` : ''].filter(Boolean).join(' · ');
+      return el('div', { className: 'fwrap' },
+        folderEl({ title: c.name, sub: plural(f.all, 'picture', 'pictures'), covers: f.covers.map(small), index: i, off: !on, tag: f.unpriced ? `${f.unpriced} no price` : '', onOpen: () => openFolderView(c.id, '') }),
+        el('div', { className: 'factions' }, el('label', { className: 'switch', title: on ? 'In the app' : 'Not in the app' }, flip, el('span', { className: 'muted', textContent: notes || 'In the app' })), del));
     });
-    const add = el('button', { type: 'button', className: 'fcard fadd', style: 'border-radius:16px' }, el('b', { className: 'plus', textContent: '+' }), el('b', { textContent: 'Add a folder' }), el('span', { className: 'muted', textContent: 'Opens Upload' }));
-    add.addEventListener('click', () => { location.hash = 'upload'; });
-    $('foldergrid').replaceChildren(...cards, add);
+    const add = el('button', { type: 'button', className: 'folder new' }, el('b', { className: 'plus', textContent: '+' }), el('b', { textContent: 'New art folder' }), el('span', { className: 'muted', textContent: 'Opens Upload' }));
+    add.addEventListener('click', () => { setUpKind('art'); location.hash = 'upload'; });
+    $('foldergrid').replaceChildren(...cards, el('div', { className: 'fwrap' }, add));
   }
   function renderLibrary() {
-    $('folders').hidden = libInside; $('lib-inside').hidden = !libInside; $('lib-back').hidden = !libInside; $('lib-seg').hidden = !libInside;
-    if (!libInside) { $('lib-add').hidden = true; renderFolders(); return; }
+    $('folders').hidden = libInside || libLevel === 'fkind'; $('lib-inside').hidden = !libInside; $('lib-furn').hidden = libInside || libLevel !== 'fkind';
+    $('lib-back').hidden = true; $('lib-seg').hidden = !libInside; $('plain-open').hidden = !(libInside || libLevel === 'art');
+    drawCrumbs();
+    if (!libInside) {
+      $('lib-add').hidden = true;
+      if (libLevel === 'art') renderFolders(); else if (libLevel === 'furniture') renderFurnKinds(); else if (libLevel === 'fkind') renderFurnPieces(); else renderLibRoot();
+      return;
+    }
     const folder = categories.find((c) => c.id === $('f-cat').value);
     $('lib-title').textContent = folder ? folder.name : 'Library'; $('lib-add').hidden = !folder;
     const list = filtered(), shown = list.slice(0, libShown);
@@ -1501,22 +1562,8 @@
   });
 
   // ================= furniture =================
-  let furn = { ready: true, items: [] }, editing = null;
-  $('fu-bulk-files').addEventListener('change', async (e) => {
-    const files = [...e.target.files]; e.target.value = '';
-    if (!files.length) return;
-    const kind = $('fu-bulk-kind').value.trim() || 'Other';
-    let added = 0; const failed = [];
-    for (let i = 0; i < files.length; i += 20) {  // twenty at a time, so one slow batch never times out
-      say('fu-msg', `Adding pieces from photos… ${Math.min(i + 20, files.length)} of ${files.length}`);
-      const form = new FormData();
-      files.slice(i, i + 20).forEach((f) => form.append('files', f));
-      form.append('category', kind);
-      try { const r = await api('/v1/atelier/furniture/from-photos', { method: 'POST', body: form }); added += r.added; failed.push(...r.failed); furn = r.page; renderFurniture(); }
-      catch (err) { failed.push(`${files.slice(i, i + 20).length} photos: ${err.message}`); }
-    }
-    say('fu-msg', `${plural(added, 'piece', 'pieces')} added, switched off.${failed.length ? ` Not added: ${failed.join('; ')}` : ' Fill in each one, then switch it on.'}`, failed.length ? 'bad' : 'good');
-  });  // editing: the id of the piece in the form, or null for a new one
+  let furn = { ready: true, items: [] }, editing = null, furnOpenId = null, fuKind = '';
+  // editing: the id of the piece in the form, or null for a new one
   const fuPiece = () => furn.items.find((x) => x.id === editing);
   const colourRow = (c = { name: '', hex: '#8a6544' }) => {
     const name = el('input', { type: 'text', value: c.name, maxLength: 30, placeholder: 'e.g. Oak', ariaLabel: 'Colour name' });
@@ -1582,14 +1629,25 @@
   function renderFurniture() {
     $('fu-count').textContent = `${plural(furn.items.length, 'piece', 'pieces')}, ${furn.items.filter((x) => x.published).length} in the app.`;
     $('fu-kinds').replaceChildren(...[...new Set(['Chairs', 'Tables', 'Shelves', 'Beds', ...furn.items.map((x) => x.category)])].map((v) => el('option', { value: v })));
-    $('fu-list').replaceChildren(...(furn.items.length ? furn.items.map(renderPiece) : [el('p', { className: 'empty', textContent: 'No furniture yet. Add the first piece with the form.' })]));
+    const kinds = [...new Set(furn.items.map((x) => x.category))];
+    if (fuKind && !kinds.includes(fuKind)) fuKind = '';
+    $('fu-kindbar').replaceChildren(...['', ...kinds].map((k) => {
+      const n = k ? furn.items.filter((x) => x.category === k).length : furn.items.length;
+      const b = el('button', { type: 'button', className: 'chip', ariaPressed: String(k === fuKind), textContent: `${k || 'All'} · ${n}` });
+      b.addEventListener('click', () => { fuKind = k; renderFurniture(); });
+      return b;
+    }));
+    const shown = furn.items.filter((x) => !fuKind || x.category === fuKind);
+    $('fu-list').replaceChildren(...(shown.length ? shown.map(renderPiece) : [el('p', { className: 'empty', textContent: 'No furniture yet. Add pieces from photos in Upload › Furniture, or one piece with the form.' })]));
   }
   async function showFurniture() {
     $('fu-banner').hidden = true; $('fu-body').hidden = false; $('fu-msg').textContent = '';
     try {
       furn = await api('/v1/atelier/furniture');
       if (!furn.ready) throw new Error('Furniture is being set up: reload in a minute.');
+      furn.loaded = true;
       renderFurniture(); if (editing && !fuPiece()) fillForm(null);
+      if (furnOpenId) { const p = furn.items.find((x) => x.id === furnOpenId); furnOpenId = null; if (p) { fillForm(p); $('fu-form-title').scrollIntoView({ block: 'start' }); } }
     } catch (e) { $('fu-banner').hidden = false; $('fu-banner').textContent = e.message; $('fu-body').hidden = true; }
   }
   $('fu-new').addEventListener('click', () => { fillForm(null); $('fu-name').focus(); });
@@ -2032,22 +2090,63 @@
     $('hm-state').textContent = on ? "The app's Home is your switched-on blocks, top to bottom." : 'No block is showing yet, so the app builds Home by itself.';
     $('hm-list').replaceChildren(...hm.blocks.map((b, i) => hmRow(b, i, b.kind === 'all' ? 0 : movable)));
   }
-  // ---- the look: which Home template the app shows ----
+  // ---- the look: which Home template the app shows, each drawn as a small phone so staff see it before choosing ----
   let look = null;
+  const LOOK_WORDS = {
+    classic: ['Classic', 'Room photos sliding at the top, events, then rows of new art.'],
+    cards: ['Cards', 'Big flat colour cards stacked: hello, events, new art, albums, furniture.'],
+    mosaic: ['Mosaic', 'A two-column wall of photos, stacked albums and notes.'],
+    spotlight: ['Spotlight', 'One large piece at a time that you swipe, with albums and events on top.'],
+  };
+  const bx = (style, ...kids) => el('div', { style }, ...kids);
+  function miniPhone(key) {
+    const line = (w, c = 'var(--line)', h = 5) => bx(`height:${h}px;width:${w};border-radius:4px;background:${c};flex:none`);
+    const pic = (h, c = 'var(--soft)', extra = '') => bx(`height:${h};border-radius:8px;background:${c};flex:none;${extra}`);
+    const row = (...kids) => bx('display:flex;gap:4px;flex:none', ...kids);
+    const top = row(bx('width:10px;height:10px;border-radius:50%;background:var(--accent)'), line('40%', 'var(--line)', 6));
+    let parts;
+    if (key === 'cards') {
+      parts = [top,
+        bx('background:var(--soft);border-radius:9px;padding:6px;display:grid;gap:3px', line('50%'), line('85%', 'var(--muted)', 6), line('65%', 'var(--muted)', 6)),
+        bx('background:var(--pop-coral);border-radius:9px;height:16px'),
+        bx('background:var(--pop-yellow);border-radius:9px;padding:5px;display:grid;gap:4px', line('30%', 'rgba(0,0,0,.3)'), row(pic('26px', '#fff', 'flex:1'), pic('26px', '#fff', 'flex:1'), pic('26px', '#fff', 'flex:1'))),
+        bx('background:var(--pop-green);border-radius:9px;padding:5px;display:grid;gap:3px', bx('height:10px;border-radius:6px;background:var(--pop-cream, #F6EBC8)'), bx('height:10px;border-radius:6px;background:#F6EBC8')),
+        bx('background:var(--pop-blue);border-radius:9px;height:30px')];
+    } else if (key === 'mosaic') {
+      const col = (...kids) => bx('flex:1;display:grid;gap:4px;align-content:start', ...kids);
+      parts = [top, bx('align-self:center;width:52%;height:9px;border-radius:9px;background:var(--pop-green);box-shadow:0 0 8px var(--pop-green);flex:none'),
+        row(col(pic('38px', 'var(--line)', 'transform:rotate(-5deg)'), bx('height:26px;border-radius:8px;background:var(--card);border:1px solid var(--line)'), pic('44px')),
+          col(pic('30px'), bx('height:34px;border-radius:8px;background:var(--pop-green)'), pic('40px', 'var(--line)')))];
+    } else if (key === 'spotlight') {
+      parts = [top, row(bx('flex:1;height:12px;border-radius:6px;border:1px solid var(--line)'), bx('flex:1;height:12px;border-radius:6px;border:1px solid var(--line)')),
+        line('45%', 'var(--muted)', 6),
+        row(bx('width:9%;height:92px;border-radius:8px;background:var(--soft);opacity:.6'),
+          bx('flex:1;height:100px;border-radius:12px;background:var(--line);position:relative;overflow:hidden', bx('position:absolute;left:0;right:0;bottom:0;height:24px;background:rgba(11,11,12,.62)'), bx('position:absolute;top:5px;left:5px;width:10px;height:10px;border-radius:50%;background:rgba(11,11,12,.62)')),
+          bx('width:9%;height:92px;border-radius:8px;background:var(--soft);opacity:.6'))];
+    } else {
+      parts = [top, bx('height:10px;border-radius:8px;border:1px solid var(--line);flex:none'), pic('64px', 'var(--line)'), bx('height:12px;border-radius:6px;background:var(--accent);flex:none'),
+        line('35%', 'var(--muted)'), row(pic('34px', 'var(--soft)', 'flex:1'), pic('34px', 'var(--soft)', 'flex:1'), pic('34px', 'var(--soft)', 'flex:1')), row(pic('30px', 'var(--soft)', 'flex:1'), pic('30px', 'var(--soft)', 'flex:1'))];
+    }
+    return el('div', { className: 'phone', ariaHidden: 'true' }, ...parts, el('span', { className: 'navpill' }));
+  }
   function renderLook() {
     if (!look) return;
     const mode = look.look.mode;
     document.querySelectorAll('input[name="lk-mode"]').forEach((r) => { r.checked = r.value === mode; });
-    $('lk-now').textContent = `Showing today: ${look.templates[look.showingNow].split(':')[0]}`;
-    $('lk-list').replaceChildren(...Object.entries(look.templates).map(([key, words]) => {
-      const pick = mode === 'fixed'
-        ? el('input', { type: 'radio', name: 'lk-one', value: key, checked: look.look.template === key })
-        : el('input', { type: 'checkbox', value: key, checked: look.look.turns.includes(key) });
-      pick.addEventListener('change', () => {
+    $('lk-now').textContent = `Showing today: ${(LOOK_WORDS[look.showingNow] || [look.showingNow])[0]}`;
+    $('lk-list').className = 'looks';
+    $('lk-list').removeAttribute('style');
+    $('lk-list').replaceChildren(...Object.keys(look.templates).map((key) => {
+      const on = mode === 'fixed' ? look.look.template === key : look.look.turns.includes(key);
+      const [name, words] = LOOK_WORDS[key] || [key, look.templates[key]];
+      const card = el('button', { type: 'button', className: 'look', ariaPressed: String(on), ariaLabel: `${name}: ${words}` }, miniPhone(key),
+        el('b', { textContent: `${name}${on ? (mode === 'fixed' ? ' · chosen' : ' · in turn') : ''}` }), el('small', { textContent: words }));
+      card.addEventListener('click', () => {
         if (mode === 'fixed') look.look.template = key;
-        else look.look.turns = pick.checked ? [...look.look.turns, key] : look.look.turns.filter((t) => t !== key);
+        else look.look.turns = look.look.turns.includes(key) ? look.look.turns.filter((t) => t !== key) : [...look.look.turns, key];
+        renderLook();
       });
-      return el('label', { className: 'row' }, pick, el('span', { textContent: words }));
+      return card;
     }));
   }
   document.querySelectorAll('input[name="lk-mode"]').forEach((r) => r.addEventListener('change', () => { if (look) { look.look.mode = r.value; renderLook(); } }));
@@ -2357,7 +2456,7 @@
   }
   async function showMemes() {
     say('mm-msg', '');
-    try { memeList = await api('/v1/atelier/memes'); renderMemes(); }
+    try { memeList = { ...(await api('/v1/atelier/memes')), loaded: true }; renderMemes(); }
     catch (e) { $('mm-list').replaceChildren(); $('mm-count').textContent = ''; complain('mm-msg')(e); }
   }
   tabsOf('memes', (t) => { memeTab = t; renderMemes(); });
@@ -2511,6 +2610,192 @@
       };
       rec.start(); btn.textContent = 'Stop and add words'; say(msg, 'Listening… press Stop when you are done.');
     });
+  });
+
+  // ================= folders: the Library, Products and Upload share one look (colour folders like the app's meme folders) =================
+  const FOLDER_COLOURS = ['--pop-yellow', '--pop-blue', '--pop-orange', '--pop-lilac', '--pop-green', '--pop-coral'];
+  const PEEKS = [{ l: 10, t: 6, r: -11 }, { l: 32, t: 0, r: -2 }, { l: 54, t: 7, r: 10 }];
+  /** One folder. Covers peek out of the top and hop up when the mouse is on it. */
+  function folderEl({ title, sub, covers = [], index = 0, colour, off, tag, iconName, onOpen }) {
+    const fc = `var(${colour || FOLDER_COLOURS[index % FOLDER_COLOURS.length]})`;
+    const shown = covers.slice(0, 3), spots = shown.length === 1 ? [PEEKS[1]] : shown.length === 2 ? [PEEKS[0], PEEKS[2]] : PEEKS;
+    const front = el('span', { className: 'front' }, ...(iconName && !shown.length ? [el('span', { style: 'position:absolute;top:12px;left:14px;opacity:.8' }, icon(iconName, 24))] : []),
+      el('b', { textContent: title }), el('span', { textContent: sub || '' }), ...(tag ? [el('em', { className: 'tag', textContent: tag })] : []));
+    const f = el('button', { type: 'button', className: `folder${off ? ' off' : ''}`, ariaLabel: `Open ${title}${sub ? `, ${sub}` : ''}` },
+      el('span', { className: 'tab' }), el('span', { className: 'back' }),
+      ...shown.map((u, i) => el('img', { className: 'peek', src: u, alt: '', decoding: 'async', style: `left:${spots[i].l}%;top:${spots[i].t}%;--r:${spots[i].r}deg` })),
+      el('span', { className: 'step-up' }), front);
+    f.style.setProperty('--fc', fc);
+    f.addEventListener('click', onOpen);
+    return f;
+  }
+  function drawCrumbs() {
+    const trail = [['Library', () => goLib('root')]];
+    if (libLevel === 'art' || libInside) trail.push(['Art pieces', () => goLib('art')]);
+    if (libInside) { const c = categories.find((x) => x.id === $('f-cat').value); trail.push([c ? c.name : 'All pictures', null]); }
+    if (libLevel === 'furniture' || libLevel === 'fkind') trail.push(['Furniture', () => goLib('furniture')]);
+    if (libLevel === 'fkind') trail.push([libKind, null]);
+    const parts = [];
+    trail.forEach(([label, go], i) => {
+      if (i) parts.push(el('span', { textContent: '›' }));
+      if (go && i < trail.length - 1) { const b = el('button', { type: 'button', textContent: label }); b.addEventListener('click', go); parts.push(b); } else parts.push(el('b', { textContent: label }));
+    });
+    $('lib-crumbs').replaceChildren(...(trail.length > 1 ? parts : []));
+  }
+  const furnCovers = (list) => list.flatMap((p) => (p.pictures[0] ? [small(p.pictures[0].imageUrl)] : [])).slice(0, 3);
+  let libFurnLoading = false, libMemesLoading = false;
+  function needFurniture(then) {
+    if (furn.loaded || libFurnLoading) return;
+    libFurnLoading = true;
+    api('/v1/atelier/furniture').then((r) => { furn = { ...r, loaded: true }; }).catch(() => { furn = { ...furn, loaded: true }; }).finally(() => { libFurnLoading = false; then(); });
+  }
+  function needMemes(then) {
+    if (memeList.loaded || libMemesLoading) return;
+    libMemesLoading = true;
+    api('/v1/atelier/memes').then((r) => { memeList = { ...r, loaded: true }; }).catch(() => { memeList = { ...memeList, loaded: true }; }).finally(() => { libMemesLoading = false; then(); });
+  }
+  function renderLibRoot() {
+    needFurniture(renderLibrary); needMemes(renderLibrary);
+    $('lib-title').textContent = 'Library';
+    $('lib-count').textContent = 'Everything uploaded, in folders. Open one.';
+    const artCovers = items.filter((a) => a.imageUrl).slice(0, 3).map((a) => small(a.imageUrl));
+    const memes = memeList.memes || [];
+    $('foldergrid').replaceChildren(
+      el('div', { className: 'fwrap' }, folderEl({ title: 'Art pieces', sub: `${plural(categories.length, 'folder', 'folders')} · ${plural(items.length, 'picture', 'pictures')}`, covers: artCovers, colour: '--pop-yellow', iconName: 'image', onOpen: () => goLib('art') })),
+      el('div', { className: 'fwrap' }, folderEl({ title: 'Furniture', sub: furn.loaded ? `${plural(new Set(furn.items.map((p) => p.category)).size, 'kind', 'kinds')} · ${plural(furn.items.length, 'piece', 'pieces')}` : 'Opening…', covers: furn.loaded ? furnCovers(furn.items) : [], colour: '--pop-blue', iconName: 'chair', onOpen: () => goLib('furniture') })),
+      el('div', { className: 'fwrap' }, folderEl({ title: 'Memes', sub: memeList.loaded ? `${plural(memes.length, 'meme', 'memes')} · ${plural((memeList.packs || []).length, 'pack', 'packs')}` : 'Opening…', covers: memes.slice(0, 3).map((m) => m.previewUrl), colour: '--pop-lilac', iconName: 'smile', onOpen: () => { location.hash = 'memes'; } })));
+  }
+  function furnKinds() {
+    const by = new Map();
+    (furn.items || []).forEach((p) => { if (!by.has(p.category)) by.set(p.category, []); by.get(p.category).push(p); });
+    return [...by.entries()].sort((a, b) => b[1].length - a[1].length);
+  }
+  function renderFurnKinds() {
+    needFurniture(renderLibrary);
+    $('lib-title').textContent = 'Furniture';
+    const kinds = furnKinds();
+    $('lib-count').textContent = furn.loaded ? `${plural(kinds.length, 'kind', 'kinds')} · ${plural(furn.items.length, 'piece', 'pieces')}` : 'Opening…';
+    const add = el('button', { type: 'button', className: 'folder new' }, el('b', { className: 'plus', textContent: '+' }), el('b', { textContent: 'Add furniture' }), el('span', { className: 'muted', textContent: 'Opens Upload › Furniture' }));
+    add.addEventListener('click', () => { setUpKind('furniture'); location.hash = 'upload'; });
+    $('foldergrid').replaceChildren(...kinds.map(([kind, list], i) => el('div', { className: 'fwrap' },
+      folderEl({ title: kind, sub: `${plural(list.length, 'piece', 'pieces')} · ${list.filter((p) => p.published).length} in the app`, covers: furnCovers(list), index: i + 1, tag: list.some((p) => !p.published) ? `${list.filter((p) => !p.published).length} off` : '', onOpen: () => goLib('fkind', kind) }))),
+    el('div', { className: 'fwrap' }, add));
+  }
+  function renderFurnPieces() {
+    const list = (furn.items || []).filter((p) => p.category === libKind);
+    $('lib-title').textContent = libKind;
+    $('lib-count').textContent = `${plural(list.length, 'piece', 'pieces')} · ${list.filter((p) => p.published).length} in the app. Open one to fill it in.`;
+    $('lib-furn').replaceChildren(el('div', { className: 'fgrid', style: 'grid-template-columns:repeat(auto-fill,minmax(170px,1fr))' }, ...list.map((p) => {
+      const card = el('button', { type: 'button', className: `fcard${p.published ? '' : ' off'}`, ariaLabel: `Open ${p.name}` },
+        p.pictures[0] ? el('img', { src: small(p.pictures[0].imageUrl), alt: '', decoding: 'async', style: 'width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--soft)' }) : el('div', { className: 'empty', textContent: 'No picture' }),
+        el('b', { textContent: p.name, style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
+        el('div', { className: 'row', style: 'justify-content:space-between' }, el('span', { className: 'muted', textContent: p.price ? naira(p.price) : 'Asking price' }), el('span', { className: `badge${p.published ? ' live' : ''}`, textContent: p.published ? 'In the app' : 'Off' })));
+      card.addEventListener('click', () => { furnOpenId = p.id; fuKind = p.category; location.hash = 'furniture'; });
+      return card;
+    })));
+  }
+
+  // ================= Products: furniture, frames, memes and art prices, each a folder =================
+  async function showProducts() {
+    const draw = () => {
+      const memes = memeList.memes || [];
+      const noPrice = unpricedItems().length;
+      $('pr-folders').replaceChildren(
+        el('div', { className: 'fwrap' }, folderEl({ title: 'Furniture', sub: furn.loaded ? `${plural(furn.items.length, 'piece', 'pieces')} · made to order` : 'Opening…', covers: furn.loaded ? furnCovers(furn.items) : [], colour: '--pop-blue', iconName: 'chair', onOpen: () => { location.hash = 'furniture'; } }),
+          el('span', { className: 'muted', textContent: 'Names, sizes, woods, time to make, Asking price.' })),
+        el('div', { className: 'fwrap' }, folderEl({ title: 'Frames', sub: 'Styles and colours', colour: '--pop-orange', iconName: 'frame', onOpen: () => { location.hash = 'frames'; } }),
+          el('span', { className: 'muted', textContent: 'The frames people can pick for a print.' })),
+        el('div', { className: 'fwrap' }, folderEl({ title: 'Memes', sub: memeList.loaded ? `${plural(memes.length, 'meme', 'memes')} · ${plural((memeList.packs || []).length, 'pack', 'packs')}` : 'Opening…', covers: memes.slice(0, 3).map((m) => m.previewUrl), colour: '--pop-lilac', iconName: 'smile', onOpen: () => { location.hash = 'memes'; } }),
+          el('span', { className: 'muted', textContent: 'Prices, packs, hide or show.' })),
+        el('div', { className: 'fwrap' }, folderEl({ title: 'Prices and sizes', sub: 'For every art print', colour: '--pop-green', iconName: 'tag', onOpen: () => { location.hash = 'prices'; } }),
+          el('span', { className: 'muted', textContent: 'The sizes and what each costs, framed or not.' })),
+        el('div', { className: 'fwrap' }, folderEl({ title: 'Unpriced', sub: noPrice ? `${plural(noPrice, 'picture waits', 'pictures wait')} for a price` : 'Every picture has a price', colour: '--pop-coral', iconName: 'tag', tag: noPrice ? String(noPrice) : '', onOpen: () => { location.hash = 'unpriced'; } }),
+          el('span', { className: 'muted', textContent: 'Pictures not in the app until priced.' })));
+    };
+    draw(); needFurniture(draw); needMemes(draw);
+  }
+
+  // ================= Upload, step 1: what is it (art, furniture, memes, video)? =================
+  let upKind = 'art';
+  function setUpKind(kind) {
+    upKind = kind;
+    document.querySelectorAll('#up-kinds [data-upkind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.upkind === kind)));
+    ['art', 'furniture', 'memes', 'video'].forEach((k) => { $(`up-${k}`).hidden = k !== kind; });
+    if (kind === 'furniture') needFurniture(drawUpfKinds), drawUpfKinds();
+    if (kind === 'memes') needMemes(drawUpmCats), drawUpmCats();
+  }
+  document.querySelectorAll('#up-kinds .k-ico').forEach((n) => n.append(icon(n.dataset.icon, 22)));
+  document.addEventListener('click', (e) => { const k = e.target.closest('[data-upkind]'); if (k) setUpKind(k.dataset.upkind); });
+
+  // ---- furniture: pick the kind (the folder), then the photos; each photo becomes a piece, switched off ----
+  let upfKind = '', upfFiles = [];
+  function drawUpfKinds() {
+    const kinds = [...new Set([...(furn.items || []).map((p) => p.category), 'Lamps', 'House items', ...(upfKind ? [upfKind] : [])])];
+    $('upf-kinds').replaceChildren(...kinds.map((k) => {
+      const n = (furn.items || []).filter((p) => p.category === k).length;
+      const b = el('button', { type: 'button', className: 'chip', ariaPressed: String(k === upfKind), textContent: n ? `${k} · ${n}` : k });
+      b.addEventListener('click', () => { upfKind = k; drawUpfKinds(); });
+      return b;
+    }));
+    $('upf-into').textContent = upfKind ? `They go into Library › Furniture › ${upfKind}.` : 'Pick the kind first.';
+    $('upf-pick').disabled = !upfKind;
+  }
+  $('upf-add').addEventListener('click', () => { const k = $('upf-new').value.trim().replace(/\s+/g, ' ').slice(0, 40); if (k) { upfKind = k; $('upf-new').value = ''; drawUpfKinds(); } });
+  function takeUpf(files) {
+    const ok = [...files].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type));
+    if (!upfKind) { say('upf-msg', 'Pick the kind of furniture first.', 'bad'); $('upf-review').hidden = false; return; }
+    upfFiles = [...upfFiles, ...ok];
+    $('upf-review').hidden = !upfFiles.length;
+    $('upf-title').textContent = `${plural(upfFiles.length, 'photo', 'photos')} for ${upfKind}`;
+    $('upf-sub').textContent = 'Each one becomes a piece, switched off, with “Asking price”. Nothing is sent until you press Upload.';
+    say('upf-msg', '');
+    $('upf-preview').replaceChildren(...upfFiles.slice(0, 120).map((f) => el('img', { src: URL.createObjectURL(f), alt: f.name, title: f.name })));
+  }
+  $('upf-pick').addEventListener('click', () => $('upf-files').click());
+  $('upf-files').addEventListener('change', (e) => { takeUpf(e.target.files); e.target.value = ''; });
+  const upfDrop = $('upf-drop');
+  upfDrop.addEventListener('dragover', (e) => { e.preventDefault(); upfDrop.classList.add('over'); });
+  upfDrop.addEventListener('dragleave', () => upfDrop.classList.remove('over'));
+  upfDrop.addEventListener('drop', (e) => { e.preventDefault(); upfDrop.classList.remove('over'); takeUpf(e.dataTransfer.files); });
+  $('upf-clear').addEventListener('click', () => { upfFiles = []; $('upf-review').hidden = true; $('upf-preview').replaceChildren(); });
+  $('upf-send').addEventListener('click', async () => {
+    if (!upfFiles.length || !upfKind) return;
+    const files = upfFiles, kind = upfKind;
+    $('upf-send').disabled = true; $('upf-bar').hidden = false; $('upf-bar').max = files.length; $('upf-bar').value = 0;
+    let added = 0; const failed = [];
+    for (let i = 0; i < files.length; i += 20) {  // twenty at a time, so one slow batch never times out
+      say('upf-msg', `Sending to Cloudinary… ${Math.min(i + 20, files.length)} of ${files.length}`);
+      const form = new FormData();
+      files.slice(i, i + 20).forEach((f) => form.append('files', f));
+      form.append('category', kind);
+      try { const r = await api('/v1/atelier/furniture/from-photos', { method: 'POST', body: form }); added += r.added; failed.push(...r.failed); furn = { ...r.page, loaded: true }; }
+      catch (err) { failed.push(`${files.slice(i, i + 20).length} photos: ${err.message}`); }
+      $('upf-bar').value = Math.min(i + 20, files.length);
+    }
+    $('upf-send').disabled = false; $('upf-bar').hidden = true;
+    upfFiles = []; $('upf-preview').replaceChildren();
+    say('upf-msg', `${plural(added, 'piece', 'pieces')} added to Library › Furniture › ${kind}, switched off.${failed.length ? ` Not added: ${failed.join('; ')}` : ' Next: fill each one in (Products › Furniture) and switch it on.'}`, failed.length ? 'bad' : 'good');
+    $('upf-title').textContent = 'Uploaded';
+    drawUpfKinds();
+  });
+
+  // ---- memes: the kind (the folder) and price, then the pictures ----
+  function drawUpmCats() { $('upm-cats').replaceChildren(...[...new Set((memeList.memes || []).map((m) => m.category).filter(Boolean))].map((c) => el('option', { value: c }))); }
+  $('upm-pick').addEventListener('click', () => $('upm-files').click());
+  $('upm-files').addEventListener('change', async (e) => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (!files.length) return;
+    say('upm-msg', `Adding ${plural(files.length, 'meme', 'memes')}…`);
+    const added = [], failed = [];
+    for (let i = 0; i < files.length; i += 10) {
+      const form = new FormData();
+      files.slice(i, i + 10).forEach((f) => form.append('files', f));
+      form.append('category', $('upm-cat').value); form.append('price', $('upm-price').value);
+      try { const r = await api('/v1/atelier/memes', { method: 'POST', body: form }); added.push(...r.added); failed.push(...r.failed); }
+      catch (err) { failed.push(...files.slice(i, i + 10).map((f) => ({ name: f.name, why: err.message }))); }
+    }
+    memeList = { ...memeList, loaded: false }; needMemes(drawUpmCats);
+    say('upm-msg', `${plural(added.length, 'meme', 'memes')} added (see Products › Memes).${failed.length ? ` Not added: ${failed.map((f) => `${f.name} (${f.why})`).join('; ')}` : ''}`, failed.length ? 'bad' : 'good');
   });
 
   // ================= album sales =================
